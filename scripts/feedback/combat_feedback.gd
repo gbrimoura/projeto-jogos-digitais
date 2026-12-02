@@ -14,6 +14,9 @@ const MAX_ACTIVE_SFX_PER_SCOPE: int = 8
 const MAX_ACTIVE_WALL_SFX_PER_SCOPE: int = 2
 const WALL_SFX_DEBOUNCE_MSEC: int = 50
 const WALL_SFX_RESERVED_VOICES: int = 2
+const SFX_MAX_DISTANCE: float = 4096.0
+const SFX_ATTENUATION: float = 0.5
+const SFX_PANNING_STRENGTH: float = 0.45
 const BALL_LAUNCH_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/ball-launch.wav")
 const WALL_RICOCHET_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/wall-ricochet.wav")
 const RACKET_PARRY_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/racket-parry.wav")
@@ -60,6 +63,9 @@ static func play_sfx(
 	var player := AudioStreamPlayer2D.new()
 	player.stream = stream
 	player.bus = "Master"
+	player.max_distance = SFX_MAX_DISTANCE
+	player.attenuation = SFX_ATTENUATION
+	player.panning_strength = SFX_PANNING_STRENGTH
 	player.process_mode = Node.PROCESS_MODE_ALWAYS
 	player.add_to_group(&"combat_feedback_sfx")
 	if sound_kind == SoundKind.WALL_RICOCHET:

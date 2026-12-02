@@ -21,6 +21,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 PauseMenu="*res://scripts/ui/pause/pause_menu.gd"
+SeleniteSoundtrack="*res://scripts/audio/soundtrack.gd"
 
 [display]
 

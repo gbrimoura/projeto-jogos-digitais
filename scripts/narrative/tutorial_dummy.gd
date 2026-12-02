@@ -42,9 +42,7 @@ func _play_body_animation(animation_name: StringName) -> void:
 	_body_sprite.play(animation_name)
 
 func _on_body_animation_finished() -> void:
-	if _lethal_animation_pending and _body_sprite.animation == &"break":
-		_body_sprite.hide()
-	elif not _lethal_animation_pending and _body_sprite.animation == &"hit":
+	if not _lethal_animation_pending and _body_sprite.animation == &"hit":
 		_body_sprite.play(&"idle")
 
 func _update_health_bar() -> void:

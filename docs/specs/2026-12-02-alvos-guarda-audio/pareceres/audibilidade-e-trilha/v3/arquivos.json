@@ -1,0 +1,30 @@
+[
+  {
+    "path": "project.godot",
+    "sha256": "2A95D64DF1E6CB4EA010068497573DB30B4990B55F6F9FFC77E2EB15F43D351C"
+  },
+  {
+    "path": "scripts/audio/soundtrack.gd",
+    "sha256": "37EEE922C44E633821A16103D333505D95A7FB0FFED88C307E10F65787AEEFE6"
+  },
+  {
+    "path": "assets/audio/music/first-floor-loop.ogg",
+    "sha256": "A8F44AD5F30822699AD253A1BF3E9540AEA90757D026377F1C5552764BCABF93"
+  },
+  {
+    "path": "scripts/narrative/tutorial_dummy.gd",
+    "sha256": "A3C157E42F3EE0B748E8E960015BB5364BE5846B1D974896F7313DEC6D4A563E"
+  },
+  {
+    "path": "scenes/moving_target.tscn",
+    "sha256": "DC9C369249A00B6FD89C492C510A4ECAE9535FB967027935FFA4BB0CD13D5CAD"
+  },
+  {
+    "path": "scripts/world/moving_target.gd",
+    "sha256": "5A01F6253101F00192574B7FBBFEAD46DBB12EE3D29BC29D82E1EF292CD6FF4B"
+  },
+  {
+    "path": "scripts/feedback/combat_feedback.gd",
+    "sha256": "EBE75BDC441F97DED40735995925CBF3A3AB10760463FE216A9DCD3D9485B38D"
+  }
+]

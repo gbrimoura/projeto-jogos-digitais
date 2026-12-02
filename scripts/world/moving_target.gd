@@ -13,12 +13,14 @@ const TARGET_RADIUS: float = 14.0
 var _resolved: bool = false
 var _track_direction: float = 1.0
 var _target_sprite: AnimatedSprite2D
+var _target_outline: Line2D
 var _name_label: Control
 
 func _ready() -> void:
 	add_to_group(&"room_objective_target")
 	_track_direction = 1.0 if starts_moving_right else -1.0
 	_target_sprite = get_node_or_null("TargetSprite") as AnimatedSprite2D
+	_target_outline = get_node_or_null("TargetOutline") as Line2D
 	_name_label = get_node_or_null("NameLabel") as Control
 	if _name_label != null:
 		_name_label.call("set_pixel_text", target_label)
@@ -51,6 +53,8 @@ func take_direct_projectile_impact(
 		return false
 	_resolved = true
 	set_physics_process(false)
+	if _target_outline != null:
+		_target_outline.hide()
 	if _name_label != null:
 		_name_label.call("set_pixel_text", "ACERTO")
 	if _target_sprite != null:
