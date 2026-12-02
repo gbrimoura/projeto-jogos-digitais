@@ -1,0 +1,38 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/rivet_worker.tscn" id="1_worker"]
+[ext_resource type="Script" path="res://scripts/enemy/shaft_guard.gd" id="2_guard"]
+[ext_resource type="SpriteFrames" path="res://resources/enemy/shaft_guard_sprite_frames.tres" id="3_body_frames"]
+[ext_resource type="SpriteFrames" path="res://resources/enemy/shaft_guard_shield_sprite_frames.tres" id="4_shield_frames"]
+[ext_resource type="Script" path="res://scripts/ui/pixel_text.gd" id="5_pixel_text"]
+
+[node name="ShaftGuard" instance=ExtResource("1_worker")]
+script = ExtResource("2_guard")
+display_name = "Guarda de Eixo"
+
+[node name="BodySprite" parent="Visuals" index="0"]
+sprite_frames = ExtResource("3_body_frames")
+
+[node name="ShieldPlate" type="AnimatedSprite2D" parent="."]
+visible = false
+z_index = 2
+texture_filter = 1
+sprite_frames = ExtResource("4_shield_frames")
+animation = &"normal"
+autoplay = &"normal"
+centered = true
+scale = Vector2(2, 2)
+
+[node name="PixelText" type="Control" parent="NameLabel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 4.0
+offset_bottom = -4.0
+mouse_filter = 2
+texture_filter = 1
+script = ExtResource("5_pixel_text")
+text = "GUARDA DE EIXO"
+font_color = Color(0.82, 0.91, 0.98, 1)
+center_text = true
+outline_size = 1

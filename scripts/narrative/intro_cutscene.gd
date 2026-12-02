@@ -4,21 +4,21 @@ const LOBBY_PATH: String = "res://scenes/lobby.tscn"
 const SESSION_INTRO_META: StringName = &"intro_completed_this_session"
 const DESIGN_SIZE: Vector2 = Vector2(576.0, 324.0)
 const INTRO_LINES: Array[Dictionary] = [
-	{"beat": 0, "speaker": "ÍRIS", "text": "Ei. Sou Íris, da manutenção. Achei você debaixo daquela viga."},
-	{"beat": 0, "speaker": "Você", "choices": ["O que aconteceu?", "Cadê minha encomenda?"]},
+	{"beat": 0, "speaker": "ÍRIS", "text": "Devagar, carteiro. Tirei você debaixo da viga. Sou Íris, da manutenção."},
+	{"beat": 0, "speaker": "Você", "choices": ["O que houve?", "Cadê o pacote?"]},
 	{"beat": 1, "speaker": "ÍRIS", "replies": [
-		"Ouvi a recepção fechar. Logo depois, parte do teto desabou.",
-		"Bem aqui. Caiu perto da sua mão. O lacre está inteiro.",
+		"A recepção fechou. Depois, a viga cedeu e o teto veio abaixo.",
+		"Aqui. Nem a queda abriu o lacre.",
 	]},
 	{"beat": 1, "speaker": "ÍRIS", "text": "A etiqueta diz Pecúnia. O prefeito está no alto da torre."},
-	{"beat": 2, "speaker": "ÍRIS", "text": "Os robôs de Pendergast tomaram a recepção. Eu conheço outra entrada."},
-	{"beat": 2, "speaker": "Você", "choices": ["Quem é Pendergast?", "Como entro na torre?"]},
+	{"beat": 2, "speaker": "ÍRIS", "text": "Robôs tomaram a recepção por ordem de Pendergast."},
+	{"beat": 2, "speaker": "Você", "choices": ["Quem é Pendergast?", "Rota até o prefeito?"]},
 	{"beat": 2, "speaker": "ÍRIS", "replies": [
-		"Pendergast comanda os capangas. Deixou os robôs na entrada para barrar quem tenta subir.",
-		"Vá pelo pátio. O elevador de serviço começa no primeiro andar.",
+		"Chefe dos capangas. Foi ideia dele barrar quem tenta subir.",
+		"Pelo elevador do pátio. A manutenção é comigo.",
 	]},
-	{"beat": 3, "speaker": "ÍRIS", "text": "A passagem de serviço fica à direita. Por ali, a gente chega ao pátio."},
-	{"beat": 4, "speaker": "ÍRIS", "text": "Minha oficina fica no pátio. Traga marcas da torre e eu reforço seu equipamento."},
+	{"beat": 3, "speaker": "ÍRIS", "text": "Saia à direita para o pátio. O elevador sobe para o primeiro andar."},
+	{"beat": 4, "speaker": "ÍRIS", "text": "Passe na minha oficina. Traga marcas da torre e eu reforço seu equipamento."},
 ]
 
 @onready var _stage: Control = $Stage
@@ -33,9 +33,8 @@ const INTRO_LINES: Array[Dictionary] = [
 @onready var _speaker_label: Label = $Stage/DialoguePanel/Speaker
 @onready var _progress_label: Label = $Stage/DialoguePanel/Progress
 @onready var _dialogue_label: Label = $Stage/DialoguePanel/Dialogue
-@onready var _advance_button: Button = $Stage/DialoguePanel/AdvanceButton
+@onready var _retry_button: Button = $Stage/DialoguePanel/RetryButton
 @onready var _choice_buttons: Array[Button] = [$Stage/DialoguePanel/ChoiceFirst, $Stage/DialoguePanel/ChoiceSecond]
-@onready var _input_hint: Label = $Stage/DialoguePanel/InputHint
 @onready var _skip_button: Button = $Stage/SkipButton
 @onready var _status_label: Label = $Stage/Status
 
@@ -49,10 +48,10 @@ var _scene_tween: Tween
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_advance_button.pressed.connect(_advance_dialogue)
+	_retry_button.pressed.connect(_finish_intro)
 	_skip_button.pressed.connect(_finish_intro)
 	_dialogue_panel.gui_input.connect(_on_dialogue_panel_gui_input)
-	_style_button(_advance_button, true)
+	_style_button(_retry_button, true)
 	_style_button(_skip_button, false)
 	for i in _choice_buttons.size():
 		var button := _choice_buttons[i]
@@ -62,12 +61,14 @@ func _ready() -> void:
 		button.focus_neighbor_left = button.get_path_to(other)
 		button.focus_neighbor_right = button.get_path_to(other)
 		button.focus_previous = button.get_path_to(_skip_button if i == 0 else other)
-		button.focus_next = button.get_path_to(_skip_button if i == 1 else other)
-	_advance_button.disabled = true
+		button.focus_next = button.get_path_to(other if i == 0 else _skip_button)
+		button.focus_neighbor_top = button.get_path_to(_skip_button)
+	_skip_button.focus_previous = _skip_button.get_path_to(_choice_buttons[1])
+	_skip_button.focus_next = _skip_button.get_path_to(_choice_buttons[0])
+	_skip_button.focus_neighbor_bottom = _skip_button.get_path_to(_choice_buttons[0])
+	_retry_button.hide()
 	_skip_button.disabled = false
 	_status_label.visible = false
-	_advance_button.focus_next = _advance_button.get_path_to(_skip_button)
-	_skip_button.focus_previous = _skip_button.get_path_to(_advance_button)
 	_layout_stage()
 	resized.connect(_layout_stage)
 	_set_starting_composition()
@@ -78,28 +79,41 @@ func _process(_delta: float) -> void:
 	_warmth.color = Color(1.0, 0.58, 0.24, 0.035 + 0.018 * (0.5 + 0.5 * sin(clock * 1.1)))
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is not InputEventKey:
-		return
-	var key_event: InputEventKey = event as InputEventKey
-	if not key_event.pressed or key_event.echo:
-		return
-	var is_escape: bool = key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
-	if is_escape:
+	if event is InputEventKey:
+		var key_event: InputEventKey = event as InputEventKey
+		if not key_event.pressed or key_event.echo:
+			return
+		var is_escape: bool = key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
+		if is_escape:
+			get_viewport().set_input_as_handled()
+			_finish_intro()
+			return
+	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_finish_intro()
 		return
 	if _is_choice_line() and _line_ready:
-		var first: bool = key_event.keycode in [KEY_1, KEY_KP_1] or key_event.physical_keycode in [KEY_1, KEY_KP_1]
-		var second: bool = key_event.keycode in [KEY_2, KEY_KP_2] or key_event.physical_keycode in [KEY_2, KEY_KP_2]
-		if first or second:
-			get_viewport().set_input_as_handled()
-			_choose_reply(0 if first else 1)
+		if event is InputEventKey:
+			var choice_key: InputEventKey = event as InputEventKey
+			var first: bool = choice_key.keycode in [KEY_1, KEY_KP_1] or choice_key.physical_keycode in [KEY_1, KEY_KP_1]
+			var second: bool = choice_key.keycode in [KEY_2, KEY_KP_2] or choice_key.physical_keycode in [KEY_2, KEY_KP_2]
+			if first or second:
+				get_viewport().set_input_as_handled()
+				_choose_reply(0 if first else 1)
 		return
-	var is_advance_key: bool = key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] \
-		or key_event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
-	if is_advance_key and _line_ready:
+	if not _line_ready:
+		return
+	var is_advance_input: bool = event.is_action_pressed(&"ui_accept")
+	if event is InputEventKey:
+		var advance_key: InputEventKey = event as InputEventKey
+		is_advance_input = is_advance_input or advance_key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] \
+			or advance_key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+	if is_advance_input:
 		get_viewport().set_input_as_handled()
-		_advance_dialogue()
+		if _lobby_load_failed:
+			_finish_intro()
+		else:
+			_advance_dialogue()
 
 func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
 	if event is not InputEventMouseButton:
@@ -176,7 +190,7 @@ func _show_line(index: int) -> void:
 		return
 	var target_beat := _set_line_content(index)
 	var beat_changed: bool = target_beat != _current_beat
-	_advance_button.disabled = true
+	_retry_button.hide()
 	_line_ready = false
 	_dialogue_panel.modulate.a = 0.0
 
@@ -209,20 +223,16 @@ func _set_line_content(index: int) -> int:
 	else:
 		_dialogue_label.text = String(line.get("text", ""))
 	var choices: Array = line.get("choices", [])
-	_advance_button.visible = choices.is_empty()
+	_retry_button.hide()
 	_dialogue_label.visible = choices.is_empty()
-	_input_hint.text = "1 / 2 OU CLIQUE" if not choices.is_empty() else "ESPAÇO / ENTER"
 	for i in _choice_buttons.size():
 		var button := _choice_buttons[i]
 		button.visible = i < choices.size()
 		button.disabled = true
 		if button.visible:
 			button.text = "%d. %s" % [i + 1, choices[i]]
-	_skip_button.focus_previous = _skip_button.get_path_to(_advance_button if choices.is_empty() else _choice_buttons[-1])
-	_skip_button.focus_next = _skip_button.get_path_to(_advance_button if choices.is_empty() else _choice_buttons[0])
 	_progress_label.text = str(beat + 1, " / 5")
 	_set_speaker_tint(String(line["speaker"]))
-	_advance_button.text = "ENTRAR NO PÁTIO" if _line_index == INTRO_LINES.size() - 1 else "CONTINUAR"
 	return beat
 
 func _append_beat_action(tween: Tween, beat: int) -> void:
@@ -264,8 +274,7 @@ func _unlock_line() -> void:
 			button.disabled = false
 		_choice_buttons[0].grab_focus()
 	else:
-		_advance_button.disabled = false
-		_advance_button.grab_focus()
+		get_viewport().gui_release_focus()
 
 func _is_choice_line() -> bool:
 	return not _lobby_load_failed and _line_index >= 0 and INTRO_LINES[_line_index].has("choices")
@@ -292,7 +301,10 @@ func _finish_intro() -> void:
 		return
 	_scene_change_in_progress = true
 	_line_ready = false
-	_advance_button.disabled = true
+	for button in _choice_buttons:
+		button.disabled = true
+	get_viewport().gui_release_focus()
+	_retry_button.disabled = true
 	_skip_button.disabled = true
 	_status_label.visible = false
 	if _scene_tween != null and _scene_tween.is_running():
@@ -305,19 +317,23 @@ func _finish_intro() -> void:
 	_scene_change_in_progress = false
 	_lobby_load_failed = true
 	_line_ready = true
-	_status_label.text = "Não foi possível abrir o pátio. Tente continuar."
+	_status_label.text = "Não foi possível abrir o pátio. Tente novamente."
 	_status_label.visible = true
 	_dialogue_panel.modulate.a = 1.0
 	for button in _choice_buttons:
 		button.hide()
-	_advance_button.show()
-	_skip_button.focus_previous = _skip_button.get_path_to(_advance_button)
-	_skip_button.focus_next = _skip_button.get_path_to(_advance_button)
-	_input_hint.text = "ESPAÇO / ENTER"
-	_dialogue_label.show()
-	_advance_button.text = "TENTAR DE NOVO"
-	_advance_button.disabled = false
-	_advance_button.grab_focus()
+	_retry_button.show()
+	_dialogue_label.hide()
+	_retry_button.text = "TENTAR DE NOVO"
+	_retry_button.disabled = false
+	_retry_button.focus_mode = Control.FOCUS_ALL
+	_retry_button.focus_previous = _retry_button.get_path_to(_skip_button)
+	_retry_button.focus_next = _retry_button.get_path_to(_skip_button)
+	_skip_button.focus_previous = _skip_button.get_path_to(_retry_button)
+	_skip_button.focus_next = _skip_button.get_path_to(_retry_button)
+	_retry_button.focus_neighbor_top = _retry_button.get_path_to(_skip_button)
+	_skip_button.focus_neighbor_bottom = _skip_button.get_path_to(_retry_button)
+	_retry_button.grab_focus()
 	_skip_button.disabled = false
 
 func _style_button(button: Button, primary: bool) -> void:

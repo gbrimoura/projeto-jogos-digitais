@@ -1,0 +1,66 @@
+[
+  {
+    "path": "scripts/feedback/combat_feedback.gd",
+    "sha256": "09296D02B7FAEA017B3B7D7E71BE0E9BE237429F73C4BF0CA1FF2545E4576A26"
+  },
+  {
+    "path": "scripts/player/ball_launcher.gd",
+    "sha256": "709A159E98C4AAE6BB5A2D29EA1702D7C76CBC53D8E3046BF6A8D2954E16CB99"
+  },
+  {
+    "path": "scripts/projectile/ricochet_ball.gd",
+    "sha256": "B3A914CD6E6DF76AE67FBCBAB013376317886CE8B85E88C6D1DFB6C65EA93296"
+  },
+  {
+    "path": "scripts/enemy/shaft_guard.gd",
+    "sha256": "89F906309B3A4C6C4489A61063991F2525C765342C9E6B17A412FC1448D82576"
+  },
+  {
+    "path": "scripts/narrative/tutorial_dummy.gd",
+    "sha256": "DA28280AF58509821F071447A6E3F1D1E41FC6C0DBB0C876D2271BB95420A466"
+  },
+  {
+    "path": "assets/targets/tutorial-target-atlas.aseprite",
+    "sha256": "5B51F6A684C5E56308B86AAD892D944578CEB4961C0E3FB0F7749A98B9980B30"
+  },
+  {
+    "path": "assets/targets/tutorial-target-atlas.png",
+    "sha256": "DF94288E32CCEB5E0A8683F103830026A562B23E5BFEF6966FDDC6BE1C8E49D4"
+  },
+  {
+    "path": "assets/targets/moving-target-atlas.aseprite",
+    "sha256": "82C7188E60C6CD1229BEC60CBA4DBA1FFABF62CFACE1589A5B8EEEE2127BEA19"
+  },
+  {
+    "path": "assets/targets/moving-target-atlas.png",
+    "sha256": "3D94EB7E6023602BAB65F907780222B0CD54C1F73A10AA978266032421739720"
+  },
+  {
+    "path": "assets/audio/sfx/combat/ball-launch.wav",
+    "sha256": "3D00230F7AD3F44E07C783C1C019EFAE09D21C9D7F90AE580D1D731839F6D640"
+  },
+  {
+    "path": "assets/audio/sfx/combat/wall-ricochet.wav",
+    "sha256": "040D261ABBBC5DC13F9ACBC8408ACB5FCFDD9B636DB9E43A1B3F1E9DEEF04C5E"
+  },
+  {
+    "path": "assets/audio/sfx/combat/racket-parry.wav",
+    "sha256": "38CABC99132EF8B03739CE90537B2BB2E34581D2ED58893B159B36206CD34A82"
+  },
+  {
+    "path": "assets/audio/sfx/combat/shield-block.wav",
+    "sha256": "EDC057C6209B0146C3D75B8FE3C78A0501300BEF4AA5E4C34A5F4C6C50AC6774"
+  },
+  {
+    "path": "assets/audio/sfx/combat/target-hit.wav",
+    "sha256": "A6EE56F611F5E18749E068E84895FD81156FF933E0929692CB8664AADAD4C894"
+  },
+  {
+    "path": "assets/audio/sfx/combat/enemy-hit.wav",
+    "sha256": "4A3DA42A598B87F33552E5F929C52C1875D6FF402C0EF6AEBF9E570198A72F43"
+  },
+  {
+    "path": "assets/audio/README.md",
+    "sha256": "9220B68228BAF86B3968D6C14019D48C38FD979E179A2DE99E7807A1260C922C"
+  }
+]

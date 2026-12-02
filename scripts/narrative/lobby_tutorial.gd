@@ -3,6 +3,7 @@ extends Node
 signal completed
 
 const PORTRAIT_PATH: String = "res://assets/narrative/tutorial/faisca-portrait.png"
+const PixelText = preload("res://scripts/ui/pixel_text.gd")
 const STEP_COUNT: int = 5
 const REQUIRED_MOVEMENT_DISTANCE: float = 36.0
 
@@ -17,10 +18,9 @@ var _launcher: BallLauncher
 var _racket: RacketController
 var _panel: PanelContainer
 var _portrait: TextureRect
-var _speaker_label: Label
-var _progress_label: Label
+var _speaker_label: Control
+var _progress_label: Control
 var _dialogue_label: Label
-var _hint_label: Label
 var _movement_distance: float = 0.0
 var _previous_player_x: float = 0.0
 var _jump_started: bool = false
@@ -117,7 +117,7 @@ func _build_panel(overlay: CanvasLayer) -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "TutorialCard"
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.custom_minimum_size = Vector2(0.0, 108.0)
+	_panel.custom_minimum_size = Vector2(0.0, 84.0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#0C1B29")
 	style.border_color = Color("#D2A75C")
@@ -155,11 +155,7 @@ func _build_panel(overlay: CanvasLayer) -> void:
 	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	copy.add_child(title_row)
 
-	_speaker_label = Label.new()
-	_speaker_label.text = "FAÍSCA"
-	_speaker_label.add_theme_font_size_override("font_size", 14)
-	_speaker_label.add_theme_color_override("font_color", Color("#B9D65B"))
-	_speaker_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_speaker_label = PixelText.create_label("FAÍSCA", Color("#B9D65B"))
 	title_row.add_child(_speaker_label)
 
 	var spacer := Control.new()
@@ -167,11 +163,7 @@ func _build_panel(overlay: CanvasLayer) -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_row.add_child(spacer)
 
-	_progress_label = Label.new()
-	_progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_progress_label.add_theme_font_size_override("font_size", 12)
-	_progress_label.add_theme_color_override("font_color", Color("#D2A75C"))
-	_progress_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_label = PixelText.create_label("", Color("#D2A75C"), 1, false, true)
 	title_row.add_child(_progress_label)
 
 	_dialogue_label = Label.new()
@@ -181,13 +173,6 @@ func _build_panel(overlay: CanvasLayer) -> void:
 	_dialogue_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dialogue_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	copy.add_child(_dialogue_label)
-
-	_hint_label = Label.new()
-	_hint_label.add_theme_font_size_override("font_size", 11)
-	_hint_label.add_theme_color_override("font_color", Color("#91A7A8"))
-	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	copy.add_child(_hint_label)
 
 	var viewport: Viewport = get_viewport()
 	if viewport != null:
@@ -203,30 +188,29 @@ func _layout_panel() -> void:
 	var viewport_size: Vector2 = viewport.get_visible_rect().size
 	var panel_width: float = minf(maxf(viewport_size.x - 24.0, 1.0), 780.0)
 	_panel.position = Vector2((viewport_size.x - panel_width) * 0.5, 14.0)
-	_panel.size = Vector2(panel_width, 108.0)
+	_panel.size = Vector2(panel_width, 84.0)
 	call_deferred("_fit_panel_height")
 
 func _fit_panel_height() -> void:
 	if not is_instance_valid(_panel):
 		return
-	_panel.size.y = maxf(108.0, _panel.get_combined_minimum_size().y)
+	_panel.size.y = maxf(84.0, _panel.get_combined_minimum_size().y)
 
 func _show_step() -> void:
 	var instruction: String = ""
 	match _step_index:
 		0:
-			instruction = "Oi, Ampère! Sou Faísca, a voz da sua bola. Dê uma caminhada curta com A/D ou ←/→."
+			instruction = "Sou Faísca, voz da bola. F pula o treino. Pernas ligadas? Ande com A/D ou ←/→."
 		1:
-			instruction = "Agora pule e pouse de volta: Espaço, W ou ↑."
+			instruction = "Se as juntas rangerem, culpa do chão. Pule e pouse com Espaço, W ou ↑."
 		2:
-			instruction = "Use Shift para dar um dash. Segure uma direção para escolher o lado."
+			instruction = "Corredor apertado? Segure uma direção e aperte Shift para dar o dash."
 		3:
-			instruction = "Mire com o mouse e clique com o botão esquerdo para lançar a bola."
+			instruction = "Quer testar a mira? O boneco aguenta. Mire com o mouse e clique com o botão esquerdo."
 		4:
-			instruction = "Clique com o botão direito para praticar o golpe da raquete, Ampère!"
-	_progress_label.text = "TREINO %d / %d" % [_step_index + 1, STEP_COUNT]
+			instruction = "Raquete, agora. Ensaie a rebatida com o botão direito, Ampère."
+	_progress_label.call("set_pixel_text", "TREINO %d / %d" % [_step_index + 1, STEP_COUNT])
 	_dialogue_label.text = instruction
-	_hint_label.text = "F  PULAR TUTORIAL     •     E  OFICINA PERTO DA ÍRIS     •     ESC  PAUSA"
 	call_deferred("_fit_panel_height")
 	_panel.show()
 
@@ -251,9 +235,8 @@ func _finish_tutorial(show_summary: bool) -> void:
 	if not show_summary:
 		_panel.hide()
 		return
-	_progress_label.text = "CONCLUÍDO"
-	_dialogue_label.text = "Boa, Ampère! Siga até o elevador e aperte E para subir. A oficina da Íris também fica neste pátio."
-	_hint_label.text = "E  OFICINA DA ÍRIS     •     E  ELEVADOR     •     F  FECHAR"
+	_progress_label.call("set_pixel_text", "CONCLUÍDO")
+	_dialogue_label.text = "Pronto, Ampère. Íris está na oficina. Quando quiser subir, vá ao elevador e aperte E. Aperte F para fechar o resumo."
 	call_deferred("_fit_panel_height")
 
 func _on_launch_accepted(_spawn_position: Vector2, _direction: Vector2) -> void:

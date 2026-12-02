@@ -43,6 +43,9 @@ func _ready() -> void:
 			body_material.shader = LOBBY_PLAYER_GRADE_SHADER
 	_fade_rect.color = Color(0.0431373, 0.0627451, 0.0901961, 0.0)
 	_set_status("", false)
+	var tutorial_dummy := get_node_or_null("TutorialDummy") as PhysicsBody2D
+	if tutorial_dummy != null:
+		_player.add_collision_exception_with(tutorial_dummy)
 	var viewport: Viewport = get_viewport()
 	if viewport != null:
 		viewport.size_changed.connect(Callable(self, "_update_camera_fit"))

@@ -7,17 +7,22 @@ extends Node
 signal room_cleared
 signal enemy_defeated(enemy: Node2D)
 
+enum ClearMode { COMBAT, TARGETS }
+
 @export var enemy_group: StringName = &"combat_enemy"
 @export var counter_label_path: NodePath = NodePath("")
 @export var status_label_path: NodePath = NodePath("")
 @export var health_label_path: NodePath = NodePath("")
 @export var player_path: NodePath = NodePath("../Player")
+@export var clear_mode: ClearMode = ClearMode.COMBAT
 
 var _counter_label: Label
 var _status_label: Label
 var _health_label: Label
 var _player: Player
 var _remaining_enemies: Dictionary = {}
+var _remaining_targets: Dictionary = {}
+var _required_targets: int = 0
 var _room_was_cleared: bool = false
 var _player_was_defeated: bool = false
 
@@ -42,9 +47,51 @@ func _ready() -> void:
 		_player.health_changed.connect(_on_player_health_changed)
 		_player.died.connect(_on_player_died)
 		_on_player_health_changed(_player.current_health, _player.maximum_health)
-	_register_enemies()
+	if clear_mode == ClearMode.TARGETS:
+		_register_targets()
+	else:
+		_register_enemies()
 	_update_hud()
-	if _remaining_enemies.is_empty():
+	if clear_mode == ClearMode.COMBAT and _remaining_enemies.is_empty():
+		_clear_room()
+	elif clear_mode == ClearMode.TARGETS and _required_targets == 0:
+		push_warning("CombatRoom: objetivo de alvos sem alvos registrados; progressão permanece bloqueada.")
+
+func is_target_objective() -> bool:
+	return clear_mode == ClearMode.TARGETS
+
+func get_objective_status_text() -> String:
+	if clear_mode != ClearMode.TARGETS:
+		return ""
+	var completed := _required_targets - _remaining_targets.size()
+	if _room_was_cleared:
+		return "ALVOS %d/%d CONCLUÍDOS" % [completed, _required_targets]
+	if _player_was_defeated:
+		return "ALVOS %d/%d" % [completed, _required_targets]
+	return "ALVOS %d/%d. ACERTE COM A BOLA" % [completed, _required_targets]
+
+func _register_targets() -> void:
+	var room := get_parent()
+	if room == null:
+		return
+	for target in get_tree().get_nodes_in_group(&"room_objective_target"):
+		if not is_instance_valid(target) or not room.is_ancestor_of(target):
+			continue
+		if not target.has_signal("objective_hit"):
+			push_warning("CombatRoom: ignorando alvo sem o sinal 'objective_hit'.")
+			continue
+		_remaining_targets[target] = true
+		if not target.is_connected("objective_hit", _on_target_hit):
+			target.connect("objective_hit", _on_target_hit, CONNECT_ONE_SHOT)
+	_required_targets = _remaining_targets.size()
+
+func _on_target_hit(target: Node) -> void:
+	if clear_mode != ClearMode.TARGETS or _player_was_defeated or _room_was_cleared \
+		or not _remaining_targets.has(target):
+		return
+	_remaining_targets.erase(target)
+	_update_hud()
+	if _required_targets > 0 and _remaining_targets.is_empty():
 		_clear_room()
 
 func _register_enemies() -> void:
@@ -65,7 +112,7 @@ func _register_enemies() -> void:
 
 ## Register a scripted reinforcement while the room is active.
 func register_enemy(enemy: Node) -> bool:
-	if _room_was_cleared or _player_was_defeated or not is_instance_valid(enemy):
+	if clear_mode != ClearMode.COMBAT or _room_was_cleared or _player_was_defeated or not is_instance_valid(enemy):
 		return false
 	var room := get_parent()
 	if room == null or not room.is_ancestor_of(enemy) or not enemy.is_in_group(enemy_group):
@@ -79,7 +126,7 @@ func register_enemy(enemy: Node) -> bool:
 
 ## Remove a boss-owned reinforcement before the boss signals its defeat.
 func unregister_enemy(enemy: Node) -> bool:
-	if not _remaining_enemies.has(enemy):
+	if clear_mode != ClearMode.COMBAT or not _remaining_enemies.has(enemy):
 		return false
 	_remaining_enemies.erase(enemy)
 	var callback := _on_enemy_defeated.bind(enemy)
@@ -91,7 +138,7 @@ func unregister_enemy(enemy: Node) -> bool:
 	return true
 
 func _on_enemy_defeated(enemy: Node) -> void:
-	if _player_was_defeated or _room_was_cleared or not _remaining_enemies.has(enemy):
+	if clear_mode != ClearMode.COMBAT or _player_was_defeated or _room_was_cleared or not _remaining_enemies.has(enemy):
 		return
 
 	_remaining_enemies.erase(enemy)
@@ -134,6 +181,18 @@ func refresh_status_after_physics() -> void:
 	_update_hud()
 
 func _update_hud() -> void:
+	if clear_mode == ClearMode.TARGETS:
+		var completed := _required_targets - _remaining_targets.size()
+		if _counter_label != null:
+			_counter_label.text = "ALVOS %d/%d" % [completed, _required_targets]
+		if _status_label != null:
+			if _player_was_defeated:
+				_status_label.text = "DERROTA — PRESSIONE R PARA REINICIAR"
+			elif _room_was_cleared:
+				_status_label.text = "ALVOS CONCLUÍDOS"
+			else:
+				_status_label.text = "ALVO MÓVEL — SÓ A BOLA LANÇADA CONTA"
+		return
 	var remaining := _remaining_enemies.size()
 	if _counter_label != null:
 		_counter_label.text = "INIMIGOS RESTANTES: %d" % remaining

@@ -1,0 +1,86 @@
+[
+  {
+    "path": "resources/enemy/shaft_guard_shield_sprite_frames.tres",
+    "sha256": "0EB976D470EE21CF00AD7FAB53E5070F2E79CE53A9B3B88E596287CE4AEBD251"
+  },
+  {
+    "path": "resources/enemy/shaft_guard_sprite_frames.tres",
+    "sha256": "EB3ECB72861249679BE4F019A6CAE79828A71A6AC375E53C2340BA0872261464"
+  },
+  {
+    "path": "resources/targets/moving_target_sprite_frames.tres",
+    "sha256": "F57CB26698CD2928F3F8002C0ED12FEC57F270911B9923C41809DD909DD4D557"
+  },
+  {
+    "path": "resources/targets/tutorial_target_sprite_frames.tres",
+    "sha256": "E7139DC31C668F4A630C1498A41F308B17BCC0B93B1FDB55C38D4EB53F84D8B7"
+  },
+  {
+    "path": "scenes/moving_target.tscn",
+    "sha256": "F8AD3099F12520F32998263BA2655E36164AA4BFA19A66D0958B3A42845B1662"
+  },
+  {
+    "path": "scenes/narrative/tutorial_dummy.tscn",
+    "sha256": "756EA143B7C4D301EADB9884A9D90078233484242CE34D58D58A2CF0A50F3BE2"
+  },
+  {
+    "path": "scenes/shaft_guard.tscn",
+    "sha256": "3849D44C2FDC45F123381E2287FA9BAA6375B75114A46409BBDAFFD8517C989A"
+  },
+  {
+    "path": "scripts/enemy/shaft_guard.gd",
+    "sha256": "67485C4783116A4857412F61C47830AA9C280F209B340A735BC9EB4DF95F01F7"
+  },
+  {
+    "path": "scripts/narrative/lobby_tutorial.gd",
+    "sha256": "1B55B5B68DAE40FDFC4D5EF901CA9EB351EA1DF2FF0D1715692855EAE4142AE8"
+  },
+  {
+    "path": "scripts/narrative/tutorial_dummy.gd",
+    "sha256": "B65023FE3C3A980B276C432865F6257499832AB603421B0778ACAA94A4ED95CF"
+  },
+  {
+    "path": "scripts/ui/pixel_text.gd",
+    "sha256": "D5B2B436544E3D89D545D62495956CFE132D6DE5BF1E58812B2D25A801A5E50B"
+  },
+  {
+    "path": "scripts/world/iris_workshop.gd",
+    "sha256": "8EED8BFEE30C8592F8C01AA3F1481AE2C241CC41E0A5BEF347A6984C6F4B9FA5"
+  },
+  {
+    "path": "scripts/world/moving_target.gd",
+    "sha256": "279A9C22D86BC68B7957890B3F0BDE1B248F499961D977B43ECD812F73989637"
+  },
+  {
+    "path": "assets/enemy/shaft_guard/shaft-guard-atlas.aseprite",
+    "sha256": "D466DE5E514047C0143825D8D37F65A70678B7A3B933D40E28453A1309049356"
+  },
+  {
+    "path": "assets/enemy/shaft_guard/shaft-guard-atlas.png",
+    "sha256": "368B37E76F2A71C667DE3AD06B05277F394F7DB0973082DD7ABC7AE61D6F4BD1"
+  },
+  {
+    "path": "assets/enemy/shaft_guard/shaft-guard-shield.aseprite",
+    "sha256": "C280FACD584F17E65E5935A04F7E689B01152883976925944F3554DFCDC321C9"
+  },
+  {
+    "path": "assets/enemy/shaft_guard/shaft-guard-shield.png",
+    "sha256": "D9E1068FC5C81EBEBF9E6D83D321DF8F6223EB7085D232E4C757788F94EEBC9C"
+  },
+  {
+    "path": "assets/targets/moving-target-atlas.aseprite",
+    "sha256": "E9E6CF0A9DC8359B392434B357101AA10BBBBCC5EF0A63939FA0A5925FCBFBE7"
+  },
+  {
+    "path": "assets/targets/moving-target-atlas.png",
+    "sha256": "58874C49E379CCDBFACB09DB692CC20DF3D5FA220620F5755E8D1F6DE8899FD3"
+  },
+  {
+    "path": "assets/targets/tutorial-target-atlas.aseprite",
+    "sha256": "EB525E3390584A9C3F627626E254F10CDDD8CA79AA55DB7FCC3EBDEE82A3BC11"
+  },
+  {
+    "path": "assets/targets/tutorial-target-atlas.png",
+    "sha256": "E02FEFF629EBBB19D99B988DA544BB1A9D5DCA745611022AEFC6991887A3093E"
+  }
+]

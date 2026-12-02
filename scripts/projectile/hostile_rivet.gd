@@ -136,7 +136,12 @@ func _apply_parry(parry_hit: Dictionary) -> void:
 	CombatFeedbackScript.enqueue(
 		parry_scene_root,
 		parry_position,
-		CombatFeedbackScript.EffectKind.PARRY
+		CombatFeedbackScript.EffectKind.PARRY,
+		Vector2.ZERO,
+		0.0,
+		null,
+		-1,
+		self
 	)
 	_notify_parry_success(_last_parry_swing_id)
 
@@ -160,7 +165,12 @@ func _apply_impact(collider: Object, impact_position: Vector2) -> void:
 		CombatFeedbackScript.enqueue(
 			feedback_scene_root,
 			impact_position,
-			CombatFeedbackScript.EffectKind.ENEMY_HIT
+			CombatFeedbackScript.EffectKind.ENEMY_HIT,
+			Vector2.ZERO,
+			0.0,
+			null,
+			CombatFeedbackScript.accepted_hit_sound_kind(target),
+			self
 		)
 
 func _find_racket_controller() -> Node:

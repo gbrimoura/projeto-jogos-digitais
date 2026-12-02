@@ -66,6 +66,9 @@ var bounce_count: int:
 	get:
 		return _bounce_count
 
+func is_primary_projectile() -> bool:
+	return _has_launched and _config != null and not _config.is_fragment
+
 func _ready() -> void:
 	_charge_visual_base_color = _charge_visual.default_color
 	_charge_visual_base_width = _charge_visual.width
@@ -236,7 +239,7 @@ func _physics_process(delta: float) -> void:
 					CombatFeedbackScript.EffectKind.PARRY,
 					velocity.normalized(),
 					parry_impact_speed,
-					_feedback_scope(parry_scene_root)
+					_feedback_scope(parry_scene_root), -1, self
 				)
 				_arm_reactive_charge()
 				_bounce_count = 0
@@ -279,6 +282,7 @@ func _physics_process(delta: float) -> void:
 
 		_bounce_count = next_bounce_index
 		var incoming_speed := _impact_feedback_speed()
+		var incoming_direction := velocity.normalized()
 		_record_bounce_speed_bonus()
 		var impact_position := collision.get_position()
 		var impact_scene_root := get_tree().current_scene
@@ -289,13 +293,16 @@ func _physics_process(delta: float) -> void:
 			_record_environmental_bounce()
 		velocity = BounceResolver.reflect_velocity(velocity, surface_normal, _current_projectile_speed())
 		global_position += surface_normal * _config.collision_skin
-		_apply_impact_damage(collider, impact_position, impact_scene_root, impact_scope, surface_normal, incoming_speed)
+		_apply_impact_damage(
+			collider, impact_position, impact_scene_root, impact_scope,
+			surface_normal, incoming_speed, incoming_direction
+		)
 		if _has_finished or _stop_sweep_requested:
 			return
 		if is_environmental_bounce:
 			CombatFeedbackScript.enqueue(
 				impact_scene_root, impact_position, CombatFeedbackScript.EffectKind.WALL_RICOCHET,
-				surface_normal, incoming_speed, impact_scope
+				surface_normal, incoming_speed, impact_scope, -1, self
 			)
 			if _config.splits_on_wall and _environmental_bounce_count == 1:
 				_spawn_fragments(surface_normal)
@@ -420,7 +427,7 @@ func _notify_parry_success(swing_id: int) -> void:
 
 func _apply_impact_damage(
 	collider: Object, impact_position: Vector2, feedback_scene_root: Node,
-	feedback_scope: Node, surface_normal: Vector2, impact_speed: float
+	feedback_scope: Node, surface_normal: Vector2, impact_speed: float, incoming_direction: Vector2
 ) -> void:
 	if _config == null or _config.damage <= 0 or not collider is Node:
 		return
@@ -443,7 +450,13 @@ func _apply_impact_damage(
 		_config.pressure_rank,
 		_environmental_bounce_count
 	)
-	var damage_result: Variant = target.call("take_damage", damage_amount, self)
+	var damage_result: Variant
+	if target.has_method("take_direct_projectile_impact"):
+		damage_result = target.call(
+			"take_direct_projectile_impact", damage_amount, self, incoming_direction, surface_normal
+		)
+	else:
+		damage_result = target.call("take_damage", damage_amount, self)
 	var damage_was_accepted := typeof(damage_result) == TYPE_BOOL and bool(damage_result)
 	if not damage_was_accepted:
 		return
@@ -454,8 +467,10 @@ func _apply_impact_damage(
 		if was_charged
 		else CombatFeedbackScript.EffectKind.ENEMY_HIT
 	)
+	var sound_kind_override := CombatFeedbackScript.accepted_hit_sound_kind(target)
 	CombatFeedbackScript.enqueue(
-		feedback_scene_root, impact_position, effect_kind, surface_normal, impact_speed, feedback_scope
+		feedback_scene_root, impact_position, effect_kind, surface_normal, impact_speed,
+		feedback_scope, sound_kind_override, self
 	)
 	if was_charged and _charge_state == ChargeState.CHARGED:
 		_set_charge_state(ChargeState.CONSUMED)
@@ -594,12 +609,7 @@ func _impact_feedback_speed() -> float:
 	return 0.0 if _config.is_fragment else velocity.length()
 
 func _feedback_scope(scene_root: Node) -> Node:
-	var ancestor := get_parent()
-	while ancestor != null and ancestor != scene_root:
-		if ancestor.has_node("CombatRoom"):
-			return ancestor
-		ancestor = ancestor.get_parent()
-	return scene_root
+	return CombatFeedbackScript.resolve_scope(scene_root, self)
 
 func _is_damageable_collider(collider: Object) -> bool:
 	return collider is Node and (collider as Node).is_in_group("damageable")

@@ -20,6 +20,7 @@ var _room_is_cleared: bool = false
 var _transition_busy: bool = false
 var _terminal_complete: bool = false
 var _shop_destination: bool = false
+var _boss_destination: bool = false
 var _retry_enabled: bool = true
 var _failure_message: String = ""
 var _sample_initialized: bool = false
@@ -264,11 +265,17 @@ func set_shop_destination(value: bool) -> void:
 	_shop_destination = value
 	_update_presentation()
 
+func set_boss_destination(value: bool) -> void:
+	_boss_destination = value
+	_update_presentation()
+
 func _update_presentation() -> void:
-	if is_instance_valid(_door_foreground) and _door_foreground.has_method("set_shop_badge"):
-		_door_foreground.call(
-			"set_shop_badge", _shop_destination and door_role == 0 and not _terminal_complete, portal_direction
-		)
+	if is_instance_valid(_door_foreground):
+		var badge_allowed := door_role == 0 and not _terminal_complete
+		if _door_foreground.has_method("set_shop_badge"):
+			_door_foreground.call("set_shop_badge", _shop_destination and badge_allowed, portal_direction)
+		if _door_foreground.has_method("set_boss_badge"):
+			_door_foreground.call("set_boss_badge", _boss_destination and badge_allowed, portal_direction)
 	if _door_label != null:
 		_door_label.text = ""
 		_door_label.visible = false

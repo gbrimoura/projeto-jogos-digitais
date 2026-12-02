@@ -13,6 +13,8 @@ const HudBitmapTextScript = preload("res://scripts/ui/hud/bitmap_text.gd")
 const SHOP_REFRESH_LIMIT: int = 3
 const SHOP_REFRESH_PRICE_STEP: int = 2
 const LOBBY_SCENE_PATH: String = "res://scenes/lobby.tscn"
+const FIRST_FLOOR_SPECIAL_ROOM_CHANCE: float = 0.25
+const FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT: int = 0x53504543
 
 @export_range(1, 20) var floors_per_run: int = 8
 @export_range(1, 10) var common_rooms_per_floor: int = 10
@@ -169,12 +171,49 @@ func _prepare_current_floor_plan() -> bool:
 		var descriptor: Dictionary = combat_and_boss_descriptors[index].duplicate(true)
 		descriptor["room_kind"] = &"boss" if index >= common_rooms_per_floor else &"combat"
 		_floor_room_descriptors.append(descriptor)
+	_assign_first_floor_encounter_profiles(_floor_room_descriptors, current_floor)
 	if not _insert_shop_descriptors(_floor_room_descriptors, current_floor):
 		_initial_floor_plan_error = "ERRO: não foi possível inserir a loja na rota gerada."
 		return false
 	_last_room_family = StringName(result.get("last_family", _last_room_family))
 	_initial_floor_plan_error = ""
 	return true
+
+func _assign_first_floor_encounter_profiles(descriptors: Array[Dictionary], floor_index: int) -> void:
+	if floor_index != 1:
+		return
+	var common_nine := _find_combat_descriptor_index(descriptors, 9)
+	if common_nine >= 0:
+		descriptors[common_nine]["ranged_enemy_variant"] = &"shaft_guard"
+
+	var special_rng := RandomNumberGenerator.new()
+	special_rng.seed = int(hash([_resolved_run_seed, floor_index, FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT]))
+	if special_rng.seed == 0:
+		special_rng.seed = 1
+	if special_rng.randf() >= FIRST_FLOOR_SPECIAL_ROOM_CHANCE:
+		return
+
+	if special_rng.randi_range(0, 1) == 0:
+		var target_room_index := _find_combat_descriptor_index(descriptors, 5)
+		if target_room_index >= 0:
+			descriptors[target_room_index]["room_objective"] = &"moving_targets"
+	else:
+		var special_combat_index := _find_combat_descriptor_index(descriptors, 8)
+		if special_combat_index >= 0:
+			descriptors[special_combat_index]["ranged_enemy_variant"] = &"shaft_guard_windup"
+
+func _find_combat_descriptor_index(descriptors: Array[Dictionary], combat_ordinal: int) -> int:
+	if combat_ordinal < 1:
+		return -1
+	var current_ordinal := 0
+	for index in range(descriptors.size()):
+		var room_kind := StringName(descriptors[index].get("room_kind", &"combat"))
+		if room_kind == &"shop" or room_kind == &"boss":
+			continue
+		current_ordinal += 1
+		if current_ordinal == combat_ordinal:
+			return index
+	return -1
 
 func _insert_shop_descriptors(descriptors: Array[Dictionary], floor_index: int) -> bool:
 	if descriptors.size() != common_rooms_per_floor + 1:
@@ -315,6 +354,10 @@ func _stage_proposal(floor_index: int, stage_index: int, descriptors: Array[Dict
 	var next_index := descriptor_index + 1
 	destination_descriptor["next_stage_is_shop"] = (
 		next_index < descriptors.size() and descriptors[next_index].get("room_kind") == &"shop"
+	)
+	destination_descriptor["next_stage_is_boss"] = (
+		next_index < descriptors.size()
+		and StringName(descriptors[next_index].get("room_kind", &"")) == &"boss"
 	)
 	var combat_room_index: int = _combat_room_index_for_stage(descriptors, stage_index)
 	return {
@@ -719,9 +762,13 @@ func _commit_room_candidate(candidate: Node, candidate_player: Player, proposal:
 		_disconnect_room_player_signals(source)
 	_commit_stage_proposal(proposal)
 	current_room_instance = candidate
+	var candidate_combat_room := candidate.get_node_or_null("CombatRoom") as CombatRoom
 	for label_name: String in ["CounterLabel", "StatusLabel", "RoomLabel", "BuildLabel"]:
 		var label := candidate.get_node_or_null("CombatRoom/HUD/" + label_name) as CanvasItem
 		if label != null:
+			if label_name in ["CounterLabel", "StatusLabel"] and candidate_combat_room != null \
+				and candidate_combat_room.is_target_objective():
+				continue
 			label.hide()
 	_kit_healed_room_id = 0
 	candidate.process_mode = Node.PROCESS_MODE_PAUSABLE

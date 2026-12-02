@@ -1,0 +1,22 @@
+[
+  {
+    "path": "scripts/enemy/supervisor_caldeira.gd",
+    "sha256": "7717D384BE20F6559158AC50D1403EEDEC4BB7673BFCC4A5177ED4AE4CADE906"
+  },
+  {
+    "path": "scripts/world/door_foreground_visual.gd",
+    "sha256": "FABBA332DC220052C64FA9EE681E785A2A30F432F3E995545C182E082E975107"
+  },
+  {
+    "path": "scripts/world/exit_door.gd",
+    "sha256": "15C97CA269D442899E5BF6844CA939497F211072E5505BD46628B33DE30B64C1"
+  },
+  {
+    "path": "scripts/world/run_controller.gd",
+    "sha256": "75E2164CDF5B75F748BF17E82DDC525D0F8FC769B2D5481DEF73B8A57B7C0E2E"
+  },
+  {
+    "path": "scripts/world/main.gd",
+    "sha256": "A70FF8B9CC4C0D8342EC134FEE6D9DAED03E5822FB83E5D3543E382EB731613E"
+  }
+]

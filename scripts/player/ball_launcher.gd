@@ -5,6 +5,7 @@ signal launch_accepted(spawn_position: Vector2, direction: Vector2)
 
 const UpgradeCatalogScript = preload("res://scripts/progression/upgrade_catalog.gd")
 const ShopItemCatalogScript = preload("res://scripts/progression/shop_item_catalog.gd")
+const CombatFeedbackScript = preload("res://scripts/feedback/combat_feedback.gd")
 
 ## Dispara uma única bola por vez sem assumir responsabilidade pela locomoção.
 
@@ -85,6 +86,12 @@ func try_launch(triggered: bool) -> bool:
 	ball.launch(direction, launch_config)
 	if rolamento_bonus_available:
 		_run_build.consume_rolamento_livre_damage_pending()
+	var scene_tree := get_tree()
+	if scene_tree != null:
+		CombatFeedbackScript.play_sfx(
+			scene_tree.current_scene, spawn_position,
+			CombatFeedbackScript.SoundKind.BALL_LAUNCH, ball
+		)
 	launch_accepted.emit(spawn_position, direction)
 	return true
 

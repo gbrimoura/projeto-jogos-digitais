@@ -1,0 +1,38 @@
+[
+  {
+    "path": "scenes/moving_target.tscn",
+    "sha256": "7E7B048B051FDECF109EA1023E96A44C0920DCAF7A14EEAD5ECCAABE4B3917F6"
+  },
+  {
+    "path": "scenes/shaft_guard.tscn",
+    "sha256": "9FC0AF647D063EDFD1146FB59439F6136A83EBF5DDD4B6E67E34025AEF1C39E5"
+  },
+  {
+    "path": "scripts/enemy/shaft_guard.gd",
+    "sha256": "A5B633A255E6370C269318F6A4497A396A879B172B9884DE0CA4719EA230A278"
+  },
+  {
+    "path": "scripts/projectile/ricochet_ball.gd",
+    "sha256": "32C0DC2B42A9B8573FE810EBBCBD80FB909BD7817F76FB0BF7E313D1C280494F"
+  },
+  {
+    "path": "scripts/ui/hud/run_hud_bridge.gd",
+    "sha256": "5371B3C4AEA6B7DF6B73F9BDDB522C8C05ABF0A8A1BA2077F63612CA1837D0C7"
+  },
+  {
+    "path": "scripts/world/combat_room.gd",
+    "sha256": "F721B9F8F815E7A6BAE7DDE0150F0CF3A410DBA1C4B7DEEBB9F71F9B8E839155"
+  },
+  {
+    "path": "scripts/world/main.gd",
+    "sha256": "A6D0CA3220908C38158017663D4BA472D2E607DABC8BD554AE46D970AF76C420"
+  },
+  {
+    "path": "scripts/world/moving_target.gd",
+    "sha256": "61691F4BA112A77BE6390D5C8ED9FA6F404EC6C670948EAFAB8DF9E6ED42C846"
+  },
+  {
+    "path": "scripts/world/run_controller.gd",
+    "sha256": "77D3C4668A98AFC2AE53AD02AAC35FBB23C897C88EB2E0CDE4641FAC53774EFA"
+  }
+]

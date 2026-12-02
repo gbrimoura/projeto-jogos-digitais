@@ -1,0 +1,41 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/targets/tutorial-target-atlas.png" id="1_atlas"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle"]
+atlas = ExtResource("1_atlas")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hit_1"]
+atlas = ExtResource("1_atlas")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hit_2"]
+atlas = ExtResource("1_atlas")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hit_3"]
+atlas = ExtResource("1_atlas")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_broken"]
+atlas = ExtResource("1_atlas")
+region = Rect2(192, 0, 48, 48)
+
+[resource]
+animations = [{
+"frames": [{"duration": 0.25, "texture": SubResource("AtlasTexture_idle")}],
+"loop": true,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [{"duration": 0.06, "texture": SubResource("AtlasTexture_hit_1")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_2")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_3")}],
+"loop": false,
+"name": &"hit",
+"speed": 1.0
+}, {
+"frames": [{"duration": 0.06, "texture": SubResource("AtlasTexture_hit_1")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_2")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_3")}, {"duration": 0.12, "texture": SubResource("AtlasTexture_broken")}],
+"loop": false,
+"name": &"break",
+"speed": 1.0
+}]

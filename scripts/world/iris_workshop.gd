@@ -1,6 +1,7 @@
 extends Node2D
 
 const WorkshopSave = preload("res://scripts/progression/workshop_save.gd")
+const PixelText = preload("res://scripts/ui/pixel_text.gd")
 const IRIS_POSITION := Vector2(349, 560)
 const IRIS_TEXTURE = preload("res://assets/narrative/iris_workshop/iris-workshop.png")
 const IRIS_PORTRAIT = preload("res://assets/narrative/iris_workshop/iris-portrait.png")
@@ -13,6 +14,7 @@ var _prompt: PanelContainer
 var _owned_pause := false
 var _message := ""
 var _dialogue_response := ""
+var _pixel_scale: int = 1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -59,21 +61,15 @@ func _ready() -> void:
 	keycap_style.content_margin_top = 1.0
 	keycap_style.content_margin_bottom = 1.0
 	keycap.add_theme_stylebox_override("panel", keycap_style)
-	var keycap_label := Label.new()
-	keycap_label.text = "E"
-	keycap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	keycap_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	keycap_label.add_theme_font_size_override("font_size", 13)
-	keycap_label.add_theme_color_override("font_color", Color("#D2B778"))
-	keycap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	keycap.add_child(keycap_label)
+	var keycap_center := CenterContainer.new()
+	keycap_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	keycap_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	keycap.add_child(keycap_center)
+	keycap_center.add_child(PixelText.create_label("E", Color("#D2B778"), 1, true))
 	prompt_row.add_child(keycap)
 
-	var prompt_action := Label.new()
-	prompt_action.text = "FALAR COM ÍRIS"
-	prompt_action.add_theme_font_size_override("font_size", 12)
-	prompt_action.add_theme_color_override("font_color", Color("#D1C5A5"))
-	prompt_action.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var prompt_action := PixelText.create_label("FALAR COM ÍRIS", Color("#D1C5A5"))
+	prompt_action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	prompt_row.add_child(prompt_action)
 	_prompt.hide()
 
@@ -121,6 +117,7 @@ func open_workshop() -> void:
 	backdrop.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = clampf(get_viewport_rect().size.x - 48.0, 300.0, 580.0)
+	_pixel_scale = 2 if panel.custom_minimum_size.x >= 420.0 else 1
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#0C1B29")
 	style.border_color = Color("#D2A75C")
@@ -180,7 +177,7 @@ func _rebuild(preferred_key: String = "") -> void:
 	heading.alignment = BoxContainer.ALIGNMENT_CENTER
 	heading.add_theme_constant_override("separation", 4)
 	title_row.add_child(heading)
-	heading.add_child(_label("Oficina de Íris", 25, Color("#D2A75C")))
+	heading.add_child(PixelText.create_label("Oficina de Íris", Color("#D2A75C"), _pixel_scale))
 	var dialogue_text := _dialogue_response if not _dialogue_response.is_empty() else _opening_dialogue(state, pending)
 	var dialogue_color := Color("#B6BEC3")
 	if not bool(state.get("valid", false)):
@@ -195,7 +192,7 @@ func _rebuild(preferred_key: String = "") -> void:
 	if pending > 0:
 		_content.add_child(_label("%d marcas pendentes nesta sessão." % pending, 16, Color("#E86B69")))
 	if bool(state.get("valid", false)):
-		_content.add_child(_label("Marcas da Oficina: %d" % int(state.marks), 21, Color("#E8D8B5")))
+		_content.add_child(PixelText.create_label("Marcas da Oficina: %d" % int(state.marks), Color("#E8D8B5"), _pixel_scale))
 		var health_button := _add_upgrade(state, "health", "Reforço de estrutura", "+1 de vida inicial e máxima por nível")
 		var scrap_button := _add_upgrade(state, "scrap", "Bolsa de sucata", "+2 de sucata inicial por nível")
 		if preferred_key == "health":
@@ -235,18 +232,49 @@ func _opening_dialogue(state: Dictionary, pending: int) -> String:
 	return "Ainda faltam marcas para esses reforços. Traga mais da torre e voltamos a conversar."
 
 func _add_upgrade(state: Dictionary, key: String, title: String, effect: String) -> Button:
-	var rank: int = state[key]
-	var row := VBoxContainer.new()
-	_content.add_child(row)
-	row.add_child(_label("%s   ·   Nível %d/%d" % [title, rank, WorkshopSave.MAX_RANK], 20, Color("#E8D8B5")))
-	row.add_child(_label(effect, 16, Color("#B6BEC3")))
+	var rank: int = int(state[key])
+	var marks: int = int(state.get("marks", 0))
+	var track := VBoxContainer.new()
+	track.add_theme_constant_override("separation", 5)
+	_content.add_child(track)
+	track.add_child(PixelText.create_label(title, Color("#D2A75C"), _pixel_scale))
+
+	var nodes := HBoxContainer.new()
+	nodes.add_theme_constant_override("separation", 6)
+	track.add_child(nodes)
+	for level in range(WorkshopSave.MAX_RANK):
+		var is_owned: bool = rank > level
+		var is_next: bool = rank == level
+		var affordable: bool = is_next and marks >= WorkshopSave.price_for(level)
+		var status_text: String = "ADQUIRIDO" if is_owned else ("DISPONÍVEL" if affordable else "BLOQUEADO")
+		var status_color := Color("#9ACB91") if is_owned else (Color("#E6C879") if affordable else Color("#8B9A9E"))
+		var node := PanelContainer.new()
+		node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		node.custom_minimum_size = Vector2(0.0, 40.0)
+		var node_style := StyleBoxFlat.new()
+		node_style.bg_color = Color("#132832")
+		node_style.border_color = status_color.darkened(0.35)
+		node_style.set_border_width_all(1)
+		node.add_theme_stylebox_override("panel", node_style)
+		var node_copy := VBoxContainer.new()
+		node_copy.alignment = BoxContainer.ALIGNMENT_CENTER
+		node_copy.add_theme_constant_override("separation", 1)
+		node.add_child(node_copy)
+		node_copy.add_child(PixelText.create_label("N%d" % (level + 1), status_color, 1, true))
+		node_copy.add_child(PixelText.create_label(status_text, status_color, 1, true))
+		nodes.add_child(node)
+		if level < WorkshopSave.MAX_RANK - 1:
+			var connector := _label("→", 14, Color("#8B9A9E"))
+			connector.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			nodes.add_child(connector)
+
+	track.add_child(_label("%s. Custos %d e %d marcas." % [effect, WorkshopSave.price_for(0), WorkshopSave.price_for(1)], 12, Color("#B6BEC3")))
 	var button := Button.new()
-	var price := WorkshopSave.price_for(rank)
-	button.text = "MÁXIMO" if rank >= WorkshopSave.MAX_RANK else "COMPRAR — %d MARCAS" % price
-	button.disabled = rank >= WorkshopSave.MAX_RANK or int(state.marks) < price
+	button.text = "COMPLETA" if rank >= WorkshopSave.MAX_RANK else "COMPRAR N%d  ·  %d MARCAS" % [rank + 1, WorkshopSave.price_for(rank)]
+	button.disabled = rank >= WorkshopSave.MAX_RANK or marks < WorkshopSave.price_for(rank)
 	button.custom_minimum_size.y = 38
 	button.pressed.connect(_buy.bind(key))
-	row.add_child(button)
+	track.add_child(button)
 	return button
 
 func _buy(key: String) -> void:

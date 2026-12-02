@@ -620,17 +620,11 @@ func _draw() -> void:
 		var edge := Color(1.0, 0.43, 0.2, lerpf(0.65, 0.95, pulse))
 		draw_rect(local_rect, fill, true)
 		draw_rect(local_rect, edge, false, 3.0)
-		draw_string(ThemeDB.fallback_font, local_rect.position + Vector2(12.0, 22.0), "PURGA", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, edge)
 	elif _state == AttackState.BURST_WARNING:
 		var endpoint := to_local(global_position + _locked_aim_direction * 1500.0)
 		draw_line(Vector2.ZERO, endpoint, Color(1.0, 0.23, 0.16, 0.22), 10.0, true)
 		draw_line(Vector2.ZERO, endpoint, Color(1.0, 0.53, 0.31, 0.9), 2.0, true)
 		draw_circle(endpoint, 9.0, Color(1.0, 0.27, 0.17, 0.85), false, 3.0)
-
-	if _phase_two:
-		draw_string(ThemeDB.fallback_font, Vector2(-32.0, -106.0), "FASE 2", HORIZONTAL_ALIGNMENT_CENTER, 64.0, 12, Color("#f18a61"))
-	else:
-		draw_string(ThemeDB.fallback_font, Vector2(-32.0, -106.0), "FASE 1", HORIZONTAL_ALIGNMENT_CENTER, 64.0, 12, Color("#e7c271"))
 
 	if _core_open_remaining > 0.0:
 		var pulse := (sin(float(Time.get_ticks_msec()) * 0.01) + 1.0) * 0.5

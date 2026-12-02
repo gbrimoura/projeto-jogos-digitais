@@ -1,0 +1,14 @@
+[
+  {
+    "path": "scripts/narrative/intro_cutscene.gd",
+    "sha256": "739BB7F8931F6FFAE941C847734F72C26F751111A88A76B817020DFBC1234BAD"
+  },
+  {
+    "path": "scenes/narrative/intro_cutscene.tscn",
+    "sha256": "E945488BD85667224D39D63E9F14853B3EF8D687AE2B044A73EC18905C73A844"
+  },
+  {
+    "path": "scripts/narrative/lobby_tutorial.gd",
+    "sha256": "7C6563690E91709807E7CBE8742F7953E9C738D102008761F08E8B1B9712A1C4"
+  }
+]

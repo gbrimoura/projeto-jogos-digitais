@@ -10,10 +10,12 @@ const DESIGN_SIZE := Vector2(576, 324)
 var _menu: VBoxContainer
 var _exit_prompt: VBoxContainer
 var _play_button: Button
+var _index_button: Button
 var _settings_button: Button
 var _exit_button: Button
 var _cancel_button: Button
 var _status: Label
+var _upgrade_index: Control
 var _font_bundle: Dictionary
 var _starting: bool = false
 
@@ -22,9 +24,10 @@ func _ready() -> void:
 
 	_menu = _make_action_list()
 	_play_button = _make_button(_menu, "JOGAR", _play, true)
+	_index_button = _make_button(_menu, "ÍNDICE DE UPGRADES", _open_upgrade_index)
 	_settings_button = _make_button(_menu, "CONFIGURAÇÕES", _open_settings)
 	_exit_button = _make_button(_menu, "SAIR", _show_exit_prompt)
-	_link_vertical([_play_button, _settings_button, _exit_button])
+	_link_vertical([_play_button, _index_button, _settings_button, _exit_button])
 
 	_exit_prompt = _make_action_list()
 	var prompt := _make_label("Fechar o jogo?", Color("#f3dbac"), 14)
@@ -35,7 +38,7 @@ func _ready() -> void:
 	_exit_prompt.hide()
 
 	_status = _make_label("", Color("#ffb178"), 12)
-	_status.position = Vector2(36, 276)
+	_status.position = Vector2(36, 303)
 	_stage.add_child(_status)
 	resized.connect(_layout)
 	_layout()
@@ -51,7 +54,7 @@ func _layout() -> void:
 func _make_action_list() -> VBoxContainer:
 	var list := VBoxContainer.new()
 	list.position = Vector2(36, 156)
-	list.size.x = 188
+	list.size.x = 200
 	list.add_theme_constant_override("separation", 6)
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(list)
@@ -68,7 +71,7 @@ func _make_label(text: String, tint: Color, font_size: int) -> Label:
 func _make_button(list: VBoxContainer, text: String, action: Callable, primary: bool = false) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(188, 30)
+	button.custom_minimum_size = Vector2(200, 30)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_stylebox_override("normal", _plate("#aa763e" if primary else "#142a37", "#e6af63" if primary else "#47616b"))
 	button.add_theme_stylebox_override("hover", _plate("#cf9452" if primary else "#23414c", "#f5cb89"))
@@ -82,7 +85,7 @@ func _make_button(list: VBoxContainer, text: String, action: Callable, primary: 
 	glyphs.text = text
 	glyphs.font_color = Color("#121b22") if primary else Color("#f5e5c7")
 	glyphs.position = Vector2(12, 7)
-	glyphs.size = Vector2(110, 12)
+	glyphs.size = Vector2(124, 12)
 	glyphs.scale = Vector2(1.5, 1.5)
 	glyphs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(glyphs)
@@ -120,6 +123,29 @@ func _play() -> void:
 		_starting = false
 		_status.text = "Não foi possível abrir o pátio."
 
+func _open_upgrade_index() -> void:
+	if _upgrade_index == null:
+		var index_script := load("res://scripts/ui/upgrade_index.gd") as GDScript
+		if index_script == null or not index_script.can_instantiate():
+			_status.text = "Não foi possível abrir o índice."
+			return
+		_upgrade_index = index_script.new() as Control
+		if _upgrade_index == null:
+			_status.text = "Não foi possível abrir o índice."
+			return
+		_upgrade_index.connect("closed", Callable(self, "_close_upgrade_index"))
+		_stage.add_child(_upgrade_index)
+	_menu.hide()
+	_status.hide()
+	_upgrade_index.call("show_index")
+
+func _close_upgrade_index() -> void:
+	if is_instance_valid(_upgrade_index):
+		_upgrade_index.hide()
+	_menu.show()
+	_status.show()
+	_index_button.grab_focus()
+
 func _open_settings() -> void:
 	PauseMenu.open_title_settings()
 
@@ -138,7 +164,10 @@ func _hide_exit_prompt() -> void:
 	_exit_button.grab_focus()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and _exit_prompt.visible:
+	if event.is_action_pressed(&"ui_cancel") and is_instance_valid(_upgrade_index) and _upgrade_index.visible:
+		get_viewport().set_input_as_handled()
+		_close_upgrade_index()
+	elif event.is_action_pressed(&"ui_cancel") and _exit_prompt.visible:
 		get_viewport().set_input_as_handled()
 		_hide_exit_prompt()
 

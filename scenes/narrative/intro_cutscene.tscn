@@ -130,6 +130,7 @@ offset_right = 300.0
 offset_bottom = 22.0
 theme_override_colors/font_color = Color(0.95, 0.71, 0.39, 1)
 theme_override_font_sizes/font_size = 11
+mouse_filter = 2
 
 [node name="Progress" type="Label" parent="Stage/DialoguePanel"]
 offset_left = 420.0
@@ -139,46 +140,39 @@ offset_bottom = 20.0
 theme_override_colors/font_color = Color(0.56, 0.72, 0.73, 1)
 theme_override_font_sizes/font_size = 9
 horizontal_alignment = 2
+mouse_filter = 2
 
 [node name="Dialogue" type="Label" parent="Stage/DialoguePanel"]
 offset_left = 76.0
 offset_top = 23.0
-offset_right = 374.0
+offset_right = 514.0
 offset_bottom = 61.0
 theme_override_colors/font_color = Color(0.96, 0.91, 0.82, 1)
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
+mouse_filter = 2
 
-[node name="AdvanceButton" type="Button" parent="Stage/DialoguePanel"]
+[node name="RetryButton" type="Button" parent="Stage/DialoguePanel"]
+visible = false
 offset_left = 390.0
 offset_top = 26.0
 offset_right = 514.0
 offset_bottom = 48.0
-text = "CONTINUAR"
+text = "TENTAR DE NOVO"
 
 [node name="ChoiceFirst" type="Button" parent="Stage/DialoguePanel"]
 visible = false
 offset_left = 14.0
 offset_top = 25.0
-offset_right = 187.0
+offset_right = 255.0
 offset_bottom = 53.0
 
 [node name="ChoiceSecond" type="Button" parent="Stage/DialoguePanel"]
 visible = false
-offset_left = 195.0
+offset_left = 263.0
 offset_top = 25.0
-offset_right = 375.0
-offset_bottom = 53.0
-
-[node name="InputHint" type="Label" parent="Stage/DialoguePanel"]
-offset_left = 390.0
-offset_top = 49.0
 offset_right = 514.0
-offset_bottom = 61.0
-theme_override_colors/font_color = Color(0.64, 0.75, 0.75, 1)
-theme_override_font_sizes/font_size = 8
-horizontal_alignment = 1
-text = "ESPAÇO / ENTER"
+offset_bottom = 53.0
 
 [node name="SkipButton" type="Button" parent="Stage"]
 offset_left = 409.0

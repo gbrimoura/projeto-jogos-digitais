@@ -316,7 +316,15 @@ func _update_presentation() -> void:
 
 func _read_status_text() -> String:
 	var run_status := _controller.get_node_or_null("HUD/StatusLabel") as Label
-	return run_status.text if run_status != null else ""
+	var status_text := run_status.text if run_status != null else ""
+	if status_text.begins_with("ERRO") or status_text.begins_with("FALHA") \
+		or status_text.contains("TENTAR DE NOVO"):
+		return status_text
+	var combat_room := _bound_room.get_node_or_null("CombatRoom") as CombatRoom \
+		if _is_live_node(_bound_room) else null
+	if combat_room != null and combat_room.is_target_objective():
+		return combat_room.get_objective_status_text()
+	return status_text
 
 func _update_target() -> void:
 	var aim_position: Vector2 = _player.call("get_aim_target_position")

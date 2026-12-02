@@ -22,6 +22,10 @@ const RoomLayoutGenerator = preload("res://scripts/world/room_layout_generator.g
 const ManagedRoomTopologyScript = preload("res://scripts/world/managed_room_topology.gd")
 const ManagedPlatformScene: PackedScene = preload("res://scenes/solid_platform.tscn")
 const EXTRA_WORKER_SCENE: PackedScene = preload("res://scenes/rivet_worker.tscn")
+const SHAFT_GUARD_SCENE: PackedScene = preload("res://scenes/shaft_guard.tscn")
+const MOVING_ROOM_TARGET_SCENE: PackedScene = preload("res://scenes/moving_target.tscn")
+const ShaftGuardScript = preload("res://scripts/enemy/shaft_guard.gd")
+const MovingRoomTargetScript = preload("res://scripts/world/moving_target.gd")
 const ScrapPickupScene: PackedScene = preload("res://scenes/pickups/scrap_pickup.tscn")
 const DestructiblePropScene: PackedScene = preload("res://scenes/environment/destructible_prop.tscn")
 const ShopVendorScene: PackedScene = preload("res://scenes/shop/shop_vendor.tscn")
@@ -86,6 +90,7 @@ var _guard_waiting_for_release: bool = false
 var _guard_quiet_remaining: float = 0.0
 var run_build: RunBuild = RunBuild.new()
 var _run_controller_managed: bool = false
+var _target_objective_active: bool = false
 var _managed_room_descriptor: Dictionary = {}
 var _managed_enemy_level_config: EnemyLevelConfigResource
 var _managed_topology: RefCounted
@@ -1266,7 +1271,118 @@ func configure_run_managed(
 		if not _remove_shop_enemies_before_tree():
 			return _fail_authored_layout("inimigos da loja não puderam ser removidos após validar o layout")
 	elif authored_layout_enabled and StringName(room_descriptor.get("room_kind", &"combat")) == &"combat":
-		_configure_combat_group(enemy_level_config)
+		var target_requested := StringName(room_descriptor.get("room_objective", &"")) == &"moving_targets"
+		_target_objective_active = target_requested and _configure_target_objective()
+		if target_requested and not _target_objective_active:
+			push_warning(
+				"Main: objetivo de alvos indisponível para a seed %d; usando combate padrão."
+				% room_layout_seed
+			)
+		if not _target_objective_active:
+			_configure_ranged_enemy_variant(StringName(room_descriptor.get("ranged_enemy_variant", &"")))
+			_configure_combat_group(enemy_level_config)
+	return true
+
+func _configure_ranged_enemy_variant(variant: StringName) -> void:
+	if variant == &"":
+		return
+	var ranged := get_node_or_null("RivetWorker") as RivetWorker
+	if ranged == null:
+		push_warning("Main: variante de inimigo ignorada; Cospe-Rebite autoral ausente.")
+		return
+	var guard := SHAFT_GUARD_SCENE.instantiate() as RivetWorker
+	if guard == null or guard.get_script() != ShaftGuardScript \
+		or not bool(guard.call("configure_variant", variant)) \
+		or not guard.configure_level(int(_managed_room_descriptor.get("enemy_level", 1)), _managed_enemy_level_config):
+		if guard != null:
+			guard.free()
+		push_warning("Main: variante de Guarda de Eixo indisponível; mantendo Cospe-Rebite padrão.")
+		return
+	var child_index := ranged.get_index()
+	guard.name = ranged.name
+	guard.position = ranged.position
+	guard.patrol_area_path = ranged.patrol_area_path
+	guard.patrol_half_width = ranged.patrol_half_width
+	guard.patrol_speed = ranged.patrol_speed
+	guard.move_speed = ranged.move_speed
+	remove_child(ranged)
+	ranged.free()
+	add_child(guard)
+	move_child(guard, child_index)
+
+func _configure_target_objective() -> bool:
+	var encounter := get_node_or_null("CombatRoom") as CombatRoom
+	var original_target := get_node_or_null("TrainingTarget")
+	var original_worker := get_node_or_null("RivetWorker")
+	var spawn_marker := get_node_or_null("PlayerSpawnMarker") as Marker2D
+	var player_body := get_node_or_null("Player") as CollisionObject2D
+	if encounter == null or original_target == null or original_worker == null \
+		or spawn_marker == null or player_body == null:
+		return false
+
+	var lane_specs: Array[Dictionary] = [
+		{"x": 344.0, "half": 36.0, "speed": 38.0, "right": true},
+		{"x": 576.0, "half": 44.0, "speed": 48.0, "right": false},
+		{"x": 808.0, "half": 36.0, "speed": 42.0, "right": true},
+	]
+	var player_bounds_result := _body_aabb(player_body, false)
+	if not bool(player_bounds_result.get("valid", false)):
+		return false
+	var player_bounds: Rect2 = player_bounds_result.get("rect", Rect2())
+	player_bounds.position += spawn_marker.position - player_body.position
+	var target_y := 494.0
+	var target_radius := float(MovingRoomTargetScript.TARGET_RADIUS)
+	var target_lanes: Array[Rect2] = []
+	for spec in lane_specs:
+		var center_x := float(spec.get("x", 0.0))
+		var half_width := float(spec.get("half", 0.0))
+		var lane := Rect2(
+			Vector2(center_x - half_width - target_radius, target_y - target_radius),
+			Vector2((half_width + target_radius) * 2.0, target_radius * 2.0)
+		)
+		if lane.position.x < 64.0 or lane.end.x > 1088.0 \
+			or lane.position.y <= 464.0 or lane.end.y >= 560.0 \
+			or _positive_overlap_area(lane, player_bounds) > AUTHORED_OVERLAP_AREA_LIMIT \
+			or not _find_world_layer_overlap(lane).is_empty():
+			return false
+		for prior_lane in target_lanes:
+			if _positive_overlap_area(lane, prior_lane) > AUTHORED_OVERLAP_AREA_LIMIT:
+				return false
+		target_lanes.append(lane)
+
+	var prepared_targets: Array[AnimatableBody2D] = []
+	for index in range(lane_specs.size()):
+		var spec: Dictionary = lane_specs[index]
+		var target := MOVING_ROOM_TARGET_SCENE.instantiate() as AnimatableBody2D
+		if target == null or target.get_script() != MovingRoomTargetScript \
+			or not bool(target.call(
+				"configure_track", float(spec.get("x", 0.0)), target_y,
+				float(spec.get("half", 0.0)), float(spec.get("speed", 0.0)),
+				bool(spec.get("right", false)), "ALVO %02d" % (index + 1)
+			)):
+			if target != null:
+				target.free()
+			for prepared in prepared_targets:
+				prepared.free()
+			return false
+		prepared_targets.append(target)
+
+	remove_child(original_target)
+	original_target.free()
+	remove_child(original_worker)
+	original_worker.free()
+	_authored_target_node = null
+	_authored_target_support = null
+	_authored_target_support_path = NodePath("")
+	_authored_target_patrol_enabled = false
+	encounter.clear_mode = CombatRoom.ClearMode.TARGETS
+	var insert_index := encounter.get_index()
+	for target in prepared_targets:
+		target.add_to_group(&"room_objective_target")
+		target.add_to_group(&"damageable")
+		add_child(target)
+		move_child(target, insert_index)
+		insert_index += 1
 	return true
 
 func _configure_combat_group(level_config: EnemyLevelConfigResource) -> void:
@@ -1405,7 +1521,8 @@ func _configure_factory_surface_variations() -> void:
 			visual.call("set_distribution", variation_seed, index + 1)
 
 func _spawn_managed_destructibles() -> void:
-	if fixed_boss_arena or not _run_controller_managed or _managed_room_descriptor.is_empty() or _is_shop_stage():
+	if fixed_boss_arena or not _run_controller_managed or _managed_room_descriptor.is_empty() \
+		or _is_shop_stage() or _target_objective_active:
 		return
 	var room_seed: int = int(_managed_room_descriptor.get("room_seed", room_layout_seed))
 	if room_seed == 0:
@@ -1519,6 +1636,8 @@ func _ready() -> void:
 		exit_door.call("set_retry_enabled", true)
 		if exit_door.has_method("set_shop_destination"):
 			exit_door.call("set_shop_destination", bool(_managed_room_descriptor.get("next_stage_is_shop", false)))
+		if exit_door.has_method("set_boss_destination"):
+			exit_door.call("set_boss_destination", bool(_managed_room_descriptor.get("next_stage_is_boss", false)))
 		var transition_callback := Callable(self, "_on_exit_door_transition_requested")
 		if not exit_door.is_connected("transition_requested", transition_callback):
 			exit_door.connect("transition_requested", transition_callback)

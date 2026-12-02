@@ -1,0 +1,49 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/narrative/tutorial_dummy.gd" id="1_dummy"]
+[ext_resource type="SpriteFrames" path="res://resources/targets/tutorial_target_sprite_frames.tres" id="2_frames"]
+[ext_resource type="Script" path="res://scripts/ui/pixel_text.gd" id="3_pixel_text"]
+
+[sub_resource type="RectangleShape2D" id="DummyBody"]
+size = Vector2(64, 92)
+
+[node name="TutorialDummy" type="StaticBody2D" groups=["damageable"]]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("1_dummy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -46)
+shape = SubResource("DummyBody")
+
+[node name="BodySprite" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -48)
+scale = Vector2(2, 2)
+texture_filter = 1
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+autoplay = &"idle"
+centered = true
+
+[node name="NameLabel" type="Control" parent="."]
+offset_left = -58.0
+offset_top = -142.0
+offset_right = 58.0
+offset_bottom = -130.0
+mouse_filter = 2
+texture_filter = 1
+script = ExtResource("3_pixel_text")
+text = "ALVO DE TREINO"
+font_color = Color(0.82, 0.91, 0.98, 1)
+center_text = true
+outline_size = 1
+
+[node name="HealthFrame" type="Polygon2D" parent="."]
+position = Vector2(-34, -110)
+color = Color(0.062745, 0.090196, 0.133333, 1)
+polygon = PackedVector2Array(0, -3, 68, -3, 68, 3, 0, 3)
+
+[node name="HealthFill" type="Polygon2D" parent="."]
+position = Vector2(-32, -110)
+color = Color(0.58, 0.83, 0.36, 1)
+polygon = PackedVector2Array(0, -1, 64, -1, 64, 1, 0, 1)

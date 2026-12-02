@@ -9,7 +9,8 @@ const COPPER := Color("#70432C")
 const AMBER := Color("#B78342")
 
 var _show_shop_badge: bool = false
-var _shop_door_direction: Vector2i = Vector2i.ZERO
+var _show_boss_badge: bool = false
+var _badge_door_direction: Vector2i = Vector2i.ZERO
 
 @export var flip_h: bool = false:
 	set(value):
@@ -35,7 +36,16 @@ func set_aperture_open(value: bool) -> void:
 
 func set_shop_badge(value: bool, direction: Vector2i) -> void:
 	_show_shop_badge = value
-	_shop_door_direction = direction
+	if value:
+		_show_boss_badge = false
+		_badge_door_direction = direction
+	queue_redraw()
+
+func set_boss_badge(value: bool, direction: Vector2i) -> void:
+	_show_boss_badge = value
+	if value:
+		_show_shop_badge = false
+		_badge_door_direction = direction
 	queue_redraw()
 
 func _draw() -> void:
@@ -79,15 +89,28 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _show_shop_badge:
 		_draw_shop_badge(half, cap)
+	elif _show_boss_badge:
+		_draw_boss_badge(half, cap)
+
+func _badge_center(half: Vector2, cap: float) -> Vector2:
+	var center := Vector2(0.0, half.y - cap + 3.0 if _badge_door_direction == Vector2i.UP else -half.y + 2.0)
+	if _badge_door_direction.x != 0:
+		center = Vector2(-float(_badge_door_direction.x) * (half.x - 4.0), -half.y + 18.0)
+	return center
+
+func _draw_badge_plate(top_left: Vector2) -> void:
+	draw_rect(Rect2(top_left, Vector2(24, 18)), Color("#1d2429"))
+	draw_rect(Rect2(top_left, Vector2(24, 18)), METAL_LIGHT, false, 1.0)
+
+func _draw_badge_rivets(top_left: Vector2) -> void:
+	for x in [2, 20]:
+		draw_rect(Rect2(top_left + Vector2(x, 8), Vector2(2, 2)), METAL_LIGHT)
 
 func _draw_shop_badge(half: Vector2, cap: float) -> void:
 	# Bolt the plate onto the room-facing rail. The ceiling hatch uses its bottom rail.
-	var center := Vector2(0.0, half.y - cap + 3.0 if _shop_door_direction == Vector2i.UP else -half.y + 2.0)
-	if _shop_door_direction.x != 0:
-		center = Vector2(-float(_shop_door_direction.x) * (half.x - 4.0), -half.y + 18.0)
+	var center := _badge_center(half, cap)
 	var top_left := (center - Vector2(12, 9)).round()
-	draw_rect(Rect2(top_left, Vector2(24, 18)), Color("#1d2429"))
-	draw_rect(Rect2(top_left, Vector2(24, 18)), METAL_LIGHT, false, 1.0)
+	_draw_badge_plate(top_left)
 	var brass := Color("#f0be73")
 	draw_rect(Rect2(top_left + Vector2(9, 3), Vector2(6, 2)), brass)
 	draw_rect(Rect2(top_left + Vector2(8, 5), Vector2(2, 2)), brass)
@@ -96,5 +119,26 @@ func _draw_shop_badge(half: Vector2, cap: float) -> void:
 	draw_rect(Rect2(top_left + Vector2(7, 9), Vector2(10, 5)), brass)
 	for x in [9, 12, 15]:
 		draw_rect(Rect2(top_left + Vector2(x, 10), Vector2(1, 3)), COPPER)
-	for x in [2, 20]:
-		draw_rect(Rect2(top_left + Vector2(x, 8), Vector2(2, 2)), METAL_LIGHT)
+	_draw_badge_rivets(top_left)
+
+func _draw_boss_badge(half: Vector2, cap: float) -> void:
+	# Use the store plate's room-facing mounting point and latched metal frame.
+	var center := _badge_center(half, cap)
+	var top_left := (center - Vector2(12, 9)).round()
+	_draw_badge_plate(top_left)
+	var brass := Color("#f0be73")
+	draw_rect(Rect2(top_left + Vector2(9, 3), Vector2(6, 2)), brass)
+	draw_rect(Rect2(top_left + Vector2(7, 5), Vector2(10, 2)), brass)
+	draw_rect(Rect2(top_left + Vector2(6, 7), Vector2(12, 4)), brass)
+	draw_rect(Rect2(top_left + Vector2(7, 11), Vector2(10, 2)), brass)
+	draw_rect(Rect2(top_left + Vector2(8, 13), Vector2(8, 2)), brass)
+	draw_rect(Rect2(top_left + Vector2(9, 15), Vector2(6, 1)), brass)
+	var socket := Color("#1d2429")
+	draw_rect(Rect2(top_left + Vector2(8, 8), Vector2(3, 3)), socket)
+	draw_rect(Rect2(top_left + Vector2(13, 8), Vector2(3, 3)), socket)
+	draw_rect(Rect2(top_left + Vector2(11, 11), Vector2(2, 1)), COPPER)
+	draw_rect(Rect2(top_left + Vector2(12, 12), Vector2(1, 1)), COPPER)
+	draw_rect(Rect2(top_left + Vector2(9, 13), Vector2(6, 2)), socket)
+	for x in [10, 13]:
+		draw_rect(Rect2(top_left + Vector2(x, 13), Vector2(1, 1)), brass)
+	_draw_badge_rivets(top_left)
