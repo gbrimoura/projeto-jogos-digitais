@@ -6,11 +6,11 @@
 [ext_resource type="Script" path="res://scripts/ui/hud/bitmap_text.gd" id="7"]
 
 [node name="Target" type="Control"]
-custom_minimum_size = Vector2(144, 40)
+custom_minimum_size = Vector2(150, 40)
 layout_mode = 3
 anchors_preset = 0
 visible = false
-offset_right = 144.0
+offset_right = 150.0
 offset_bottom = 40.0
 mouse_filter = 2
 texture_filter = 1
@@ -20,7 +20,7 @@ script = ExtResource("1")
 show_behind_parent = true
 mouse_filter = 2
 layout_mode = 0
-offset_right = 144.0
+offset_right = 150.0
 offset_bottom = 40.0
 texture = ExtResource("2")
 patch_margin_left = 6
@@ -42,7 +42,7 @@ texture_filter = 1
 [node name="NameText" type="Control" parent="."]
 offset_left = 42.0
 offset_top = 6.0
-offset_right = 138.0
+offset_right = 144.0
 offset_bottom = 18.0
 mouse_filter = 2
 texture_filter = 1

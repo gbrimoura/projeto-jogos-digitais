@@ -34,6 +34,14 @@ const DESTRUCTIBLE_SEED_SALT: int = 0x5F3759DF
 const Floor2Variants = preload("res://scripts/enemy/floor2_variants.gd")
 const SUBSTATION_FLOOR: int = 2
 const SUBSTATION_BACKGROUND: Texture2D = preload("res://assets/floor2/environment/subestacao.png")
+# Descriptor indices follow this order; RunController uses the same variant count.
+const SUBSTATION_BACKGROUND_VARIANTS: Array[Texture2D] = [
+	SUBSTATION_BACKGROUND,
+	preload("res://assets/floor2/environment/fundos/subestacao-galeria-transformadores.png"),
+	preload("res://assets/floor2/environment/fundos/subestacao-sala-controle.png"),
+	preload("res://assets/floor2/environment/fundos/subestacao-barramentos-disjuntores.png"),
+]
+const SUBSTATION_BACKGROUND_VARIANT_SALT: int = 0x53554232
 const SUBSTATION_STRUCTURE_ATLAS: Texture2D = preload("res://assets/floor2/environment/estrutura.png")
 const DISCRETE_INPUT_ACTIONS: Array[StringName] = [
 	&"launch_ball",
@@ -1528,7 +1536,10 @@ func _apply_floor_theme() -> void:
 		return
 	var background := get_node_or_null("SandboxVisual/FactoryFloorBackground")
 	if background != null and background.has_method("apply_floor_texture"):
-		background.call("apply_floor_texture", SUBSTATION_BACKGROUND)
+		var selected_background := SUBSTATION_BACKGROUND
+		if not fixed_boss_arena:
+			selected_background = _resolve_substation_background()
+		background.call("apply_floor_texture", selected_background)
 	for wall_name: String in ["LeftWallVisual", "RightWallVisual"]:
 		var wall := get_node_or_null(NodePath("WallVisuals/" + wall_name))
 		if wall == null:
@@ -1538,6 +1549,23 @@ func _apply_floor_theme() -> void:
 	var ceiling := get_node_or_null("WallVisuals/CeilingVisual")
 	if ceiling != null:
 		ceiling.set("atlas_texture", SUBSTATION_STRUCTURE_ATLAS)
+
+func _resolve_substation_background() -> Texture2D:
+	var variant_value: Variant = _managed_room_descriptor.get("background_variant", null)
+	if typeof(variant_value) == TYPE_INT and int(variant_value) >= 0 \
+		and int(variant_value) < SUBSTATION_BACKGROUND_VARIANTS.size():
+		return SUBSTATION_BACKGROUND_VARIANTS[int(variant_value)]
+	var family := get_room_visual_family()
+	if family.is_empty():
+		return SUBSTATION_BACKGROUND
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (
+		get_prepared_room_layout_seed()
+		^ int(String(family).hash())
+		^ SUBSTATION_BACKGROUND_VARIANT_SALT
+	)
+	var index := rng.randi_range(0, SUBSTATION_BACKGROUND_VARIANTS.size() - 1)
+	return SUBSTATION_BACKGROUND_VARIANTS[index]
 
 func _configure_factory_surface_variations() -> void:
 	var substation := get_floor_index() == SUBSTATION_FLOOR

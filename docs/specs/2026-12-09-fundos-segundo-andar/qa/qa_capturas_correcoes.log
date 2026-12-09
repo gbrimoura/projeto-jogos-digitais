@@ -1,0 +1,483 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.92 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Ti
+
+=== RUN seed=4242 ===
+F1 S01 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L1], Cospe-Rebite[L1]
+  OK   F1 S01 combat: tema do andar 1 preservado
+  OK   F1 S01 combat: sem variantes no andar 1
+  OK   F1 S01 combat: música do andar 1
+F1 S02 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L2], Cospe-Rebite[L2]
+  OK   F1 S02 combat: tema do andar 1 preservado
+  OK   F1 S02 combat: sem variantes no andar 1
+  OK   F1 S02 combat: música do andar 1
+F1 S03 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L3], Cospe-Rebite[L3], Cospe-Rebite[L3]
+  OK   F1 S03 combat: tema do andar 1 preservado
+  OK   F1 S03 combat: sem variantes no andar 1
+  OK   F1 S03 combat: música do andar 1
+F1 S04 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+  OK   F1 S04 shop: tema do andar 1 preservado
+  OK   F1 S04 shop: sem variantes no andar 1
+  OK   F1 S04 shop: música do andar 1
+F1 S05 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L4], Cospe-Rebite[L4], Cospe-Rebite[L4]
+  OK   F1 S05 combat: tema do andar 1 preservado
+  OK   F1 S05 combat: sem variantes no andar 1
+  OK   F1 S05 combat: música do andar 1
+F1 S06 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L5], Cospe-Rebite[L5], Cospe-Rebite[L5]
+  OK   F1 S06 combat: tema do andar 1 preservado
+  OK   F1 S06 combat: sem variantes no andar 1
+  OK   F1 S06 combat: música do andar 1
+F1 S07 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L6], Cospe-Rebite[L6]
+  OK   F1 S07 combat: tema do andar 1 preservado
+  OK   F1 S07 combat: sem variantes no andar 1
+  OK   F1 S07 combat: música do andar 1
+F1 S08 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L7], Cospe-Rebite[L7], Cospe-Rebite[L7], Cospe-Rebite[L7]
+  OK   F1 S08 combat: tema do andar 1 preservado
+  OK   F1 S08 combat: sem variantes no andar 1
+  OK   F1 S08 combat: música do andar 1
+F1 S09 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+  OK   F1 S09 shop: tema do andar 1 preservado
+  OK   F1 S09 shop: sem variantes no andar 1
+  OK   F1 S09 shop: música do andar 1
+F1 S10 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L8], Cospe-Rebite[L8], Cospe-Rebite[L8], Cospe-Rebite[L8]
+  OK   F1 S10 combat: tema do andar 1 preservado
+  OK   F1 S10 combat: sem variantes no andar 1
+  OK   F1 S10 combat: música do andar 1
+F1 S11 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L9], Guarda de Eixo[L9], Cospe-Rebite[L9], Cospe-Rebite[L9]
+  OK   F1 S11 combat: tema do andar 1 preservado
+  OK   F1 S11 combat: sem variantes no andar 1
+  OK   F1 S11 combat: música do andar 1
+F1 S12 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L10], Cospe-Rebite[L10], Cospe-Rebite[L10]
+  OK   F1 S12 combat: tema do andar 1 preservado
+  OK   F1 S12 combat: sem variantes no andar 1
+  OK   F1 S12 combat: música do andar 1
+F1 S13 boss scene=arena_supervisor.tscn room_floor=1 bg=- substation_surface=false music=supervisor | first-floor-loop.ogg enemies=SUPERVISOR[L11]
+  OK   F1 S13 boss: arena do Supervisor no andar 1
+  OK   F1 S13 boss: Supervisor não encerra a run
+  OK   F1 S13 boss: música do Supervisor
+  CAPTURA seed4242_F2_S01_combat
+F2 S01 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L12/sentinela_de_rele], Arco-Volta[L12/arco_volta]
+  OK   F2 S01 combat: sala reporta andar 2
+  OK   F2 S01 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S01 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S01 combat: superfícies da Subestação
+  OK   F2 S01 combat: música Pulso dos Relés
+  OK   F2 S01 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S02_combat
+F2 S02 combat scene=main.tscn room_floor=2 bg=subestacao-sala-controle.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L13/sentinela_de_rele], Arco-Volta[L13/arco_volta], Arco-Volta[L13/arco_volta]
+  OK   F2 S02 combat: sala reporta andar 2
+  OK   F2 S02 combat: fundo da Subestação (subestacao-sala-controle.png)
+  OK   F2 S02 combat: fundo diferente da etapa anterior (subestacao-sala-controle.png)
+  OK   F2 S02 combat: superfícies da Subestação
+  OK   F2 S02 combat: música Pulso dos Relés
+  OK   F2 S02 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S03_combat
+F2 S03 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L14/sentinela_de_rele], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta]
+  OK   F2 S03 combat: sala reporta andar 2
+  OK   F2 S03 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S03 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S03 combat: superfícies da Subestação
+  OK   F2 S03 combat: música Pulso dos Relés
+  OK   F2 S03 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S04_shop
+F2 S04 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+  OK   F2 S04 shop: sala reporta andar 2
+  OK   F2 S04 shop: fundo da Subestação (subestacao.png)
+  OK   F2 S04 shop: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S04 shop: loja mantém o fundo atual
+  OK   F2 S04 shop: superfícies da Subestação
+  OK   F2 S04 shop: música Pulso dos Relés
+  CAPTURA seed4242_F2_S05_combat
+F2 S05 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L15/sentinela_de_rele], Arco-Volta[L15/arco_volta], Arco-Volta[L15/arco_volta]
+  OK   F2 S05 combat: sala reporta andar 2
+  OK   F2 S05 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S05 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S05 combat: superfícies da Subestação
+  OK   F2 S05 combat: música Pulso dos Relés
+  OK   F2 S05 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S06_combat
+F2 S06 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L16/sentinela_de_rele], Arco-Volta[L16/arco_volta], Arco-Volta[L16/arco_volta], Arco-Volta[L16/arco_volta]
+  OK   F2 S06 combat: sala reporta andar 2
+  OK   F2 S06 combat: fundo da Subestação (subestacao.png)
+  OK   F2 S06 combat: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S06 combat: superfícies da Subestação
+  OK   F2 S06 combat: música Pulso dos Relés
+  OK   F2 S06 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S07_combat
+F2 S07 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L17/sentinela_de_rele], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta]
+  OK   F2 S07 combat: sala reporta andar 2
+  OK   F2 S07 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S07 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S07 combat: superfícies da Subestação
+  OK   F2 S07 combat: música Pulso dos Relés
+  OK   F2 S07 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S08_combat
+F2 S08 combat scene=main.tscn room_floor=2 bg=subestacao-sala-controle.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L18/sentinela_de_rele], Arco-Volta[L18/arco_volta], Arco-Volta[L18/arco_volta]
+  OK   F2 S08 combat: sala reporta andar 2
+  OK   F2 S08 combat: fundo da Subestação (subestacao-sala-controle.png)
+  OK   F2 S08 combat: fundo diferente da etapa anterior (subestacao-sala-controle.png)
+  OK   F2 S08 combat: superfícies da Subestação
+  OK   F2 S08 combat: música Pulso dos Relés
+  OK   F2 S08 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S09_shop
+F2 S09 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+  OK   F2 S09 shop: sala reporta andar 2
+  OK   F2 S09 shop: fundo da Subestação (subestacao.png)
+  OK   F2 S09 shop: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S09 shop: loja mantém o fundo atual
+  OK   F2 S09 shop: superfícies da Subestação
+  OK   F2 S09 shop: música Pulso dos Relés
+  CAPTURA seed4242_F2_S10_combat
+F2 S10 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L19/sentinela_de_rele], Arco-Volta[L19/arco_volta], Arco-Volta[L19/arco_volta]
+  OK   F2 S10 combat: sala reporta andar 2
+  OK   F2 S10 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S10 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S10 combat: superfícies da Subestação
+  OK   F2 S10 combat: música Pulso dos Relés
+  OK   F2 S10 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S11_combat
+F2 S11 combat scene=main.tscn room_floor=2 bg=subestacao-sala-controle.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L20/sentinela_de_rele], Arco-Volta[L20/arco_volta]
+  OK   F2 S11 combat: sala reporta andar 2
+  OK   F2 S11 combat: fundo da Subestação (subestacao-sala-controle.png)
+  OK   F2 S11 combat: fundo diferente da etapa anterior (subestacao-sala-controle.png)
+  OK   F2 S11 combat: superfícies da Subestação
+  OK   F2 S11 combat: música Pulso dos Relés
+  OK   F2 S11 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S12_combat
+F2 S12 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L21/sentinela_de_rele], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta]
+  OK   F2 S12 combat: sala reporta andar 2
+  OK   F2 S12 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S12 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S12 combat: superfícies da Subestação
+  OK   F2 S12 combat: música Pulso dos Relés
+  OK   F2 S12 combat: todos os inimigos base viraram variantes
+  CAPTURA seed4242_F2_S13_boss
+F2 S13 boss scene=arena_regente.tscn room_floor=2 bg=- substation_surface=true music=regente | regente-de-cobre.ogg enemies=REGENTE DE COBRE[L22]
+  OK   F2 S13 boss: sala reporta andar 2
+  OK   F2 S13 boss: arena do Regente
+  OK   F2 S13 boss: música do Regente
+  OK   F2 S13 boss: chefe final da run
+  OK   F2 S13 boss: Regente presente
+  OK   F2 S13 boss: 3 relés
+  OK   F2 S13 boss: nível 22 do Regente
+  OK   seed 4242: 26 etapas visitadas (2×(10 combates + 2 lojas + chefe)) — visitou 26
+=== RUN seed=90210 ===
+F1 S01 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L1], Cospe-Rebite[L1]
+  OK   F1 S01 combat: tema do andar 1 preservado
+  OK   F1 S01 combat: sem variantes no andar 1
+  OK   F1 S01 combat: música do andar 1
+F1 S02 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L2], Cospe-Rebite[L2]
+  OK   F1 S02 combat: tema do andar 1 preservado
+  OK   F1 S02 combat: sem variantes no andar 1
+  OK   F1 S02 combat: música do andar 1
+F1 S03 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L3], Cospe-Rebite[L3], Cospe-Rebite[L3]
+  OK   F1 S03 combat: tema do andar 1 preservado
+  OK   F1 S03 combat: sem variantes no andar 1
+  OK   F1 S03 combat: música do andar 1
+F1 S04 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+  OK   F1 S04 shop: tema do andar 1 preservado
+  OK   F1 S04 shop: sem variantes no andar 1
+  OK   F1 S04 shop: música do andar 1
+F1 S05 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L4], Cospe-Rebite[L4], Cospe-Rebite[L4]
+  OK   F1 S05 combat: tema do andar 1 preservado
+  OK   F1 S05 combat: sem variantes no andar 1
+  OK   F1 S05 combat: música do andar 1
+F1 S06 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L5], Cospe-Rebite[L5], Cospe-Rebite[L5]
+  OK   F1 S06 combat: tema do andar 1 preservado
+  OK   F1 S06 combat: sem variantes no andar 1
+  OK   F1 S06 combat: música do andar 1
+F1 S07 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L6], Cospe-Rebite[L6]
+  OK   F1 S07 combat: tema do andar 1 preservado
+  OK   F1 S07 combat: sem variantes no andar 1
+  OK   F1 S07 combat: música do andar 1
+F1 S08 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L7], Cospe-Rebite[L7], Cospe-Rebite[L7], Cospe-Rebite[L7]
+  OK   F1 S08 combat: tema do andar 1 preservado
+  OK   F1 S08 combat: sem variantes no andar 1
+  OK   F1 S08 combat: música do andar 1
+F1 S09 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+  OK   F1 S09 shop: tema do andar 1 preservado
+  OK   F1 S09 shop: sem variantes no andar 1
+  OK   F1 S09 shop: música do andar 1
+F1 S10 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L8], Cospe-Rebite[L8], Cospe-Rebite[L8], Cospe-Rebite[L8]
+  OK   F1 S10 combat: tema do andar 1 preservado
+  OK   F1 S10 combat: sem variantes no andar 1
+  OK   F1 S10 combat: música do andar 1
+F1 S11 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L9], Guarda de Eixo[L9]
+  OK   F1 S11 combat: tema do andar 1 preservado
+  OK   F1 S11 combat: sem variantes no andar 1
+  OK   F1 S11 combat: música do andar 1
+F1 S12 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L10], Cospe-Rebite[L10], Cospe-Rebite[L10]
+  OK   F1 S12 combat: tema do andar 1 preservado
+  OK   F1 S12 combat: sem variantes no andar 1
+  OK   F1 S12 combat: música do andar 1
+F1 S13 boss scene=arena_supervisor.tscn room_floor=1 bg=- substation_surface=false music=supervisor | first-floor-loop.ogg enemies=SUPERVISOR[L11]
+  OK   F1 S13 boss: arena do Supervisor no andar 1
+  OK   F1 S13 boss: Supervisor não encerra a run
+  OK   F1 S13 boss: música do Supervisor
+  CAPTURA seed90210_F2_S01_combat
+F2 S01 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L12/sentinela_de_rele], Arco-Volta[L12/arco_volta]
+  OK   F2 S01 combat: sala reporta andar 2
+  OK   F2 S01 combat: fundo da Subestação (subestacao.png)
+  OK   F2 S01 combat: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S01 combat: superfícies da Subestação
+  OK   F2 S01 combat: música Pulso dos Relés
+  OK   F2 S01 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S02_combat
+F2 S02 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L13/sentinela_de_rele], Arco-Volta[L13/arco_volta], Arco-Volta[L13/arco_volta]
+  OK   F2 S02 combat: sala reporta andar 2
+  OK   F2 S02 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S02 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S02 combat: superfícies da Subestação
+  OK   F2 S02 combat: música Pulso dos Relés
+  OK   F2 S02 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S03_combat
+F2 S03 combat scene=main.tscn room_floor=2 bg=subestacao-sala-controle.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L14/sentinela_de_rele], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta]
+  OK   F2 S03 combat: sala reporta andar 2
+  OK   F2 S03 combat: fundo da Subestação (subestacao-sala-controle.png)
+  OK   F2 S03 combat: fundo diferente da etapa anterior (subestacao-sala-controle.png)
+  OK   F2 S03 combat: superfícies da Subestação
+  OK   F2 S03 combat: música Pulso dos Relés
+  OK   F2 S03 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S04_shop
+F2 S04 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+  OK   F2 S04 shop: sala reporta andar 2
+  OK   F2 S04 shop: fundo da Subestação (subestacao.png)
+  OK   F2 S04 shop: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S04 shop: loja mantém o fundo atual
+  OK   F2 S04 shop: superfícies da Subestação
+  OK   F2 S04 shop: música Pulso dos Relés
+  CAPTURA seed90210_F2_S05_combat
+F2 S05 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L15/sentinela_de_rele], Arco-Volta[L15/arco_volta], Arco-Volta[L15/arco_volta], Arco-Volta[L15/arco_volta]
+  OK   F2 S05 combat: sala reporta andar 2
+  OK   F2 S05 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S05 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S05 combat: superfícies da Subestação
+  OK   F2 S05 combat: música Pulso dos Relés
+  OK   F2 S05 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S06_combat
+F2 S06 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L16/sentinela_de_rele], Arco-Volta[L16/arco_volta]
+  OK   F2 S06 combat: sala reporta andar 2
+  OK   F2 S06 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S06 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S06 combat: superfícies da Subestação
+  OK   F2 S06 combat: música Pulso dos Relés
+  OK   F2 S06 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S07_combat
+F2 S07 combat scene=main.tscn room_floor=2 bg=subestacao-sala-controle.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L17/sentinela_de_rele], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta]
+  OK   F2 S07 combat: sala reporta andar 2
+  OK   F2 S07 combat: fundo da Subestação (subestacao-sala-controle.png)
+  OK   F2 S07 combat: fundo diferente da etapa anterior (subestacao-sala-controle.png)
+  OK   F2 S07 combat: superfícies da Subestação
+  OK   F2 S07 combat: música Pulso dos Relés
+  OK   F2 S07 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S08_combat
+F2 S08 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L18/sentinela_de_rele], Arco-Volta[L18/arco_volta], Arco-Volta[L18/arco_volta], Arco-Volta[L18/arco_volta]
+  OK   F2 S08 combat: sala reporta andar 2
+  OK   F2 S08 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S08 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S08 combat: superfícies da Subestação
+  OK   F2 S08 combat: música Pulso dos Relés
+  OK   F2 S08 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S09_shop
+F2 S09 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+  OK   F2 S09 shop: sala reporta andar 2
+  OK   F2 S09 shop: fundo da Subestação (subestacao.png)
+  OK   F2 S09 shop: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S09 shop: loja mantém o fundo atual
+  OK   F2 S09 shop: superfícies da Subestação
+  OK   F2 S09 shop: música Pulso dos Relés
+  CAPTURA seed90210_F2_S10_combat
+F2 S10 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L19/sentinela_de_rele], Arco-Volta[L19/arco_volta]
+  OK   F2 S10 combat: sala reporta andar 2
+  OK   F2 S10 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S10 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S10 combat: superfícies da Subestação
+  OK   F2 S10 combat: música Pulso dos Relés
+  OK   F2 S10 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S11_combat
+F2 S11 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L20/sentinela_de_rele], Arco-Volta[L20/arco_volta], Arco-Volta[L20/arco_volta]
+  OK   F2 S11 combat: sala reporta andar 2
+  OK   F2 S11 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S11 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S11 combat: superfícies da Subestação
+  OK   F2 S11 combat: música Pulso dos Relés
+  OK   F2 S11 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S12_combat
+F2 S12 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L21/sentinela_de_rele], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta]
+  OK   F2 S12 combat: sala reporta andar 2
+  OK   F2 S12 combat: fundo da Subestação (subestacao.png)
+  OK   F2 S12 combat: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S12 combat: superfícies da Subestação
+  OK   F2 S12 combat: música Pulso dos Relés
+  OK   F2 S12 combat: todos os inimigos base viraram variantes
+  CAPTURA seed90210_F2_S13_boss
+F2 S13 boss scene=arena_regente.tscn room_floor=2 bg=- substation_surface=true music=regente | regente-de-cobre.ogg enemies=REGENTE DE COBRE[L22]
+  OK   F2 S13 boss: sala reporta andar 2
+  OK   F2 S13 boss: arena do Regente
+  OK   F2 S13 boss: música do Regente
+  OK   F2 S13 boss: chefe final da run
+  OK   F2 S13 boss: Regente presente
+  OK   F2 S13 boss: 3 relés
+  OK   F2 S13 boss: nível 22 do Regente
+  OK   seed 90210: 26 etapas visitadas (2×(10 combates + 2 lojas + chefe)) — visitou 26
+=== RUN seed=777 ===
+F1 S01 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L1], Cospe-Rebite[L1]
+  OK   F1 S01 combat: tema do andar 1 preservado
+  OK   F1 S01 combat: sem variantes no andar 1
+  OK   F1 S01 combat: música do andar 1
+F1 S02 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L2], Cospe-Rebite[L2]
+  OK   F1 S02 combat: tema do andar 1 preservado
+  OK   F1 S02 combat: sem variantes no andar 1
+  OK   F1 S02 combat: música do andar 1
+F1 S03 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L3], Cospe-Rebite[L3], Cospe-Rebite[L3]
+  OK   F1 S03 combat: tema do andar 1 preservado
+  OK   F1 S03 combat: sem variantes no andar 1
+  OK   F1 S03 combat: música do andar 1
+F1 S04 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+  OK   F1 S04 shop: tema do andar 1 preservado
+  OK   F1 S04 shop: sem variantes no andar 1
+  OK   F1 S04 shop: música do andar 1
+F1 S05 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L4], Cospe-Rebite[L4], Cospe-Rebite[L4]
+  OK   F1 S05 combat: tema do andar 1 preservado
+  OK   F1 S05 combat: sem variantes no andar 1
+  OK   F1 S05 combat: música do andar 1
+F1 S06 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L5], Cospe-Rebite[L5], Cospe-Rebite[L5]
+  OK   F1 S06 combat: tema do andar 1 preservado
+  OK   F1 S06 combat: sem variantes no andar 1
+  OK   F1 S06 combat: música do andar 1
+F1 S07 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L6], Cospe-Rebite[L6], Cospe-Rebite[L6]
+  OK   F1 S07 combat: tema do andar 1 preservado
+  OK   F1 S07 combat: sem variantes no andar 1
+  OK   F1 S07 combat: música do andar 1
+F1 S08 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L7], Cospe-Rebite[L7]
+  OK   F1 S08 combat: tema do andar 1 preservado
+  OK   F1 S08 combat: sem variantes no andar 1
+  OK   F1 S08 combat: música do andar 1
+F1 S09 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+  OK   F1 S09 shop: tema do andar 1 preservado
+  OK   F1 S09 shop: sem variantes no andar 1
+  OK   F1 S09 shop: música do andar 1
+F1 S10 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L8], Cospe-Rebite[L8], Cospe-Rebite[L8]
+  OK   F1 S10 combat: tema do andar 1 preservado
+  OK   F1 S10 combat: sem variantes no andar 1
+  OK   F1 S10 combat: música do andar 1
+F1 S11 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L9], Guarda de Eixo[L9], Cospe-Rebite[L9], Cospe-Rebite[L9]
+  OK   F1 S11 combat: tema do andar 1 preservado
+  OK   F1 S11 combat: sem variantes no andar 1
+  OK   F1 S11 combat: música do andar 1
+F1 S12 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L10], Cospe-Rebite[L10]
+  OK   F1 S12 combat: tema do andar 1 preservado
+  OK   F1 S12 combat: sem variantes no andar 1
+  OK   F1 S12 combat: música do andar 1
+F1 S13 boss scene=arena_supervisor.tscn room_floor=1 bg=- substation_surface=false music=supervisor | first-floor-loop.ogg enemies=SUPERVISOR[L11]
+  OK   F1 S13 boss: arena do Supervisor no andar 1
+  OK   F1 S13 boss: Supervisor não encerra a run
+  OK   F1 S13 boss: música do Supervisor
+  CAPTURA seed777_F2_S01_combat
+F2 S01 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L12/sentinela_de_rele], Arco-Volta[L12/arco_volta], Arco-Volta[L12/arco_volta]
+  OK   F2 S01 combat: sala reporta andar 2
+  OK   F2 S01 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S01 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S01 combat: superfícies da Subestação
+  OK   F2 S01 combat: música Pulso dos Relés
+  OK   F2 S01 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S02_combat
+F2 S02 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L13/sentinela_de_rele], Arco-Volta[L13/arco_volta], Arco-Volta[L13/arco_volta], Arco-Volta[L13/arco_volta]
+  OK   F2 S02 combat: sala reporta andar 2
+  OK   F2 S02 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S02 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S02 combat: superfícies da Subestação
+  OK   F2 S02 combat: música Pulso dos Relés
+  OK   F2 S02 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S03_combat
+F2 S03 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L14/sentinela_de_rele], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta]
+  OK   F2 S03 combat: sala reporta andar 2
+  OK   F2 S03 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S03 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S03 combat: superfícies da Subestação
+  OK   F2 S03 combat: música Pulso dos Relés
+  OK   F2 S03 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S04_shop
+F2 S04 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+  OK   F2 S04 shop: sala reporta andar 2
+  OK   F2 S04 shop: fundo da Subestação (subestacao.png)
+  OK   F2 S04 shop: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S04 shop: loja mantém o fundo atual
+  OK   F2 S04 shop: superfícies da Subestação
+  OK   F2 S04 shop: música Pulso dos Relés
+  CAPTURA seed777_F2_S05_combat
+F2 S05 combat scene=main.tscn room_floor=2 bg=subestacao-sala-controle.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L15/sentinela_de_rele], Arco-Volta[L15/arco_volta], Arco-Volta[L15/arco_volta]
+  OK   F2 S05 combat: sala reporta andar 2
+  OK   F2 S05 combat: fundo da Subestação (subestacao-sala-controle.png)
+  OK   F2 S05 combat: fundo diferente da etapa anterior (subestacao-sala-controle.png)
+  OK   F2 S05 combat: superfícies da Subestação
+  OK   F2 S05 combat: música Pulso dos Relés
+  OK   F2 S05 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S06_combat
+F2 S06 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L16/sentinela_de_rele], Arco-Volta[L16/arco_volta], Arco-Volta[L16/arco_volta]
+  OK   F2 S06 combat: sala reporta andar 2
+  OK   F2 S06 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S06 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S06 combat: superfícies da Subestação
+  OK   F2 S06 combat: música Pulso dos Relés
+  OK   F2 S06 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S07_combat
+F2 S07 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L17/sentinela_de_rele], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta]
+  OK   F2 S07 combat: sala reporta andar 2
+  OK   F2 S07 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S07 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S07 combat: superfícies da Subestação
+  OK   F2 S07 combat: música Pulso dos Relés
+  OK   F2 S07 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S08_combat
+F2 S08 combat scene=main.tscn room_floor=2 bg=subestacao-sala-controle.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L18/sentinela_de_rele], Arco-Volta[L18/arco_volta], Arco-Volta[L18/arco_volta]
+  OK   F2 S08 combat: sala reporta andar 2
+  OK   F2 S08 combat: fundo da Subestação (subestacao-sala-controle.png)
+  OK   F2 S08 combat: fundo diferente da etapa anterior (subestacao-sala-controle.png)
+  OK   F2 S08 combat: superfícies da Subestação
+  OK   F2 S08 combat: música Pulso dos Relés
+  OK   F2 S08 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S09_shop
+F2 S09 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+  OK   F2 S09 shop: sala reporta andar 2
+  OK   F2 S09 shop: fundo da Subestação (subestacao.png)
+  OK   F2 S09 shop: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S09 shop: loja mantém o fundo atual
+  OK   F2 S09 shop: superfícies da Subestação
+  OK   F2 S09 shop: música Pulso dos Relés
+  CAPTURA seed777_F2_S10_combat
+F2 S10 combat scene=main.tscn room_floor=2 bg=subestacao-galeria-transformadores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L19/sentinela_de_rele], Arco-Volta[L19/arco_volta], Arco-Volta[L19/arco_volta]
+  OK   F2 S10 combat: sala reporta andar 2
+  OK   F2 S10 combat: fundo da Subestação (subestacao-galeria-transformadores.png)
+  OK   F2 S10 combat: fundo diferente da etapa anterior (subestacao-galeria-transformadores.png)
+  OK   F2 S10 combat: superfícies da Subestação
+  OK   F2 S10 combat: música Pulso dos Relés
+  OK   F2 S10 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S11_combat
+F2 S11 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L20/sentinela_de_rele], Arco-Volta[L20/arco_volta], Arco-Volta[L20/arco_volta]
+  OK   F2 S11 combat: sala reporta andar 2
+  OK   F2 S11 combat: fundo da Subestação (subestacao.png)
+  OK   F2 S11 combat: fundo diferente da etapa anterior (subestacao.png)
+  OK   F2 S11 combat: superfícies da Subestação
+  OK   F2 S11 combat: música Pulso dos Relés
+  OK   F2 S11 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S12_combat
+F2 S12 combat scene=main.tscn room_floor=2 bg=subestacao-barramentos-disjuntores.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L21/sentinela_de_rele], Arco-Volta[L21/arco_volta]
+  OK   F2 S12 combat: sala reporta andar 2
+  OK   F2 S12 combat: fundo da Subestação (subestacao-barramentos-disjuntores.png)
+  OK   F2 S12 combat: fundo diferente da etapa anterior (subestacao-barramentos-disjuntores.png)
+  OK   F2 S12 combat: superfícies da Subestação
+  OK   F2 S12 combat: música Pulso dos Relés
+  OK   F2 S12 combat: todos os inimigos base viraram variantes
+  CAPTURA seed777_F2_S13_boss
+F2 S13 boss scene=arena_regente.tscn room_floor=2 bg=- substation_surface=true music=regente | regente-de-cobre.ogg enemies=REGENTE DE COBRE[L22]
+  OK   F2 S13 boss: sala reporta andar 2
+  OK   F2 S13 boss: arena do Regente
+  OK   F2 S13 boss: música do Regente
+  OK   F2 S13 boss: chefe final da run
+  OK   F2 S13 boss: Regente presente
+  OK   F2 S13 boss: 3 relés
+  OK   F2 S13 boss: nível 22 do Regente
+  OK   seed 777: 26 etapas visitadas (2×(10 combates + 2 lojas + chefe)) — visitou 26
+QA2 FUNDOS: { "subestacao-galeria-transformadores.png": 10, "subestacao-sala-controle.png": 7, "subestacao.png": 10, "subestacao-barramentos-disjuntores.png": 9 }
+  OK   fundos: pelo menos 3 fundos diferentes nas salas do andar 2 (4)
+QA2 RESULT checks=358 failures=0

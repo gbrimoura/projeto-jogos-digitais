@@ -15,6 +15,9 @@ const SHOP_REFRESH_PRICE_STEP: int = 2
 const LOBBY_SCENE_PATH: String = "res://scenes/lobby.tscn"
 const FIRST_FLOOR_SPECIAL_ROOM_CHANCE: float = 0.25
 const FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT: int = 0x53504543
+const SUBSTATION_BACKGROUND_FLOOR: int = 2
+const SUBSTATION_BACKGROUND_VARIANT_COUNT: int = 4 # Keep in sync with main.gd's SUBSTATION_BACKGROUND_VARIANTS.
+const SUBSTATION_BACKGROUND_VARIANT_SEED_SALT: int = 0x53424632
 
 @export_range(1, 20) var floors_per_run: int = 8
 @export_range(1, 10) var common_rooms_per_floor: int = 10
@@ -190,6 +193,7 @@ func _prepare_current_floor_plan() -> bool:
 	if not _insert_shop_descriptors(_floor_room_descriptors, current_floor):
 		_initial_floor_plan_error = "ERRO: não foi possível inserir a loja na rota gerada."
 		return false
+	_assign_floor_background_variants(_floor_room_descriptors, current_floor)
 	_last_room_family = StringName(result.get("last_family", _last_room_family))
 	_initial_floor_plan_error = ""
 	return true
@@ -216,6 +220,39 @@ func _assign_first_floor_encounter_profiles(descriptors: Array[Dictionary], floo
 		var special_combat_index := _find_combat_descriptor_index(descriptors, 8)
 		if special_combat_index >= 0:
 			descriptors[special_combat_index]["ranged_enemy_variant"] = &"shaft_guard_windup"
+
+func _assign_floor_background_variants(descriptors: Array[Dictionary], floor_index: int) -> void:
+	if floor_index != SUBSTATION_BACKGROUND_FLOOR:
+		return
+	var previous_variant: int = -1
+	for index in range(descriptors.size()):
+		var descriptor: Dictionary = descriptors[index]
+		var room_kind := StringName(descriptor.get("room_kind", &"combat"))
+		if room_kind == &"boss":
+			# The fixed arena has its own background and does not participate in the sequence.
+			continue
+		var selected_variant: int = 0
+		if room_kind != &"shop":
+			var next_is_shop := index + 1 < descriptors.size() \
+				and StringName(descriptors[index + 1].get("room_kind", &"")) == &"shop"
+			var candidates: Array[int] = []
+			for variant in range(SUBSTATION_BACKGROUND_VARIANT_COUNT):
+				if variant == previous_variant or (next_is_shop and variant == 0):
+					continue
+				candidates.append(variant)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(hash([
+				_resolved_run_seed,
+				floor_index,
+				index,
+				SUBSTATION_BACKGROUND_VARIANT_SEED_SALT,
+			]))
+			if rng.seed == 0:
+				rng.seed = 1
+			selected_variant = candidates[rng.randi_range(0, candidates.size() - 1)]
+		descriptor["background_variant"] = selected_variant
+		descriptors[index] = descriptor
+		previous_variant = selected_variant
 
 func _find_combat_descriptor_index(descriptors: Array[Dictionary], combat_ordinal: int) -> int:
 	if combat_ordinal < 1:
@@ -428,6 +465,7 @@ func _next_stage_proposal() -> Dictionary:
 				"descriptors": [],
 				"last_family": proposed_last_family,
 			}
+		_assign_floor_background_variants(proposed_descriptors, proposed_floor)
 		proposed_last_family = StringName(result.get("last_family", proposed_last_family))
 	else:
 		proposed_stage += 1
