@@ -32,6 +32,7 @@ const ShopVendorScene: PackedScene = preload("res://scenes/shop/shop_vendor.tscn
 const ShopOfferScene: PackedScene = preload("res://scenes/shop/shop_offer.tscn")
 const DESTRUCTIBLE_SEED_SALT: int = 0x5F3759DF
 const Floor2Variants = preload("res://scripts/enemy/floor2_variants.gd")
+const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
 const SUBSTATION_FLOOR: int = 2
 const SUBSTATION_BACKGROUND: Texture2D = preload("res://assets/floor2/environment/subestacao.png")
 # Descriptor indices follow this order; RunController uses the same variant count.
@@ -1276,6 +1277,10 @@ func configure_run_managed(
 	_managed_room_descriptor = room_descriptor.duplicate(true)
 	_managed_run_build = shared_build
 	_managed_enemy_level_config = enemy_level_config
+	var elite_room := bool(room_descriptor.get("elite", false)) \
+		and StringName(room_descriptor.get("room_kind", &"combat")) == &"combat" \
+		and not fixed_boss_arena
+	var managed_encounter := get_node_or_null("CombatRoom") as CombatRoom
 	reward_enabled = offer_build_upgrade and StringName(room_descriptor.get("room_kind", &"combat")) != &"shop"
 	room_layout_seed = requested_seed
 	if fixed_boss_arena:
@@ -1298,7 +1303,26 @@ func configure_run_managed(
 		if not _target_objective_active:
 			_configure_ranged_enemy_variant(StringName(room_descriptor.get("ranged_enemy_variant", &"")))
 			_configure_combat_group(enemy_level_config)
+	if managed_encounter != null:
+		managed_encounter.elite_room = elite_room and not _target_objective_active
+	if elite_room and not _target_objective_active:
+		_apply_managed_elite_modifiers()
 	return true
+
+func _apply_managed_elite_modifiers() -> void:
+	var modifiers: Dictionary = _managed_room_descriptor.get("elite_modifiers", {})
+	var melee := get_node_or_null("TrainingTarget") as TrainingTarget
+	var ranged := get_node_or_null("RivetWorker") as RivetWorker
+	if melee != null:
+		EliteModifiers.apply_to_enemy(melee, StringName(modifiers.get("melee", &"")))
+	if ranged != null:
+		EliteModifiers.apply_to_enemy(ranged, StringName(modifiers.get("ranged", &"")))
+	for reinforcement_index in range(1, 3):
+		var reinforcement := get_node_or_null("RivetWorkerReinforcement%d" % reinforcement_index) as RivetWorker
+		if reinforcement == null:
+			continue
+		var role := StringName("reinforcement_%d" % reinforcement_index)
+		EliteModifiers.apply_to_enemy(reinforcement, StringName(modifiers.get(role, &"")))
 
 func _configure_ranged_enemy_variant(variant: StringName) -> void:
 	if variant == &"":
@@ -1912,13 +1936,29 @@ func is_gameplay_action_blocked(action: StringName) -> bool:
 
 func _on_enemy_defeated(enemy: Node2D) -> void:
 	if _run_controller_managed and is_instance_valid(enemy):
-		_spawn_enemy_scrap.call_deferred(enemy.global_position - Vector2(0.0, 14.0))
+		var enemy_origin := enemy.global_position - Vector2(0.0, 14.0)
+		if EliteModifiers.is_elite(enemy):
+			EliteModifiers.trigger_on_defeated(enemy)
+			var last_elite_drop := combat_room != null \
+				and combat_room.has_method("is_last_enemy_defeat_pending_clear") \
+				and bool(combat_room.call("is_last_enemy_defeat_pending_clear"))
+			_spawn_enemy_scrap.call_deferred(
+				enemy_origin, EliteModifiers.ELITE_SCRAP_AMOUNT, last_elite_drop
+			)
+		else:
+			_spawn_enemy_scrap.call_deferred(enemy_origin, 1)
 
-func _spawn_enemy_scrap(origin: Vector2) -> void:
-	if not is_inside_tree() or _death_pending or _transition_in_progress:
-		return
+func _spawn_enemy_scrap(origin: Vector2, amount: int = 1, credit_on_room_clear: bool = false) -> void:
 	var controller := _get_run_controller()
+	if not is_inside_tree() or _death_pending or _transition_in_progress:
+		if credit_on_room_clear and is_instance_valid(controller) \
+			and controller.has_method("register_temporary_scrap"):
+			controller.call("register_temporary_scrap", maxi(amount, 1), false)
+		return
 	if not is_instance_valid(controller) or not bool(controller.call("is_active_room_instance", self)):
+		if credit_on_room_clear and is_instance_valid(controller) \
+			and controller.has_method("register_temporary_scrap"):
+			controller.call("register_temporary_scrap", maxi(amount, 1), false)
 		return
 
 	var landing := _get_player_spawn_position() - Vector2(0.0, 16.0)
@@ -1938,14 +1978,24 @@ func _spawn_enemy_scrap(origin: Vector2) -> void:
 
 	var pickup := ScrapPickupScene.instantiate() as ScrapPickup
 	pickup.position = to_local(landing)
-	pickup.configure_enemy_drop(to_local(origin))
+	pickup.amount = maxi(amount, 1)
+	pickup.configure_enemy_drop(to_local(origin), credit_on_room_clear)
 	add_child(pickup)
+	if credit_on_room_clear and is_instance_valid(combat_room) and combat_room.room_is_cleared:
+		pickup.credit_for_room_clear()
+
+func _credit_last_elite_scrap_on_clear() -> void:
+	for pickup: Node in get_tree().get_nodes_in_group("run_pickup"):
+		if is_instance_valid(pickup) and pickup.get_parent() == self \
+			and pickup.has_method("credit_for_room_clear"):
+			pickup.call("credit_for_room_clear")
 
 func _on_room_cleared() -> void:
 	if authored_layout_enabled and not is_authored_layout_valid():
 		return
 	if _upgrade_flow_state != UpgradeFlowState.INACTIVE:
 		return
+	_credit_last_elite_scrap_on_clear()
 	_upgrade_flow_state = UpgradeFlowState.VICTORY_PENDING
 	if player != null and is_instance_valid(player):
 		player.ball_launcher.request_stop_active_sweep()

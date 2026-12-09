@@ -1,0 +1,1116 @@
+
+===== scenes/narrative/dialogue_cutscene.tscn =====
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/narrative/dialogue_cutscene.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dialogue"]
+bg_color = Color(0.035, 0.067, 0.094, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.47, 0.28, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_intro_title"]
+bg_color = Color(0.035, 0.055, 0.071, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72, 0.48, 0.25, 1)
+
+[node name="DialogueCutscene" type="CanvasLayer"]
+layer = 350
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.004, 0.009, 0.014, 1)
+
+[node name="Stage" type="Control" parent="Root"]
+clip_contents = true
+layout_mode = 0
+offset_right = 576.0
+offset_bottom = 324.0
+mouse_filter = 2
+
+[node name="Background" type="Sprite2D" parent="Root/Stage"]
+texture_filter = 1
+centered = false
+
+[node name="Ampere" type="Sprite2D" parent="Root/Stage"]
+texture_filter = 1
+z_index = 5
+
+[node name="Faisca" type="Sprite2D" parent="Root/Stage"]
+texture_filter = 1
+z_index = 6
+
+[node name="Interlocutor" type="Sprite2D" parent="Root/Stage"]
+texture_filter = 1
+z_index = 5
+
+[node name="Radio" type="Node2D" parent="Root/Stage"]
+position = Vector2(356, 224)
+visible = false
+z_index = 7
+
+[node name="Antenna" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -25)
+polygon = PackedVector2Array(-1, 10, 1, 10, 1, -5, 4, -10, 2, -11, -2, -5)
+color = Color(0.56, 0.62, 0.58, 1)
+
+[node name="Case" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -19)
+polygon = PackedVector2Array(-17, -14, 14, -14, 19, -9, 19, 18, 14, 22, -16, 22, -20, 18, -20, -9)
+color = Color(0.12, 0.19, 0.22, 1)
+
+[node name="CaseTop" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -31)
+polygon = PackedVector2Array(-16, 0, 16, 0, 19, 3, -19, 3)
+color = Color(0.64, 0.47, 0.29, 1)
+
+[node name="ScreenRim" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -27)
+polygon = PackedVector2Array(-15, -2, 15, -2, 15, 24, -15, 24)
+color = Color(0.46, 0.39, 0.3, 1)
+
+[node name="ScreenFrame" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -27)
+polygon = PackedVector2Array(-13, 0, 13, 0, 13, 22, -13, 22)
+color = Color(0.06, 0.1, 0.13, 1)
+
+[node name="Portrait" type="Sprite2D" parent="Root/Stage/Radio"]
+texture_filter = 1
+z_index = 1
+
+[node name="StaticA" type="ColorRect" parent="Root/Stage/Radio"]
+layout_mode = 0
+offset_left = -9.0
+offset_top = -28.0
+offset_right = -4.0
+offset_bottom = -26.0
+mouse_filter = 2
+color = Color(0.6, 0.86, 0.87, 0.82)
+z_index = 2
+
+[node name="StaticB" type="ColorRect" parent="Root/Stage/Radio"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = -17.0
+offset_right = 8.0
+offset_bottom = -15.0
+mouse_filter = 2
+color = Color(0.79, 0.77, 0.65, 0.72)
+z_index = 2
+
+[node name="Dial" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(-10, 9)
+polygon = PackedVector2Array(-3, -2, 3, -2, 3, 3, -3, 3)
+color = Color(0.76, 0.58, 0.33, 1)
+
+[node name="SignalLamp" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(11, 9)
+polygon = PackedVector2Array(-2, -2, 2, -2, 2, 2, -2, 2)
+color = Color(0.32, 0.77, 0.75, 1)
+
+[node name="Pecunia" type="Node2D" parent="Root/Stage"]
+position = Vector2(455, 224)
+visible = false
+z_index = 5
+
+[node name="Sprite" type="Sprite2D" parent="Root/Stage/Pecunia"]
+texture_filter = 1
+z_index = 5
+
+[node name="DialoguePanel" type="Panel" parent="Root/Stage"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 249.0
+offset_right = 552.0
+offset_bottom = 314.0
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBox_dialogue")
+
+[node name="Portrait" type="Sprite2D" parent="Root/Stage/DialoguePanel"]
+texture_filter = 1
+z_index = 1
+
+[node name="Speaker" type="Label" parent="Root/Stage/DialoguePanel"]
+layout_mode = 0
+offset_left = 76.0
+offset_top = 6.0
+offset_right = 380.0
+offset_bottom = 21.0
+theme_override_colors/font_color = Color(0.78, 0.9, 0.91, 1)
+theme_override_font_sizes/font_size = 10
+mouse_filter = 2
+
+[node name="Progress" type="Label" parent="Root/Stage/DialoguePanel"]
+layout_mode = 0
+offset_left = 412.0
+offset_top = 6.0
+offset_right = 514.0
+offset_bottom = 20.0
+theme_override_colors/font_color = Color(0.56, 0.72, 0.73, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 2
+mouse_filter = 2
+
+[node name="Dialogue" type="Label" parent="Root/Stage/DialoguePanel"]
+layout_mode = 0
+offset_left = 76.0
+offset_top = 23.0
+offset_right = 514.0
+offset_bottom = 61.0
+theme_override_colors/font_color = Color(0.96, 0.91, 0.82, 1)
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="SkipButton" type="Button" parent="Root/Stage"]
+layout_mode = 0
+offset_left = 409.0
+offset_top = 12.0
+offset_right = 552.0
+offset_bottom = 35.0
+text = "PULAR  ·  ESC"
+z_index = 30
+
+[node name="IntroTopBar" type="ColorRect" parent="Root/Stage"]
+z_index = 18
+position = Vector2(0, -30)
+size = Vector2(576, 30)
+mouse_filter = 2
+color = Color(0.008, 0.012, 0.018, 1)
+
+[node name="Trim" type="ColorRect" parent="Root/Stage/IntroTopBar"]
+layout_mode = 0
+offset_top = 28.0
+offset_right = 576.0
+offset_bottom = 30.0
+mouse_filter = 2
+color = Color(0.55, 0.37, 0.2, 1)
+
+[node name="IntroBottomBar" type="ColorRect" parent="Root/Stage"]
+z_index = 18
+position = Vector2(0, 324)
+size = Vector2(576, 30)
+mouse_filter = 2
+color = Color(0.008, 0.012, 0.018, 1)
+
+[node name="Trim" type="ColorRect" parent="Root/Stage/IntroBottomBar"]
+layout_mode = 0
+offset_bottom = 2.0
+offset_right = 576.0
+mouse_filter = 2
+color = Color(0.55, 0.37, 0.2, 1)
+
+[node name="IntroTitleCard" type="Panel" parent="Root/Stage"]
+visible = false
+z_index = 22
+position = Vector2(124, 134)
+scale = Vector2(0.82, 0.82)
+pivot_offset = Vector2(164, 28)
+size = Vector2(328, 56)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_intro_title")
+
+[node name="Name" type="Label" parent="Root/Stage/IntroTitleCard"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 318.0
+offset_bottom = 29.0
+theme_override_colors/font_color = Color(0.97, 0.79, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Epithet" type="Label" parent="Root/Stage/IntroTitleCard"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 31.0
+offset_right = 318.0
+offset_bottom = 47.0
+theme_override_colors/font_color = Color(0.77, 0.86, 0.84, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+===== scripts/enemy/elite_explosion.gd =====
+extends Node2D
+
+var _radius: float = 1.0
+var _warning_seconds: float = 0.0
+var _damage: int = 1
+var _elapsed: float = 0.0
+var _detonated: bool = false
+var _encounter: Node
+var _effect_finished: bool = false
+
+
+func configure(radius: float, warning_seconds: float, damage: int, encounter: Node) -> void:
+	_radius = maxf(radius, 1.0)
+	_warning_seconds = maxf(warning_seconds, 0.0)
+	_damage = maxi(damage, 1)
+	_encounter = encounter
+
+
+func _ready() -> void:
+	z_index = 4
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if not _detonated and _elapsed >= _warning_seconds:
+		_detonate()
+	if _elapsed >= _warning_seconds + 0.18:
+		_finish_effect()
+		queue_free()
+	else:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not _detonated:
+		var pulse: float = (sin(_elapsed * 18.0) + 1.0) * 0.5
+		draw_circle(Vector2.ZERO, _radius, Color(0.91, 0.24, 0.19, lerpf(0.08, 0.16, pulse)))
+		draw_arc(Vector2.ZERO, _radius, 0.0, TAU, 48, Color("#f07866"), 3.0, false)
+		for direction: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+			draw_line(direction * (_radius - 8.0), direction * (_radius + 2.0), Color("#f3e2bd"), 2.0, false)
+		draw_circle(Vector2.ZERO, 5.0, Color("#f3e2bd"))
+		return
+	var progress := clampf((_elapsed - _warning_seconds) / 0.18, 0.0, 1.0)
+	draw_arc(Vector2.ZERO, _radius * progress, 0.0, TAU, 48, Color(0.91, 0.42, 0.28, 1.0 - progress), 3.0, false)
+
+
+func _detonate() -> void:
+	_detonated = true
+	var room := get_parent()
+	if room == null or not room.is_inside_tree():
+		return
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null or player.get_parent() != room or player.is_dead:
+		return
+	if player.global_position.distance_to(global_position) <= _radius:
+		player.take_damage(_damage, self)
+
+
+func _finish_effect() -> void:
+	if _effect_finished:
+		return
+	_effect_finished = true
+	if is_instance_valid(_encounter) and _encounter.has_method("complete_pending_elite_effect"):
+		_encounter.call("complete_pending_elite_effect")
+
+===== scripts/enemy/elite_modifier_mark.gd =====
+extends Node2D
+
+const PANEL: Color = Color("#17283a")
+const OUTLINE: Color = Color("#e8d8b5")
+const GOLD: Color = Color("#d2a75c")
+const CYAN: Color = Color("#52bac7")
+const RED: Color = Color("#e86b69")
+const PALE: Color = Color("#f3e2bd")
+
+var _modifier: StringName = &""
+var _armor_charged: bool = true
+
+
+func configure(modifier: StringName) -> void:
+	_modifier = modifier
+	queue_redraw()
+
+
+func set_armor_charged(charged: bool) -> void:
+	_armor_charged = charged
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(-8.0, -8.0, 16.0, 16.0), PANEL, true)
+	var accent := _accent_color()
+	if _modifier == &"armored" and not _armor_charged:
+		accent = Color("#66717b")
+	draw_rect(Rect2(-8.0, -8.0, 16.0, 16.0), accent, false, 1.0)
+	draw_rect(Rect2(-6.0, -6.0, 12.0, 12.0), OUTLINE, false, 1.0)
+	match _modifier:
+		&"armored":
+			var shield := PackedVector2Array([
+				Vector2(-4.0, -4.0), Vector2(4.0, -4.0), Vector2(4.0, 1.0),
+				Vector2(0.0, 5.0), Vector2(-4.0, 1.0),
+			])
+			draw_colored_polygon(shield, accent)
+			draw_line(Vector2(0.0, -2.0), Vector2(0.0, 2.0), PANEL, 1.0, false)
+		&"accelerated":
+			draw_rect(Rect2(-5.0, -4.0, 5.0, 2.0), CYAN, true)
+			draw_rect(Rect2(-4.0, 0.0, 5.0, 2.0), CYAN, true)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(0.0, -5.0), Vector2(5.0, 0.0), Vector2(0.0, 5.0),
+				Vector2(1.0, 1.0), Vector2(-1.0, 1.0), Vector2(-1.0, -1.0),
+			]), CYAN)
+		&"explosive":
+			draw_rect(Rect2(-2.0, -2.0, 4.0, 4.0), RED, true)
+			draw_line(Vector2(0.0, -6.0), Vector2(0.0, -3.0), PALE, 1.0, false)
+			draw_line(Vector2(0.0, 3.0), Vector2(0.0, 6.0), PALE, 1.0, false)
+			draw_line(Vector2(-6.0, 0.0), Vector2(-3.0, 0.0), PALE, 1.0, false)
+			draw_line(Vector2(3.0, 0.0), Vector2(6.0, 0.0), PALE, 1.0, false)
+			draw_line(Vector2(-4.0, -4.0), Vector2(-2.0, -2.0), PALE, 1.0, false)
+			draw_line(Vector2(2.0, 2.0), Vector2(4.0, 4.0), PALE, 1.0, false)
+			draw_line(Vector2(4.0, -4.0), Vector2(2.0, -2.0), PALE, 1.0, false)
+			draw_line(Vector2(-2.0, 2.0), Vector2(-4.0, 4.0), PALE, 1.0, false)
+		&"robust":
+			draw_rect(Rect2(-2.0, -5.0, 4.0, 10.0), GOLD, true)
+			draw_rect(Rect2(-5.0, -2.0, 10.0, 4.0), GOLD, true)
+
+
+func _accent_color() -> Color:
+	match _modifier:
+		&"armored": return GOLD
+		&"accelerated": return CYAN
+		&"explosive": return RED
+		&"robust": return PALE
+	return OUTLINE
+
+===== scripts/enemy/elite_modifiers.gd =====
+extends RefCounted
+
+const ARMORED: StringName = &"armored"
+const ACCELERATED: StringName = &"accelerated"
+const EXPLOSIVE: StringName = &"explosive"
+const ROBUST: StringName = &"robust"
+const SPEED_MULTIPLIER: float = 1.3
+const ROBUST_HEALTH_MULTIPLIER: float = 1.5
+const ELITE_SCRAP_AMOUNT: int = 2
+const EXPLOSIVE_RADIUS: float = 88.0
+const EXPLOSIVE_WARNING_SECONDS: float = 0.5
+const EXPLOSIVE_DAMAGE: int = 1
+const EliteModifierMarkScript = preload("res://scripts/enemy/elite_modifier_mark.gd")
+const EliteExplosionScript = preload("res://scripts/enemy/elite_explosion.gd")
+const CombatFeedbackScript = preload("res://scripts/feedback/combat_feedback.gd")
+
+
+static func apply_to_enemy(enemy: Node, modifier: StringName) -> bool:
+	if not is_instance_valid(enemy) or enemy.has_meta(&"elite_modifier"):
+		return false
+	if not [ARMORED, ACCELERATED, EXPLOSIVE, ROBUST].has(modifier):
+		return false
+
+	enemy.set_meta(&"elite_modifier", modifier)
+	enemy.set_meta(&"elite_armor_charged", modifier == ARMORED)
+	if modifier == ROBUST and _has_property(enemy, &"max_health"):
+		var current_maximum := maxi(int(enemy.get("max_health")), 1)
+		enemy.set("max_health", ceili(float(current_maximum) * ROBUST_HEALTH_MULTIPLIER))
+	elif modifier == ACCELERATED:
+		if enemy.has_method("set_elite_speed_multiplier"):
+			enemy.call("set_elite_speed_multiplier", SPEED_MULTIPLIER)
+		if _has_property(enemy, &"move_speed"):
+			enemy.set("move_speed", float(enemy.get("move_speed")) * SPEED_MULTIPLIER)
+		if _has_property(enemy, &"patrol_speed"):
+			enemy.set("patrol_speed", float(enemy.get("patrol_speed")) * SPEED_MULTIPLIER)
+		if _has_property(enemy, &"minimum_shot_interval"):
+			enemy.set("minimum_shot_interval", maxf(float(enemy.get("minimum_shot_interval")) / SPEED_MULTIPLIER, 0.2))
+		if _has_property(enemy, &"recovery_duration"):
+			enemy.set("recovery_duration", maxf(float(enemy.get("recovery_duration")) / SPEED_MULTIPLIER, 0.25))
+
+	var mark := Node2D.new()
+	mark.name = "EliteModifierMark"
+	mark.set_script(EliteModifierMarkScript)
+	mark.call("configure", modifier)
+	mark.position = Vector2(0.0, -_enemy_top_extent(enemy) - 14.0)
+	mark.z_index = 5
+	enemy.add_child(mark)
+	return true
+
+
+static func absorb_first_hit(enemy: Node) -> bool:
+	if not is_instance_valid(enemy) or enemy.get_meta(&"elite_modifier", &"") != ARMORED \
+		or not bool(enemy.get_meta(&"elite_armor_charged", false)):
+		return false
+	enemy.set_meta(&"elite_armor_charged", false)
+	var mark := enemy.get_node_or_null("EliteModifierMark")
+	if mark != null and mark.has_method("set_armor_charged"):
+		mark.call("set_armor_charged", false)
+	var tree := enemy.get_tree()
+	var scene_root := tree.current_scene if tree != null else null
+	if scene_root != null:
+		CombatFeedbackScript.play_sfx(
+			scene_root,
+			enemy.global_position,
+			CombatFeedbackScript.SoundKind.SHIELD_BLOCK,
+			enemy
+		)
+	return true
+
+
+static func is_elite(enemy: Node) -> bool:
+	return is_instance_valid(enemy) and enemy.has_meta(&"elite_modifier")
+
+
+static func modifier_for(enemy: Node) -> StringName:
+	if not is_elite(enemy):
+		return &""
+	return StringName(enemy.get_meta(&"elite_modifier", &""))
+
+
+static func trigger_on_defeated(enemy: Node) -> void:
+	if not is_instance_valid(enemy) or modifier_for(enemy) != EXPLOSIVE:
+		return
+	var room := enemy.get_parent()
+	if room == null or not room.is_inside_tree():
+		return
+	var encounter := room.get_node_or_null("CombatRoom")
+	if encounter == null or not encounter.has_method("register_pending_elite_effect") \
+		or not bool(encounter.call("register_pending_elite_effect")):
+		return
+	var explosion := Node2D.new()
+	explosion.name = "EliteDeathExplosion"
+	explosion.set_script(EliteExplosionScript)
+	explosion.call(
+		"configure", EXPLOSIVE_RADIUS, EXPLOSIVE_WARNING_SECONDS, EXPLOSIVE_DAMAGE, encounter
+	)
+	room.add_child(explosion)
+	explosion.global_position = enemy.global_position
+
+
+static func _enemy_top_extent(enemy: Node) -> float:
+	var collision := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if collision != null:
+		var shape := collision.shape
+		if shape is RectangleShape2D:
+			return maxf(float(shape.size.y) * 0.5 - collision.position.y, 12.0)
+		if shape is CapsuleShape2D:
+			return maxf(float(shape.height) * 0.5 - collision.position.y, 12.0)
+	return 48.0
+
+
+static func _has_property(object: Object, property_name: StringName) -> bool:
+	for property_variant: Variant in object.get_property_list():
+		if typeof(property_variant) == TYPE_DICTIONARY \
+			and StringName((property_variant as Dictionary).get("name", "")) == property_name:
+			return true
+	return false
+
+===== scripts/narrative/dialogue_cutscene.gd =====
+class_name DialogueCutscene
+extends CanvasLayer
+
+signal finished(cutscene_id: StringName)
+
+const DESIGN_SIZE: Vector2 = Vector2(576.0, 324.0)
+const TYPEWRITER_SPEED: float = 38.0
+const REGENTE_ATLAS_PATH: String = "res://assets/floor2/sprites/regente-de-cobre.png"
+const PECUNIA_BODY_PATH: String = "res://assets/narrative/run_cutscenes/pecunia-stage.png"
+const PECUNIA_PORTRAIT_PATH: String = "res://assets/narrative/run_cutscenes/pecunia-portrait.png"
+
+@onready var _root: Control = $Root
+@onready var _stage: Control = $Root/Stage
+@onready var _background: Sprite2D = $Root/Stage/Background
+@onready var _ampere: Sprite2D = $Root/Stage/Ampere
+@onready var _faisca: Sprite2D = $Root/Stage/Faisca
+@onready var _interlocutor: Sprite2D = $Root/Stage/Interlocutor
+@onready var _radio: Node2D = $Root/Stage/Radio
+@onready var _radio_portrait: Sprite2D = $Root/Stage/Radio/Portrait
+@onready var _radio_static_a: ColorRect = $Root/Stage/Radio/StaticA
+@onready var _radio_static_b: ColorRect = $Root/Stage/Radio/StaticB
+@onready var _pecunia: Node2D = $Root/Stage/Pecunia
+@onready var _pecunia_sprite: Sprite2D = $Root/Stage/Pecunia/Sprite
+@onready var _dialogue_panel: Panel = $Root/Stage/DialoguePanel
+@onready var _portrait: Sprite2D = $Root/Stage/DialoguePanel/Portrait
+@onready var _speaker_label: Label = $Root/Stage/DialoguePanel/Speaker
+@onready var _progress_label: Label = $Root/Stage/DialoguePanel/Progress
+@onready var _dialogue_label: Label = $Root/Stage/DialoguePanel/Dialogue
+@onready var _skip_button: Button = $Root/Stage/SkipButton
+@onready var _intro_top_bar: ColorRect = $Root/Stage/IntroTopBar
+@onready var _intro_bottom_bar: ColorRect = $Root/Stage/IntroBottomBar
+@onready var _intro_title_card: Panel = $Root/Stage/IntroTitleCard
+@onready var _intro_name: Label = $Root/Stage/IntroTitleCard/Name
+@onready var _intro_epithet: Label = $Root/Stage/IntroTitleCard/Epithet
+
+var _cutscene_data: Dictionary = {}
+var _cutscene_id: StringName = &""
+var _lines: Array = []
+var _line_index: int = -1
+var _line_text: String = ""
+var _typed_characters: int = 0
+var _typewriter_accumulator: float = 0.0
+var _finishing: bool = false
+var _elapsed: float = 0.0
+var _intro_playing: bool = false
+var _intro_started_elapsed: float = 0.0
+var _intro_actor_key: StringName = &""
+var _intro_target_position: Vector2 = Vector2(455.0, 184.0)
+var _intro_tween: Tween
+var _intro_shake_tween: Tween
+var _intro_impact_played: bool = false
+var _stage_base_position: Vector2 = Vector2.ZERO
+
+
+func is_intro_playing() -> bool:
+	return _intro_playing and not _finishing
+
+
+func configure(cutscene_id: StringName, definition: Dictionary) -> void:
+	_cutscene_id = cutscene_id
+	_cutscene_data = definition.duplicate(true)
+	var raw_lines: Variant = _cutscene_data.get("lines", [])
+	if typeof(raw_lines) == TYPE_ARRAY:
+		_lines = raw_lines as Array
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 350
+	_root.process_mode = Node.PROCESS_MODE_ALWAYS
+	_stage.process_mode = Node.PROCESS_MODE_ALWAYS
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_skip_button.pressed.connect(_finish_scene)
+	_dialogue_panel.gui_input.connect(_on_dialogue_panel_gui_input)
+	_root.gui_input.connect(_on_root_gui_input)
+	_style_skip_button()
+	_configure_background()
+	_configure_stage_actors()
+	_layout_stage()
+	_root.resized.connect(_layout_stage)
+	_skip_button.grab_focus.call_deferred()
+	var intro_variant: Variant = _cutscene_data.get("boss_intro", {})
+	if typeof(intro_variant) == TYPE_DICTIONARY and not (intro_variant as Dictionary).is_empty():
+		_start_boss_intro()
+	else:
+		_intro_top_bar.visible = false
+		_intro_bottom_bar.visible = false
+		_intro_title_card.visible = false
+		_show_line(0)
+	if bool(_cutscene_data.get("approach", false)) and not _intro_playing:
+		_animate_approach()
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if _intro_playing:
+		_update_intro_actor_frame()
+		return
+	_faisca.position.y = 178.0 + sin(_elapsed * 2.6) * 2.0
+	if _radio.visible:
+		var static_phase: int = int(floor(_elapsed * 11.0)) % 4
+		_radio_static_a.visible = static_phase == 1 or static_phase == 3
+		_radio_static_b.visible = static_phase == 0 or static_phase == 2
+		_radio_static_a.position.x = float((static_phase * 5) % 11) - 9.0
+		_radio_static_b.position.x = 2.0 - float((static_phase * 3) % 9)
+	if _typed_characters >= _line_text.length() or _line_text.is_empty() or _line_index < 0:
+		return
+	_typewriter_accumulator += delta * TYPEWRITER_SPEED
+	while _typewriter_accumulator >= 1.0 and _typed_characters < _line_text.length():
+		_typewriter_accumulator -= 1.0
+		var next_character: String = _line_text.substr(_typed_characters, 1)
+		_typed_characters += 1
+		_dialogue_label.visible_characters = _typed_characters
+		if not next_character.strip_edges().is_empty():
+			GameAudio.play_ui(&"dialogue")
+
+
+func _configure_background() -> void:
+	_background.centered = false
+	_background.position = Vector2.ZERO
+	_background.scale = Vector2.ONE
+	var background_path: String = String(_cutscene_data.get("background", ""))
+	if not background_path.is_empty():
+		_background.texture = load(background_path) as Texture2D
+
+
+func _start_boss_intro() -> void:
+	var intro_data: Dictionary = _cutscene_data.get("boss_intro", {}) as Dictionary
+	_intro_playing = true
+	_intro_started_elapsed = _elapsed
+	_intro_actor_key = StringName(_cutscene_data.get("right_actor", &""))
+	_intro_target_position = _interlocutor.position
+	_intro_impact_played = false
+	_line_index = -1
+
+	_intro_name.text = String(intro_data.get("name", ""))
+	_intro_epithet.text = String(intro_data.get("epithet", ""))
+	_intro_title_card.visible = true
+	_intro_title_card.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_intro_title_card.scale = Vector2(0.82, 0.82)
+	_dialogue_panel.visible = false
+	_ampere.visible = false
+	_faisca.visible = false
+	_radio.visible = false
+	_pecunia.visible = false
+	_interlocutor.visible = true
+	_interlocutor.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	var entrance_offset: float = 140.0 if _intro_actor_key == &"supervisor" else -150.0
+	_interlocutor.position = _intro_target_position + Vector2(0.0, entrance_offset)
+	_intro_top_bar.position = Vector2(0.0, -30.0)
+	_intro_bottom_bar.position = Vector2(0.0, 324.0)
+	_intro_top_bar.visible = true
+	_intro_bottom_bar.visible = true
+
+	_intro_tween = create_tween()
+	_intro_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_intro_tween.tween_property(_intro_top_bar, "position:y", 0.0, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_intro_tween.parallel().tween_property(_intro_bottom_bar, "position:y", 294.0, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_intro_tween.tween_property(_interlocutor, "position", _intro_target_position, 0.58) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_intro_tween.parallel().tween_property(_interlocutor, "modulate", Color.WHITE, 0.24) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_intro_tween.tween_callback(_play_intro_impact)
+	_intro_tween.tween_interval(0.08)
+	_intro_tween.tween_property(_intro_title_card, "modulate:a", 1.0, 0.18) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_intro_tween.parallel().tween_property(_intro_title_card, "scale", Vector2.ONE, 0.18) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_intro_tween.tween_interval(0.92)
+	_intro_tween.tween_property(_intro_title_card, "modulate:a", 0.0, 0.14) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_intro_tween.parallel().tween_property(_intro_title_card, "scale", Vector2(1.04, 1.04), 0.14) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_intro_tween.tween_callback(_prepare_dialogue_transition)
+	_intro_tween.tween_property(_intro_top_bar, "position:y", -30.0, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_intro_tween.parallel().tween_property(_intro_bottom_bar, "position:y", 324.0, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_intro_tween.tween_property(_dialogue_panel, "modulate:a", 1.0, 0.20) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_intro_tween.parallel().tween_property(_ampere, "modulate:a", 1.0, 0.20)
+	_intro_tween.parallel().tween_property(_faisca, "modulate:a", 1.0, 0.20)
+	_intro_tween.parallel().tween_property(_radio, "modulate:a", 1.0, 0.20)
+	_intro_tween.tween_callback(_complete_boss_intro)
+
+
+func _play_intro_impact() -> void:
+	if _finishing or not _intro_playing or _intro_impact_played:
+		return
+	_intro_impact_played = true
+	GameAudio.play_ui(&"boss_phase")
+	_intro_shake_tween = create_tween()
+	_intro_shake_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_intro_shake_tween.tween_property(_stage, "position", _stage_base_position + Vector2(-2.0, 1.0), 0.035)
+	_intro_shake_tween.tween_property(_stage, "position", _stage_base_position + Vector2(2.0, -1.0), 0.04)
+	_intro_shake_tween.tween_property(_stage, "position", _stage_base_position + Vector2(-1.0, 0.0), 0.04)
+	_intro_shake_tween.tween_property(_stage, "position", _stage_base_position, 0.04)
+
+
+func _prepare_dialogue_transition() -> void:
+	if _finishing:
+		return
+	_intro_title_card.visible = false
+	_dialogue_panel.visible = true
+	_dialogue_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_ampere.visible = true
+	_ampere.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_faisca.visible = true
+	_faisca.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_radio.visible = _intro_actor_key == &"iris" or bool(_cutscene_data.get("show_iris_radio", false))
+	_radio.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_interlocutor.visible = true
+	_interlocutor.modulate = Color.WHITE
+
+
+func _complete_boss_intro() -> void:
+	if _finishing:
+		return
+	_intro_playing = false
+	_intro_top_bar.visible = false
+	_intro_bottom_bar.visible = false
+	_intro_title_card.visible = false
+	_stage.position = _stage_base_position
+	_dialogue_panel.modulate = Color.WHITE
+	_ampere.modulate = Color.WHITE
+	_faisca.modulate = Color.WHITE
+	_radio.modulate = Color.WHITE
+	_interlocutor.modulate = Color.WHITE
+	_show_line(0)
+
+
+func _begin_dialogue_from_intro() -> void:
+	if not _intro_playing or _finishing:
+		return
+	_intro_playing = false
+	if _intro_tween != null and _intro_tween.is_running():
+		_intro_tween.kill()
+	if _intro_shake_tween != null and _intro_shake_tween.is_running():
+		_intro_shake_tween.kill()
+	_stage.position = _stage_base_position
+	_intro_top_bar.visible = false
+	_intro_bottom_bar.visible = false
+	_intro_title_card.visible = false
+	_dialogue_panel.visible = true
+	_dialogue_panel.modulate = Color.WHITE
+	_ampere.visible = true
+	_ampere.modulate = Color.WHITE
+	_faisca.visible = true
+	_faisca.modulate = Color.WHITE
+	_radio.visible = _intro_actor_key == &"iris" or bool(_cutscene_data.get("show_iris_radio", false))
+	_radio.modulate = Color.WHITE
+	_interlocutor.visible = true
+	_interlocutor.position = _intro_target_position
+	_interlocutor.modulate = Color.WHITE
+	_interlocutor.frame = 0
+	_show_line(0)
+
+
+func _update_intro_actor_frame() -> void:
+	var intro_elapsed: float = _elapsed - _intro_started_elapsed
+	if _intro_actor_key == &"supervisor":
+		if intro_elapsed < 0.20:
+			_interlocutor.frame = 7
+		elif intro_elapsed < 0.45:
+			_interlocutor.frame = 5
+		elif intro_elapsed < 0.72:
+			_interlocutor.frame = 6
+		else:
+			_interlocutor.frame = int(floor((intro_elapsed - 0.72) / 0.28)) % 2
+	elif _intro_actor_key == &"regente":
+		if intro_elapsed < 0.20:
+			_interlocutor.frame = 8
+		elif intro_elapsed < 0.40:
+			_interlocutor.frame = 9
+		elif intro_elapsed < 0.61:
+			_interlocutor.frame = 10
+		elif intro_elapsed < 0.82:
+			_interlocutor.frame = 11
+		else:
+			_interlocutor.frame = int(floor((intro_elapsed - 0.82) / 0.30)) % 2
+
+
+func _input(event: InputEvent) -> void:
+	if _finishing:
+		return
+	if event is InputEventKey:
+		var key_event: InputEventKey = event as InputEventKey
+		if not key_event.pressed or key_event.echo:
+			return
+		var is_escape: bool = key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
+		if is_escape or event.is_action_pressed(&"ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_finish_scene()
+			return
+		var is_advance: bool = event.is_action_pressed(&"ui_accept") \
+			or key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E] \
+			or key_event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E]
+		if is_advance:
+			get_viewport().set_input_as_handled()
+			_advance_dialogue()
+
+
+func _on_root_gui_input(event: InputEvent) -> void:
+	if not _intro_playing or not event is InputEventMouseButton:
+		return
+	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+	if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+		_root.accept_event()
+		_begin_dialogue_from_intro()
+
+
+func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
+	if _finishing or not event is InputEventMouseButton:
+		return
+	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+	if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+		_dialogue_panel.accept_event()
+		_advance_dialogue()
+
+
+func _layout_stage() -> void:
+	var fit: float = minf(_root.size.x / DESIGN_SIZE.x, _root.size.y / DESIGN_SIZE.y)
+	if fit <= 0.0:
+		return
+	_stage.scale = Vector2.ONE * fit
+	_stage.position = ((_root.size - DESIGN_SIZE * fit) * 0.5).floor()
+	_stage_base_position = _stage.position
+
+
+func _configure_stage_actors() -> void:
+	_ampere.texture = load("res://assets/narrative/intro/rework/ampere.png") as Texture2D
+	_ampere.hframes = 7
+	_ampere.vframes = 1
+	_ampere.frame = 6
+	_ampere.centered = false
+	_ampere.offset = Vector2(-48.0, -81.0)
+	_ampere.position = Vector2(88.0, 224.0)
+	_ampere.scale = Vector2.ONE * 1.05
+
+	_faisca.texture = load("res://assets/narrative/tutorial/faisca-portrait.png") as Texture2D
+	_faisca.centered = true
+	_faisca.position = Vector2(150.0, 178.0)
+	_faisca.scale = Vector2.ONE * 0.78
+
+	var actor_key: StringName = StringName(_cutscene_data.get("right_actor", &""))
+	_intro_actor_key = actor_key
+	_interlocutor.centered = true
+	_interlocutor.position = Vector2(455.0, 184.0)
+	_interlocutor.scale = Vector2.ONE
+	_interlocutor.hframes = 1
+	_interlocutor.vframes = 1
+	_pecunia.visible = false
+	_interlocutor.visible = true
+	_radio.visible = actor_key == &"iris" or bool(_cutscene_data.get("show_iris_radio", false))
+	match actor_key:
+		&"supervisor":
+			_interlocutor.texture = load("res://assets/enemy/supervisor/boiler-frames.png") as Texture2D
+			_interlocutor.hframes = 8
+			_interlocutor.vframes = 2
+			_interlocutor.frame = 0
+			_interlocutor.scale = Vector2.ONE * 1.25
+			_interlocutor.position = Vector2(455.0, 179.0)
+		&"iris":
+			_interlocutor.visible = false
+		&"regente":
+			_interlocutor.texture = load(REGENTE_ATLAS_PATH) as Texture2D
+			_interlocutor.hframes = 4
+			_interlocutor.vframes = 4
+			_interlocutor.frame = 0
+			_interlocutor.scale = Vector2.ONE * 1.05
+			_interlocutor.position = Vector2(455.0, 176.0)
+		&"pecunia":
+			_interlocutor.visible = false
+			_pecunia.visible = true
+			_pecunia_sprite.texture = load(PECUNIA_BODY_PATH) as Texture2D
+			_pecunia_sprite.centered = false
+			_pecunia_sprite.offset = Vector2(-32.0, -96.0)
+			_pecunia_sprite.scale = Vector2.ONE
+
+	var iris_portrait: Texture2D = load("res://assets/narrative/iris_workshop/iris-portrait.png") as Texture2D
+	_radio_portrait.texture = iris_portrait
+	_radio_portrait.centered = true
+	_radio_portrait.position = Vector2(0.0, -16.0)
+	if iris_portrait != null:
+		var portrait_scale: float = 22.0 / float(maxi(iris_portrait.get_width(), 1))
+		_radio_portrait.scale = Vector2.ONE * portrait_scale
+
+
+func _regente_portrait_texture() -> AtlasTexture:
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = load(REGENTE_ATLAS_PATH) as Texture2D
+	atlas.region = Rect2(18.0, 12.0, 60.0, 60.0)
+	atlas.filter_clip = true
+	return atlas
+
+
+func _show_line(index: int) -> void:
+	if _lines.is_empty() or index < 0 or index >= _lines.size():
+		_finish_scene()
+		return
+	_line_index = index
+	var line_variant: Variant = _lines[_line_index]
+	if typeof(line_variant) != TYPE_DICTIONARY:
+		_finish_scene()
+		return
+	var line: Dictionary = line_variant
+	_line_text = String(line.get("text", ""))
+	_typed_characters = 0
+	_typewriter_accumulator = 0.0
+	_speaker_label.text = String(line.get("speaker", ""))
+	_dialogue_label.text = _line_text
+	_dialogue_label.visible_characters = 0
+	_progress_label.text = "%02d / %02d" % [_line_index + 1, _lines.size()]
+	_set_dialogue_portrait(line)
+	_set_speaker_tint(StringName(line.get("speaker_key", &"")))
+
+
+func _set_dialogue_portrait(line: Dictionary) -> void:
+	var portrait_key: String = String(line.get("portrait", ""))
+	var portrait_texture: Texture2D
+	_portrait.hframes = 1
+	_portrait.vframes = 1
+	_portrait.frame = 0
+	_portrait.scale = Vector2.ONE
+	_portrait.centered = false
+	_portrait.position = Vector2(8.0, 8.0)
+	if portrait_key == "pecunia":
+		portrait_texture = load(PECUNIA_PORTRAIT_PATH) as Texture2D
+	elif portrait_key == "regente_hud":
+		portrait_texture = _regente_portrait_texture()
+		_portrait.scale = Vector2.ONE * 0.8
+	elif portrait_key == "ampere":
+		portrait_texture = load("res://assets/narrative/intro/rework/ampere.png") as Texture2D
+		_portrait.hframes = 7
+		_portrait.frame = 6
+		_portrait.scale = Vector2(0.55, 0.55)
+		_portrait.position = Vector2(8.0, 6.0)
+	else:
+		portrait_texture = load(portrait_key) as Texture2D
+		if portrait_key.ends_with("iris-dialogue.png"):
+			_portrait.hframes = 4
+			_portrait.frame = int(line.get("portrait_frame", 0))
+	_portrait.texture = portrait_texture
+	_portrait.visible = portrait_texture != null
+
+
+func _set_speaker_tint(speaker_key: StringName) -> void:
+	var inactive_tint: Color = Color(0.52, 0.58, 0.62, 1.0)
+	_ampere.modulate = Color.WHITE if speaker_key == &"ampere" else inactive_tint
+	_faisca.modulate = Color.WHITE if speaker_key == &"faisca" else inactive_tint
+	var right_actor: StringName = StringName(_cutscene_data.get("right_actor", &""))
+	var right_active: bool = speaker_key == right_actor
+	_interlocutor.modulate = Color.WHITE if right_active else inactive_tint
+	_radio.modulate = Color.WHITE if speaker_key == &"iris" else inactive_tint
+	_pecunia.modulate = Color.WHITE if right_active else inactive_tint
+	var speaker_color: Color = Color("#c8e5e6")
+	match speaker_key:
+		&"faisca":
+			speaker_color = Color("#9bc9f2")
+		&"supervisor", &"regente", &"pecunia":
+			speaker_color = Color("#f3b562")
+		&"iris":
+			speaker_color = Color("#82d3cd")
+	_speaker_label.add_theme_color_override("font_color", speaker_color)
+
+
+func _advance_dialogue() -> void:
+	if _finishing:
+		return
+	if _intro_playing:
+		_begin_dialogue_from_intro()
+		return
+	if _line_index < 0:
+		return
+	if _typed_characters < _line_text.length():
+		_typed_characters = _line_text.length()
+		_dialogue_label.visible_characters = -1
+		return
+	if _line_index >= _lines.size() - 1:
+		_finish_scene()
+		return
+	GameAudio.play_ui(&"menu_move")
+	_show_line(_line_index + 1)
+
+
+func _animate_approach() -> void:
+	var approach: Tween = create_tween()
+	approach.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	approach.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	approach.tween_property(_ampere, "position:x", 148.0, 0.72)
+	approach.parallel().tween_property(_faisca, "position:x", 190.0, 0.72)
+
+
+func _finish_scene() -> void:
+	if _finishing:
+		return
+	_finishing = true
+	_intro_playing = false
+	if _intro_tween != null and _intro_tween.is_running():
+		_intro_tween.kill()
+	if _intro_shake_tween != null and _intro_shake_tween.is_running():
+		_intro_shake_tween.kill()
+	_stage.position = _stage_base_position
+	_skip_button.disabled = true
+	GameAudio.play_ui(&"menu_confirm")
+	var close_tween: Tween = create_tween()
+	close_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	close_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	close_tween.tween_property(_root, "modulate:a", 0.0, 0.10)
+	await close_tween.finished
+	finished.emit(_cutscene_id)
+
+
+func _style_skip_button() -> void:
+	_skip_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_skip_button.add_theme_font_size_override("font_size", 8)
+	_skip_button.add_theme_color_override("font_color", Color("#f5e5c7"))
+	_skip_button.add_theme_color_override("font_hover_color", Color("#fff0c9"))
+	_skip_button.add_theme_color_override("font_pressed_color", Color("#f0b35b"))
+	var normal: StyleBoxFlat = _button_plate("#142a37", "#8a6a46")
+	var hover: StyleBoxFlat = _button_plate("#23414c", "#f5cb89")
+	var pressed: StyleBoxFlat = _button_plate("#0e2330", "#f0b35b")
+	_skip_button.add_theme_stylebox_override("normal", normal)
+	_skip_button.add_theme_stylebox_override("hover", hover)
+	_skip_button.add_theme_stylebox_override("pressed", pressed)
+
+
+func _button_plate(fill: String, edge: String) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = Color(fill)
+	box.border_color = Color(edge)
+	box.set_border_width_all(1)
+	return box
+
+===== scripts/narrative/run_cutscenes.gd =====
+extends RefCounted
+
+const CUTSCENES: Dictionary = {
+	&"supervisor_intro": {
+		"right_actor": &"supervisor",
+		"background": "res://assets/narrative/run_cutscenes/fundo-caldeira.png",
+		"boss_intro": {
+			"name": "SUPERVISOR-CALDEIRA",
+			"epithet": "CAPATAZ DA CALDEIRA",
+		},
+		"lines": [
+			{"speaker": "SUPERVISOR", "speaker_key": &"supervisor", "portrait": "res://assets/enemy/supervisor/supervisor-dialogue-portrait.png", "text": "Sou capataz de Pendergast nesta caldeira."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "O pacote precisa chegar ao prefeito."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "E esta caldeira precisa de uma revisão urgente."},
+			{"speaker": "SUPERVISOR", "speaker_key": &"supervisor", "portrait": "res://assets/enemy/supervisor/supervisor-dialogue-portrait.png", "text": "A subida acaba aqui, carteiro."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Então vou ter de abrir caminho."},
+		],
+	},
+	&"floor2_arrival": {
+		"right_actor": &"iris",
+		"background": "res://assets/narrative/run_cutscenes/fundo-subestacao.png",
+		"lines": [
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "Ampère, Íris aqui, da manutenção."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "A manutenção vai até tão alto assim?"},
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "A Subestação de Relés distribui energia por este andar."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "Três relés e um cheiro de curto. Está familiar."},
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "O Regente de Cobre comanda os três relés no alto."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Entendido. O pacote segue lacrado."},
+		],
+	},
+	&"regente_intro": {
+		"right_actor": &"regente",
+		"show_iris_radio": true,
+		"background": "res://assets/narrative/run_cutscenes/fundo-subestacao.png",
+		"boss_intro": {
+			"name": "REGENTE DE COBRE",
+			"epithet": "SENHOR DOS RELÉS",
+		},
+		"lines": [
+			{"speaker": "REGENTE DE COBRE", "speaker_key": &"regente", "portrait": "regente_hud", "text": "Sou o Regente de Cobre. Estes relés me protegem."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Vim só entregar o pacote ao prefeito."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "Sem os três relés, a blindagem cai."},
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "Use a bola ou devolva os rebites contra eles."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Entendido. Íris, segura o rádio."},
+		],
+	},
+	&"run_victory": {
+		"right_actor": &"pecunia",
+		"approach": true,
+		"background": "res://assets/narrative/run_cutscenes/fundo-topo-torre.png",
+		"lines": [
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Prefeito Pecúnia? Trago seu pacote, ainda lacrado."},
+			{"speaker": "PREFEITO PECÚNIA", "speaker_key": &"pecunia", "portrait": "pecunia", "text": "Obrigado. A torre ainda guarda outros andares."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "Mais andares? Minha bateria não foi avisada."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Então a entrega ainda não terminou."},
+		],
+	},
+}
+
+
+static func get_cutscene(cutscene_id: StringName) -> Dictionary:
+	var definition: Variant = CUTSCENES.get(cutscene_id, {})
+	if typeof(definition) != TYPE_DICTIONARY:
+		return {}
+	return (definition as Dictionary).duplicate(true)

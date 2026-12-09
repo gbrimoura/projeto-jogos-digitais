@@ -2,6 +2,7 @@ class_name RivetWorker
 extends CharacterBody2D
 
 const RIVET_WARNING_VISUAL_SCRIPT = preload("res://scripts/enemy/rivet_warning_visual.gd")
+const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
 
 ## Inimigo terrestre que patrulha, se reposiciona, trava a mira e dispara.
 signal defeated
@@ -135,6 +136,8 @@ func _ready() -> void:
 func take_damage(amount: int, _source: Node = null) -> bool:
 	if _defeated_emitted or health <= 0 or amount <= 0:
 		return false
+	if EliteModifiers.absorb_first_hit(self):
+		return true
 
 	health = maxi(health - amount, 0)
 	_flash_remaining = maxf(flash_duration, 0.0)

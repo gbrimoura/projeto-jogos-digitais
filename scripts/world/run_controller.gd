@@ -8,6 +8,8 @@ const RoomTransition = preload("res://scripts/world/room_transition.gd")
 const RoomRunLayout = preload("res://scripts/world/room_run_layout.gd")
 const UpgradeCatalogScript = preload("res://scripts/progression/upgrade_catalog.gd")
 const ShopItemCatalogScript = preload("res://scripts/progression/shop_item_catalog.gd")
+const RunCutscenesScript = preload("res://scripts/narrative/run_cutscenes.gd")
+const DialogueCutsceneScene: PackedScene = preload("res://scenes/narrative/dialogue_cutscene.tscn")
 const DEFAULT_ENEMY_LEVEL_CONFIG: EnemyLevelConfigResource = preload("res://resources/progression/enemy_levels.tres")
 const HudBitmapTextScript = preload("res://scripts/ui/hud/bitmap_text.gd")
 const SHOP_REFRESH_LIMIT: int = 3
@@ -18,6 +20,10 @@ const FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT: int = 0x53504543
 const SUBSTATION_BACKGROUND_FLOOR: int = 2
 const SUBSTATION_BACKGROUND_VARIANT_COUNT: int = 4 # Keep in sync with main.gd's SUBSTATION_BACKGROUND_VARIANTS.
 const SUBSTATION_BACKGROUND_VARIANT_SEED_SALT: int = 0x53424632
+const ELITE_ROOM_SEED_SALT: int = 0x454C4954
+const ELITE_MODIFIER_SEED_SALT: int = 0x454D4F44
+const ELITE_MODIFIERS: Array[StringName] = [&"armored", &"accelerated", &"explosive", &"robust"]
+const RUN_CUTSCENE_ACTIVE_META: StringName = &"run_dialogue_cutscene_active"
 
 @export_range(1, 20) var floors_per_run: int = 8
 @export_range(1, 10) var common_rooms_per_floor: int = 10
@@ -96,6 +102,12 @@ var _boss_reward_applied: bool = false
 var _initial_floor_plan_error: String = ""
 var _permanent_health_rank: int = 0
 var _completed_combat_rooms: Dictionary = {}
+var _shown_run_cutscenes: Dictionary = {}
+var _active_run_cutscene: DialogueCutscene
+var _active_run_cutscene_pause_owned: bool = false
+var _active_run_cutscene_meta_owned: bool = false
+var _active_run_cutscene_meta_value: Variant
+var _active_run_cutscene_id: StringName = &""
 var _workshop_reward: int = 0
 var _workshop_reward_saved: bool = false
 var _workshop_reward_staged: bool = false
@@ -122,7 +134,11 @@ func _ready() -> void:
 		return
 	_load_current_encounter()
 
+func _exit_tree() -> void:
+	_cleanup_active_run_cutscene()
+
 func _process(_delta: float) -> void:
+	_keep_active_run_cutscene_paused()
 	_fallback_hud.visible = not get_tree().paused
 	if not _fallback_hud.visible:
 		return
@@ -193,6 +209,7 @@ func _prepare_current_floor_plan() -> bool:
 	if not _insert_shop_descriptors(_floor_room_descriptors, current_floor):
 		_initial_floor_plan_error = "ERRO: não foi possível inserir a loja na rota gerada."
 		return false
+	_assign_elite_encounter(_floor_room_descriptors, current_floor)
 	_assign_floor_background_variants(_floor_room_descriptors, current_floor)
 	_last_room_family = StringName(result.get("last_family", _last_room_family))
 	_initial_floor_plan_error = ""
@@ -253,6 +270,41 @@ func _assign_floor_background_variants(descriptors: Array[Dictionary], floor_ind
 		descriptor["background_variant"] = selected_variant
 		descriptors[index] = descriptor
 		previous_variant = selected_variant
+
+func _assign_elite_encounter(descriptors: Array[Dictionary], floor_index: int) -> void:
+	var eligible_indices: Array[int] = []
+	for index in range(descriptors.size()):
+		var descriptor: Dictionary = descriptors[index]
+		if index == 0 or StringName(descriptor.get("room_kind", &"combat")) != &"combat":
+			continue
+		if StringName(descriptor.get("room_objective", &"")) != &"":
+			continue
+		eligible_indices.append(index)
+	if eligible_indices.is_empty():
+		# Se não há combate elegível depois da sala de entrada, este andar fica sem elite.
+		return
+
+	var choice_rng := RandomNumberGenerator.new()
+	choice_rng.seed = int(hash([_resolved_run_seed, floor_index, ELITE_ROOM_SEED_SALT]))
+	if choice_rng.seed == 0:
+		choice_rng.seed = 1
+	var chosen_index := eligible_indices[choice_rng.randi_range(0, eligible_indices.size() - 1)]
+	var descriptor: Dictionary = descriptors[chosen_index]
+	var modifier_rng := RandomNumberGenerator.new()
+	modifier_rng.seed = int(hash([
+		_resolved_run_seed,
+		floor_index,
+		int(descriptor.get("room_seed", 0)),
+		ELITE_MODIFIER_SEED_SALT,
+	]))
+	if modifier_rng.seed == 0:
+		modifier_rng.seed = 1
+	var modifiers: Dictionary = {}
+	for role: StringName in [&"melee", &"ranged", &"reinforcement_1", &"reinforcement_2"]:
+		modifiers[role] = ELITE_MODIFIERS[modifier_rng.randi_range(0, ELITE_MODIFIERS.size() - 1)]
+	descriptor["elite"] = true
+	descriptor["elite_modifiers"] = modifiers
+	descriptors[chosen_index] = descriptor
 
 func _find_combat_descriptor_index(descriptors: Array[Dictionary], combat_ordinal: int) -> int:
 	if combat_ordinal < 1:
@@ -465,6 +517,7 @@ func _next_stage_proposal() -> Dictionary:
 				"descriptors": [],
 				"last_family": proposed_last_family,
 			}
+		_assign_elite_encounter(proposed_descriptors, proposed_floor)
 		_assign_floor_background_variants(proposed_descriptors, proposed_floor)
 		proposed_last_family = StringName(result.get("last_family", proposed_last_family))
 	else:
@@ -525,10 +578,12 @@ func close_shop_for_room(room: Node, force_resume: bool = false) -> void:
 	var same_active_room: bool = is_instance_valid(room) and room == current_room_instance \
 		and _current_room_kind() == &"shop"
 	var should_resume: bool = force_resume or (same_active_room and not transition_pending and not _run_ended)
-	if should_resume and get_tree().paused:
-		get_tree().paused = false
 	_owned_shop_pause = false
 	_shop_pause_room_id = 0
+	if should_resume and get_tree().paused:
+		if _hand_pause_to_active_cutscene() or _has_other_pause_owner():
+			return
+		get_tree().paused = false
 
 func _close_shop_offer_for_room(room: Node, force_resume: bool = false) -> void:
 	if room != null and is_instance_valid(room) and room.has_method("close_shop_offer"):
@@ -754,6 +809,7 @@ func _load_current_encounter(retry_proposal: Dictionary = {}) -> bool:
 	_commit_room_candidate(candidate, candidate_player, proposal, null)
 	_dismiss_technical_error()
 	_release_technical_error_pause()
+	_start_current_room_cutscene_if_needed(false)
 	return true
 
 func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
@@ -930,6 +986,7 @@ func _advance_after_room(completed_room: Node, transition_token: int) -> void:
 
 	if _is_final_boss():
 		_run_ended = true
+		await _play_run_cutscene(&"run_victory")
 		_show_victory_screen()
 		return
 
@@ -1425,9 +1482,142 @@ func _finish_managed_transition(release_owned_pause: bool) -> void:
 		_transition_fade_layer.queue_free()
 	_transition_fade_layer = null
 	_transition_fade_rect = null
-	if release_owned_pause and not _run_ended and _owned_transition_pause and get_tree().paused:
-		get_tree().paused = false
+	var tree: SceneTree = get_tree()
+	var owned_pause: bool = _owned_transition_pause and tree.paused
+	if release_owned_pause and not _run_ended:
+		var cutscene_id: StringName = _cutscene_id_for_room(current_room_instance)
+		if not cutscene_id.is_empty() and not _shown_run_cutscenes.has(cutscene_id):
+			# A room entrance cutscene still runs when another UI currently owns the
+			# pause; only transfer this controller's pause when it actually owns it.
+			_owned_transition_pause = false
+			_play_run_cutscene(cutscene_id, owned_pause)
+			return
+		if owned_pause:
+			_owned_transition_pause = false
+			if not _has_other_pause_owner():
+				tree.paused = false
 	_owned_transition_pause = false
+
+
+func _start_current_room_cutscene_if_needed(pause_already_owned: bool) -> void:
+	var cutscene_id: StringName = _cutscene_id_for_room(current_room_instance)
+	if cutscene_id.is_empty() or _shown_run_cutscenes.has(cutscene_id):
+		return
+	_play_run_cutscene(cutscene_id, pause_already_owned)
+
+
+func _cutscene_id_for_room(room: Node) -> StringName:
+	if room == null or not is_instance_valid(room) or room != current_room_instance:
+		return &""
+	var room_kind: StringName = _current_room_kind()
+	if room_kind == &"boss" and current_floor == 1 \
+		and room.get_node_or_null("SupervisorCaldeira") != null:
+		return &"supervisor_intro"
+	if room_kind == &"combat" and current_floor == 2 and current_stage_index == 1:
+		return &"floor2_arrival"
+	if room_kind == &"boss" and current_floor == 2 \
+		and room.get_node_or_null("RegenteCobre") != null:
+		return &"regente_intro"
+	return &""
+
+
+func _play_run_cutscene(cutscene_id: StringName, pause_already_owned: bool = false) -> void:
+	if cutscene_id.is_empty() or _shown_run_cutscenes.has(cutscene_id):
+		_release_unclaimed_cutscene_pause(cutscene_id, pause_already_owned)
+		return
+	if is_instance_valid(_active_run_cutscene):
+		if pause_already_owned:
+			_active_run_cutscene_pause_owned = true
+			if not get_tree().paused:
+				get_tree().paused = true
+		return
+	var definition: Dictionary = RunCutscenesScript.get_cutscene(cutscene_id)
+	if definition.is_empty():
+		_release_unclaimed_cutscene_pause(cutscene_id, pause_already_owned)
+		return
+	var overlay: DialogueCutscene = DialogueCutsceneScene.instantiate() as DialogueCutscene
+	if overlay == null:
+		_release_unclaimed_cutscene_pause(cutscene_id, pause_already_owned)
+		return
+	overlay.configure(cutscene_id, definition)
+	var tree: SceneTree = get_tree()
+	var owns_pause: bool = pause_already_owned or not tree.paused
+	if not tree.paused:
+		tree.paused = true
+	var meta_value: Dictionary = {
+		"controller_instance_id": get_instance_id(),
+		"overlay_instance_id": overlay.get_instance_id(),
+	}
+	var owns_pause_meta: bool = not tree.has_meta(RUN_CUTSCENE_ACTIVE_META)
+	if owns_pause_meta:
+		tree.set_meta(RUN_CUTSCENE_ACTIVE_META, meta_value)
+	_shown_run_cutscenes[cutscene_id] = true
+	_active_run_cutscene = overlay
+	_active_run_cutscene_pause_owned = owns_pause
+	_active_run_cutscene_meta_owned = owns_pause_meta
+	_active_run_cutscene_meta_value = meta_value
+	_active_run_cutscene_id = cutscene_id
+	add_child(overlay)
+	await overlay.finished
+	_cleanup_active_run_cutscene(overlay)
+	if is_instance_valid(overlay):
+		overlay.queue_free()
+
+func _keep_active_run_cutscene_paused() -> void:
+	if not is_instance_valid(_active_run_cutscene) or not _active_run_cutscene.is_inside_tree():
+		return
+	var tree := get_tree()
+	if tree != null and not tree.paused:
+		tree.paused = true
+		_active_run_cutscene_pause_owned = true
+
+func _release_unclaimed_cutscene_pause(cutscene_id: StringName, pause_already_owned: bool) -> void:
+	if not pause_already_owned or (_run_ended and cutscene_id != &"run_victory"):
+		return
+	var tree := get_tree()
+	if tree != null and tree.paused and not _has_other_pause_owner():
+		tree.paused = false
+
+func _cleanup_active_run_cutscene(expected_overlay: DialogueCutscene = null) -> void:
+	if expected_overlay != null and _active_run_cutscene != expected_overlay:
+		return
+	var pause_owned := _active_run_cutscene_pause_owned
+	var cutscene_id := _active_run_cutscene_id
+	var meta_owned := _active_run_cutscene_meta_owned
+	var meta_value: Variant = _active_run_cutscene_meta_value
+	_active_run_cutscene = null
+	_active_run_cutscene_pause_owned = false
+	_active_run_cutscene_meta_owned = false
+	_active_run_cutscene_meta_value = null
+	_active_run_cutscene_id = &""
+	var tree := get_tree()
+	if tree != null and meta_owned and tree.has_meta(RUN_CUTSCENE_ACTIVE_META) \
+		and tree.get_meta(RUN_CUTSCENE_ACTIVE_META) == meta_value:
+		tree.remove_meta(RUN_CUTSCENE_ACTIVE_META)
+	if tree != null and pause_owned and tree.paused \
+		and (not _run_ended or cutscene_id == &"run_victory") \
+		and not _has_other_pause_owner():
+		tree.paused = false
+
+func _hand_pause_to_active_cutscene() -> bool:
+	if not is_instance_valid(_active_run_cutscene):
+		return false
+	_active_run_cutscene_pause_owned = true
+	if not get_tree().paused:
+		get_tree().paused = true
+	return true
+
+func _has_other_pause_owner() -> bool:
+	if _owned_transition_pause or _owned_reward_pause or _owned_shop_pause \
+		or _technical_error_pause_owned or _result_pause_owned \
+		or (is_instance_valid(_active_reward_screen) and not _active_reward_screen.is_queued_for_deletion()):
+		return true
+	var tree := get_tree()
+	if tree == null:
+		return false
+	var pause_menu := tree.root.get_node_or_null("PauseMenu")
+	return pause_menu != null and pause_menu.has_method("is_pause_menu_open") \
+		and bool(pause_menu.call("is_pause_menu_open"))
 
 func _hide_managed_transition_fade() -> void:
 	if is_instance_valid(_transition_fade_rect):
@@ -1541,9 +1731,13 @@ func _dismiss_technical_error() -> void:
 	_technical_error_source = null
 
 func _release_technical_error_pause() -> void:
-	if _technical_error_pause_owned and get_tree().paused:
-		get_tree().paused = false
+	var should_resume := _technical_error_pause_owned
 	_technical_error_pause_owned = false
+	if not should_resume or not get_tree().paused:
+		return
+	if _hand_pause_to_active_cutscene() or _has_other_pause_owner():
+		return
+	get_tree().paused = false
 
 func _return_to_completed_room() -> void:
 	var source: Node = _technical_error_source
@@ -1580,7 +1774,8 @@ func _retry_initial_load() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _run_ended or _returning_to_lobby or not event is InputEventKey:
+	if is_instance_valid(_active_run_cutscene) or not _run_ended \
+		or _returning_to_lobby or not event is InputEventKey:
 		return
 	var key_event: InputEventKey = event as InputEventKey
 	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_R:
@@ -1652,9 +1847,13 @@ func _present_game_over_after_physics() -> void:
 		_show_game_over_screen()
 
 func _close_owned_reward_pause() -> void:
-	if _owned_reward_pause and not _run_ended and get_tree().paused:
-		get_tree().paused = false
+	var should_resume := _owned_reward_pause and not _run_ended
 	_owned_reward_pause = false
+	if not should_resume or not get_tree().paused:
+		return
+	if _hand_pause_to_active_cutscene() or _has_other_pause_owner():
+		return
+	get_tree().paused = false
 
 func _on_room_health_changed(current_health: int, maximum_health: int, room: Node) -> void:
 	if room != current_room_instance or not is_instance_valid(room):
@@ -1677,7 +1876,9 @@ func _fail_run(message: String) -> void:
 	_present_technical_error(message, _current_stage_proposal(), current_room_instance, &"initial_load", current_room_instance == null)
 
 func is_pause_menu_available() -> bool:
-	if _run_ended or transition_pending or _restart_in_progress or is_instance_valid(_technical_error_layer) or is_instance_valid(_transition_fade_layer) or is_instance_valid(_active_reward_screen) or not is_instance_valid(current_room_instance):
+	if _run_ended or transition_pending or _restart_in_progress or is_instance_valid(_active_run_cutscene) \
+		or is_instance_valid(_technical_error_layer) or is_instance_valid(_transition_fade_layer) \
+		or is_instance_valid(_active_reward_screen) or not is_instance_valid(current_room_instance):
 		return false
 	if current_room_instance.has_method("is_gameplay_action_blocked") and bool(current_room_instance.call("is_gameplay_action_blocked", &"interact")):
 		return false

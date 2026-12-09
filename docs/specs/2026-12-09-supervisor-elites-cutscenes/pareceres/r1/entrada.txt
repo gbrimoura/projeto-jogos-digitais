@@ -1,0 +1,1947 @@
+Você é um revisor adversarial, somente leitura, de uma implementação em Godot 4.7 (GDScript) do jogo Selenite Tower. Todo o material está abaixo, inline; não há outros arquivos disponíveis e você não deve tentar ler o disco, executar comandos ou alterar nada.
+
+Objetivo: procurar ativamente defeitos, regressões, casos de borda e violações da spec — não confirmar o trabalho. A mudança adiciona: salas de elite (uma por andar, modificadores Blindado/Acelerado/Explosivo/Robusto, sucata dobrada), time attack na sala de alvos (cronômetro de 20 s, bônus de 4 sucata), quatro cutscenes de diálogo com introdução cinematográfica dos chefes (o jogo fica pausado durante a cena) e assets do Supervisor (retrato e música, fora deste texto por serem binários).
+
+Foque em: (1) donos de get_tree().paused: cutscene x pausa de transição x menu de pausa x tela de recompensa x loja x vitória/derrota — algum caminho deixa o jogo travado pausado, despausa indevidamente, ou deixa a luta correr durante a cena?; (2) cutscene de vitória antes do resumo e uma vez por run; (3) elites: determinismo por seed, elegibilidade (não primeira sala, não loja/chefe/alvos), aplicação a reforços e variantes do andar 2, interação de Robusto com nível, Blindado com fontes de dano, Explosivo (dano ao jogador, contagem de efeitos pendentes que segura a conclusão da sala), sucata; (4) time attack: início, pausa, expiração, bônus único, conclusão da sala, rótulos; (5) robustez (nós inválidos, reentrância de await, sinais, recursos estáticos) e divergências da spec.
+
+Formato de saída:
+- Primeira linha: "SNAPSHOT:" seguido dos três hashes SHA-256 abaixo, para confirmar o recebimento.
+- Depois, achados numerados, cada um com severidade P1 (quebra jogo/progressão), P2 (bug real de comportamento) ou P3 (menor), arquivo e trecho, cenário concreto de falha e correção sugerida. Separe achados confirmados pelo texto de suspeitas que dependem de código não incluído.
+- Sem elogios nem resumo do que está correto.
+
+Hashes:
+alteracoes.diff 21351a17083c2e169844b23acdde3683c044d06ed6c356b4bf75739c88dd0dd3
+novos_arquivos.txt 7fa3362a5f44c66eb7c980d0fb9726633d1896106228a7dc9b39f40b1f51c609
+contexto.txt 5dcf397679f61c3a46ead167482bfb4a92e973bbf36e7d7239a908b24a63f94d
+
+########## contexto.txt
+===== spec.md =====
+# Supervisor completo, salas de elite, time attack e cutscenes
+
+Pedido do usuário em 09/12/2026: criar o retrato e a música do Supervisor que faltam, adicionar cutscenes e diálogos nos momentos importantes, criar salas com elites (inimigos com modificadores) e transformar a sala de acertar alvos num time attack.
+
+## Decisões do usuário (09/12/2026)
+
+- Elites: uma sala comum por andar vira sala de elite. Os inimigos de elite derrubam o dobro de sucata; a carta da sala é a normal.
+- Modificadores: Blindado, Acelerado, Explosivo e Robusto. Cada inimigo de elite recebe um, sorteado pela seed.
+- Time attack: bônus por tempo. Um cronômetro aparece; acertar todos os alvos dentro do limite dá sucata extra. Se o tempo acabar, a sala termina normalmente, sem bônus.
+- Cutscenes: antes do Supervisor, na chegada ao andar 2, antes do Regente e na vitória da run.
+- "Coloque o robozinho nas cutscenes": Faísca, o robozinho do tutorial, acompanha as cenas e comenta. Ampère aparece em cena em todas elas.
+
+## 1. Retrato e música do Supervisor
+
+- O Supervisor ganha um retrato de diálogo de 48×48, no formato dos retratos de Íris e Faísca, para as cutscenes. O retrato do HUD (32×28) continua.
+- `assets/audio/music/supervisor.ogg` é uma faixa original sintetizada localmente, seguindo o registro de áudio: 136 BPM, 4/4, percussão de pistões, baixo saturado, duas intensidades e loop sem emenda audível. O formato segue as faixas do andar 2 (Ogg Vorbis, 48 kHz, estéreo). O roteamento atual (`soundtrack.gd`, contexto `supervisor`, −26 dB) passa a encontrar o arquivo.
+
+## 2. Salas de elite
+
+- Em cada andar, o plano da run escolhe uma sala de combate comum de forma determinística pela seed. A escolha exclui loja, chefe, sala de alvos e a primeira sala do andar.
+- Um aviso na entrada identifica a sala como ELITE, e cada inimigo de elite tem uma marca visual legível do seu modificador.
+- Modificadores, com valores de teste:
+  - **Blindado:** uma armadura absorve o primeiro acerto; depois o inimigo leva dano normal.
+  - **Acelerado:** move e ataca cerca de 30% mais rápido, sem encurtar os avisos abaixo do mínimo legível.
+  - **Explosivo:** ao morrer, solta uma onda curta com aviso que machuca o jogador.
+  - **Robusto:** tem 50% a mais de vida.
+- Cada inimigo de elite derruba o dobro de sucata.
+- Vale para os inimigos dos dois andares, incluindo as variantes do andar 2 e os reforços. Chefes não recebem modificadores.
+
+## 3. Time attack na sala dos alvos
+
+- A sala dos alvos mantém a frequência atual e ganha um cronômetro visível que começa quando a sala começa.
+- Acertar todos os alvos dentro do limite dá um bônus de sucata. Se o tempo acabar, o cronômetro mostra que o bônus foi perdido e a sala continua até os alvos serem acertados, terminando normalmente.
+- Limite e bônus são valores de teste, ajustáveis num lugar só.
+
+## 4. Cutscenes e diálogos
+
+- As quatro cenas usam o padrão da abertura: retrato do falante, fala digitada com `dialogue-tick`, avanço manual e botão de pular. Ampère e Faísca aparecem em todas.
+  1. **Antes do Supervisor:** na entrada da arena, o Supervisor se apresenta como capataz de Pendergast. Ampère responde e Faísca comenta.
+  2. **Chegada ao andar 2:** na primeira sala do andar 2, Íris fala pelo rádio sobre a Subestação de Relés. Faísca reage.
+  3. **Antes do Regente:** na entrada da arena, o Regente de Cobre se apresenta, e Íris ou Faísca dá a dica dos relés.
+  4. **Vitória da run:** um fecho curto antes do resumo. Ampère se aproxima do prefeito Pecúnia e fica um gancho para os andares seguintes.
+- Durante a cena, o combate fica parado: chefe, inimigos, projéteis e controles do jogador. A luta começa depois da cena.
+- Cada cena aparece uma vez por run. Pular encerra a cena sem efeito na luta.
+- As falas são curtas e coerentes com a abertura (Ampère é o carteiro; o pacote vai para o prefeito Pecúnia no alto da torre; Pendergast comanda os capangas).
+
+## Fora do escopo
+
+- Novas recompensas além das decididas, mudanças de raridade, economia da loja ou quantidade de salas.
+- Mudanças nas mecânicas dos chefes, além de pausar a luta durante a cutscene.
+- As outras faixas ausentes do registro de áudio (`main-menu.ogg`, `iris-yard.ogg`, `first-floor.ogg`).
+
+## 5. Fundos de cutscene e introdução dos chefes (pedido do usuário, 09/12/2026)
+
+Pedido: "gere um fundo para as cutscenes e por fim, faça uma cutscene de introdução dos bosses".
+
+- As cutscenes ganham fundos próprios em pixel art 576×324, um por lugar: salão da caldeira (Supervisor), Subestação de Relés (chegada ao andar 2 e Regente) e topo da torre (vitória com o prefeito). Eles substituem o fundo provisório e o escurecimento da sala.
+- Antes do diálogo do Supervisor e do Regente, uma introdução cinematográfica curta (cerca de 2,5 s): faixas de cinema, o chefe revelado com animação, um som de impacto e um cartão com nome e epíteto. Pode ser pulada; o diálogo vem em seguida. Continua valendo uma vez por run, com o combate parado.
+
+===== Trechos de contexto (inalterados) =====
+--- scripts/ui/pause/pause_menu.gd (abertura/fechamento da pausa) ---
+var _muted := false
+var _focus_setting := 1
+var _native_scale_size: Vector2i
+var _native_scale_mode: int
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 300
+	_native_scale_size = get_window().content_scale_size
+	_native_scale_mode = get_window().content_scale_mode
+	_load_settings()
+	_apply_settings()
+
+func _input(event: InputEvent) -> void:
+	# A cutscene owns the paused tree and handles Esc itself as "pular".
+	# Leaving Escape to the overlay avoids stacking this menu over the dialogue.
+	if get_tree().has_meta(&"run_dialogue_cutscene_active"):
+		return
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if key.keycode == KEY_ESCAPE and key.pressed:
+			if key.echo:
+				if _open:
+					get_viewport().set_input_as_handled()
+				return
+			if _open:
+				get_viewport().set_input_as_handled()
+				GameAudio.play_ui(&"menu_back")
+				if _title_settings:
+					call_deferred("_resume")
+				elif not _confirmation.is_empty():
+					_confirmation = ""
+					_rebuild()
+				elif _page != "controls":
+					_page = "controls"
+					_rebuild()
+				else:
+					call_deferred("_resume")
+			elif not get_tree().paused:
+				var scene := get_tree().current_scene
+				if scene != null and scene.has_method("is_pause_menu_available") and bool(scene.call("is_pause_menu_available")):
+					get_viewport().set_input_as_handled()
+					GameAudio.play_ui(&"menu_confirm")
+					_open_menu()
+
+func open_title_settings() -> void:
+	if _open or get_tree().paused:
+		return
+	_title_settings = true
+	_open_menu()
+
+func _open_menu() -> void:
+	if _open or get_tree().paused:
+		return
+	_open = true
+	_page = "settings" if _title_settings else "controls"
+	_confirmation = ""
+	_notice = ""
+	get_tree().paused = true
+	_rebuild()
+
+func _resume() -> void:
+	if not _open:
+		return
+	_open = false
+	var was_title_settings := _title_settings
+	_title_settings = false
+	if is_instance_valid(_root):
+		_root.queue_free()
+	_root = null
+	for action in [&"move_left", &"move_right", &"jump", &"dash", &"launch_ball", &"parry", &"interact"]:
+		Input.action_release(action)
+	get_tree().paused = false
+	if was_title_settings:
+		var scene := get_tree().current_scene
+		if scene != null and scene.has_method("restore_menu_focus"):
+--- scripts/world/run_controller.gd: pausa de transição ---
+78:var _owned_transition_pause: bool = false
+134:	_fallback_hud.visible = not get_tree().paused
+554:		and not is_instance_valid(_active_reward_screen) and not get_tree().paused
+561:	get_tree().paused = true
+572:	if should_resume and get_tree().paused:
+573:		get_tree().paused = false
+677:		and _shop_pause_room_id == room.get_instance_id() and get_tree().paused
+991:	_owned_transition_pause = not get_tree().paused
+992:	if _owned_transition_pause:
+993:		get_tree().paused = true
+1433:	get_tree().paused = true
+1475:	if release_owned_pause and not _run_ended and _owned_transition_pause and tree.paused:
+1480:			_owned_transition_pause = false
+1484:	_owned_transition_pause = false
+1555:	_owned_transition_pause = not get_tree().paused
+1556:	if _owned_transition_pause:
+1557:		get_tree().paused = true
+1569:	if not get_tree().paused:
+1571:		get_tree().paused = true
+1652:	if _technical_error_pause_owned and get_tree().paused:
+1653:		get_tree().paused = false
+1712:	get_tree().paused = false
+1764:	if _owned_reward_pause and not _run_ended and get_tree().paused:
+1765:		get_tree().paused = false
+
+########## alteracoes.diff
+diff --git a/scripts/enemy/rivet_worker.gd b/scripts/enemy/rivet_worker.gd
+index 58a5588..f89a2be 100644
+--- a/scripts/enemy/rivet_worker.gd
++++ b/scripts/enemy/rivet_worker.gd
+@@ -2,6 +2,7 @@ class_name RivetWorker
+ extends CharacterBody2D
+ 
+ const RIVET_WARNING_VISUAL_SCRIPT = preload("res://scripts/enemy/rivet_warning_visual.gd")
++const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
+ 
+ ## Inimigo terrestre que patrulha, se reposiciona, trava a mira e dispara.
+ signal defeated
+@@ -135,6 +136,8 @@ func _ready() -> void:
+ func take_damage(amount: int, _source: Node = null) -> bool:
+ 	if _defeated_emitted or health <= 0 or amount <= 0:
+ 		return false
++	if EliteModifiers.absorb_first_hit(self):
++		return false
+ 
+ 	health = maxi(health - amount, 0)
+ 	_flash_remaining = maxf(flash_duration, 0.0)
+diff --git a/scripts/ui/pause/pause_menu.gd b/scripts/ui/pause/pause_menu.gd
+index 2719371..9e5d667 100644
+--- a/scripts/ui/pause/pause_menu.gd
++++ b/scripts/ui/pause/pause_menu.gd
+@@ -196,6 +196,10 @@ func _ready() -> void:
+ 	_apply_settings()
+ 
+ func _input(event: InputEvent) -> void:
++	# A cutscene owns the paused tree and handles Esc itself as "pular".
++	# Leaving Escape to the overlay avoids stacking this menu over the dialogue.
++	if get_tree().has_meta(&"run_dialogue_cutscene_active"):
++		return
+ 	if event is InputEventKey:
+ 		var key := event as InputEventKey
+ 		if key.keycode == KEY_ESCAPE and key.pressed:
+diff --git a/scripts/world/combat_room.gd b/scripts/world/combat_room.gd
+index a77d938..2bd46ea 100644
+--- a/scripts/world/combat_room.gd
++++ b/scripts/world/combat_room.gd
+@@ -9,12 +9,18 @@ signal enemy_defeated(enemy: Node2D)
+ 
+ enum ClearMode { COMBAT, TARGETS }
+ 
++const TARGET_TIME_LIMIT_SECONDS: float = 20.0
++const TARGET_TIME_BONUS_SCRAP: int = 4
++const TARGET_RESULT_REVEAL_SECONDS: float = 0.9
++const HudBitmapTextScript = preload("res://scripts/ui/hud/bitmap_text.gd")
++
+ @export var enemy_group: StringName = &"combat_enemy"
+ @export var counter_label_path: NodePath = NodePath("")
+ @export var status_label_path: NodePath = NodePath("")
+ @export var health_label_path: NodePath = NodePath("")
+ @export var player_path: NodePath = NodePath("../Player")
+ @export var clear_mode: ClearMode = ClearMode.COMBAT
++@export var elite_room: bool = false
+ 
+ var _counter_label: Label
+ var _status_label: Label
+@@ -23,8 +29,16 @@ var _player: Player
+ var _remaining_enemies: Dictionary = {}
+ var _remaining_targets: Dictionary = {}
+ var _required_targets: int = 0
++var _pending_elite_effects: int = 0
+ var _room_was_cleared: bool = false
+ var _player_was_defeated: bool = false
++var _target_timer_label: Control
++var _elite_banner_label: Control
++var _target_timer_started: bool = false
++var _target_timer_expired: bool = false
++var _target_bonus_awarded: bool = false
++var _target_bonus_missed: bool = false
++var _target_time_remaining: float = TARGET_TIME_LIMIT_SECONDS
+ 
+ var room_is_cleared: bool:
+ 	get:
+@@ -49,14 +63,107 @@ func _ready() -> void:
+ 		_on_player_health_changed(_player.current_health, _player.maximum_health)
+ 	if clear_mode == ClearMode.TARGETS:
+ 		_register_targets()
++		_create_target_timer_label()
+ 	else:
+ 		_register_enemies()
++	if elite_room:
++		_show_elite_entry_banner()
+ 	_update_hud()
+ 	if clear_mode == ClearMode.COMBAT and _remaining_enemies.is_empty():
+ 		_clear_room()
+ 	elif clear_mode == ClearMode.TARGETS and _required_targets == 0:
+ 		push_warning("CombatRoom: objetivo de alvos sem alvos registrados; progressão permanece bloqueada.")
+ 
++func _process(delta: float) -> void:
++	if clear_mode != ClearMode.TARGETS or _room_was_cleared or _player_was_defeated:
++		return
++	if not _target_timer_started:
++		if _target_timer_can_start():
++			_target_timer_started = true
++			_target_time_remaining = TARGET_TIME_LIMIT_SECONDS
++	elif not _target_timer_expired:
++		_target_time_remaining = maxf(_target_time_remaining - delta, 0.0)
++		if _target_time_remaining <= 0.0:
++			_target_timer_expired = true
++			_target_bonus_missed = true
++			_update_hud()
++	_update_target_timer_label()
++
++func _target_timer_can_start() -> bool:
++	if _player == null or _player.is_dead or not _player.is_processing():
++		return false
++	var room_root := get_parent()
++	if room_root != null and room_root.has_method("is_gameplay_action_blocked") \
++		and bool(room_root.call("is_gameplay_action_blocked", &"launch_ball")):
++		return false
++	return true
++
++func _create_target_timer_label() -> void:
++	var hud := get_node_or_null("HUD") as CanvasLayer
++	if hud == null:
++		return
++	_target_timer_label = Control.new()
++	_target_timer_label.set_script(HudBitmapTextScript)
++	_target_timer_label.name = "TargetTimeAttackLabel"
++	_target_timer_label.anchor_left = 0.5
++	_target_timer_label.anchor_right = 0.5
++	_target_timer_label.offset_left = -96.0
++	_target_timer_label.offset_right = 96.0
++	_target_timer_label.offset_top = 8.0
++	_target_timer_label.offset_bottom = 20.0
++	_target_timer_label.pivot_offset = Vector2(96.0, 6.0)
++	_target_timer_label.scale = Vector2(2.0, 2.0)
++	_target_timer_label.set("center_text", true)
++	_target_timer_label.set("max_lines", 1)
++	_target_timer_label.set("font_color", Color("#e8d8b5"))
++	_target_timer_label.set("text", "TEMPO 20.0s - EXTRA 4")
++	hud.add_child(_target_timer_label)
++	_update_target_timer_label()
++
++func _update_target_timer_label() -> void:
++	if _target_timer_label == null:
++		return
++	if _target_bonus_awarded:
++		_target_timer_label.set("text", "BONUS +%d SUCATA" % TARGET_TIME_BONUS_SCRAP)
++		_target_timer_label.set("font_color", Color("#52bac7"))
++	elif _target_bonus_missed:
++		_target_timer_label.set("text", "EXTRA PERDIDO")
++		_target_timer_label.set("font_color", Color("#e86b69"))
++	else:
++		var displayed_time := _target_time_remaining if _target_timer_started else TARGET_TIME_LIMIT_SECONDS
++		_target_timer_label.set(
++			"text", "TEMPO %.1fs - EXTRA %d" % [displayed_time, TARGET_TIME_BONUS_SCRAP]
++		)
++
++func _show_elite_entry_banner() -> void:
++	var hud := get_node_or_null("HUD") as CanvasLayer
++	if hud == null:
++		return
++	_elite_banner_label = Control.new()
++	_elite_banner_label.set_script(HudBitmapTextScript)
++	_elite_banner_label.name = "EliteEntryBanner"
++	_elite_banner_label.anchor_left = 0.5
++	_elite_banner_label.anchor_right = 0.5
++	_elite_banner_label.anchor_top = 0.5
++	_elite_banner_label.anchor_bottom = 0.5
++	_elite_banner_label.offset_left = -96.0
++	_elite_banner_label.offset_right = 96.0
++	_elite_banner_label.offset_top = -70.0
++	_elite_banner_label.offset_bottom = -58.0
++	_elite_banner_label.pivot_offset = Vector2(96.0, 6.0)
++	_elite_banner_label.scale = Vector2(2.0, 2.0)
++	_elite_banner_label.set("center_text", true)
++	_elite_banner_label.set("max_lines", 1)
++	_elite_banner_label.set("font_color", Color("#d2a75c"))
++	_elite_banner_label.set("text", "ELITE")
++	_elite_banner_label.modulate.a = 0.0
++	hud.add_child(_elite_banner_label)
++	var tween := create_tween()
++	tween.tween_property(_elite_banner_label, "modulate:a", 1.0, 0.15)
++	tween.tween_interval(1.45)
++	tween.tween_property(_elite_banner_label, "modulate:a", 0.0, 0.4)
++	tween.tween_callback(_elite_banner_label.queue_free)
++
+ func is_target_objective() -> bool:
+ 	return clear_mode == ClearMode.TARGETS
+ 
+@@ -64,11 +171,16 @@ func get_objective_status_text() -> String:
+ 	if clear_mode != ClearMode.TARGETS:
+ 		return ""
+ 	var completed := _required_targets - _remaining_targets.size()
++	if _target_bonus_awarded:
++		return "ALVO %d/%d — EXTRA %d" % [completed, _required_targets, TARGET_TIME_BONUS_SCRAP]
++	if _target_bonus_missed:
++		return "ALVO %d/%d — EXTRA PERDIDO" % [completed, _required_targets]
+ 	if _room_was_cleared:
+-		return "ALVOS %d/%d CONCLUÍDOS" % [completed, _required_targets]
++		return "ALVO %d/%d CONCLUÍDO" % [completed, _required_targets]
+ 	if _player_was_defeated:
+-		return "ALVOS %d/%d" % [completed, _required_targets]
+-	return "ALVOS %d/%d. ACERTE COM A BOLA" % [completed, _required_targets]
++		return "ALVO %d/%d" % [completed, _required_targets]
++	var shown_time := _target_time_remaining if _target_timer_started else TARGET_TIME_LIMIT_SECONDS
++	return "ALVO %d/%d — TEMPO %.1fs" % [completed, _required_targets, shown_time]
+ 
+ func _register_targets() -> void:
+ 	var room := get_parent()
+@@ -90,8 +202,19 @@ func _on_target_hit(target: Node) -> void:
+ 		or not _remaining_targets.has(target):
+ 		return
+ 	_remaining_targets.erase(target)
++	if _required_targets > 0 and _remaining_targets.is_empty():
++		if _target_timer_started and not _target_timer_expired and _target_time_remaining > 0.0:
++			var controller := get_tree().get_first_node_in_group(&"run_controller")
++			if controller != null and controller.has_method("register_temporary_scrap"):
++				_target_bonus_awarded = bool(controller.call("register_temporary_scrap", TARGET_TIME_BONUS_SCRAP))
++			if not _target_bonus_awarded:
++				_target_bonus_missed = true
++		else:
++			_target_bonus_missed = true
+ 	_update_hud()
++	_update_target_timer_label()
+ 	if _required_targets > 0 and _remaining_targets.is_empty():
++		await get_tree().create_timer(TARGET_RESULT_REVEAL_SECONDS).timeout
+ 		_clear_room()
+ 
+ func _register_enemies() -> void:
+@@ -133,10 +256,24 @@ func unregister_enemy(enemy: Node) -> bool:
+ 	if is_instance_valid(enemy) and enemy.is_connected("defeated", callback):
+ 		enemy.disconnect("defeated", callback)
+ 	_update_hud()
+-	if _remaining_enemies.is_empty():
++	if _remaining_enemies.is_empty() and _pending_elite_effects <= 0:
+ 		_clear_room()
+ 	return true
+ 
++func register_pending_elite_effect() -> bool:
++	if clear_mode != ClearMode.COMBAT or _room_was_cleared or _player_was_defeated:
++		return false
++	_pending_elite_effects += 1
++	return true
++
++func complete_pending_elite_effect() -> void:
++	if _pending_elite_effects <= 0:
++		return
++	_pending_elite_effects -= 1
++	if _pending_elite_effects == 0 and clear_mode == ClearMode.COMBAT \
++		and _remaining_enemies.is_empty() and not _player_was_defeated:
++		_clear_room()
++
+ func _on_enemy_defeated(enemy: Node) -> void:
+ 	if clear_mode != ClearMode.COMBAT or _player_was_defeated or _room_was_cleared or not _remaining_enemies.has(enemy):
+ 		return
+@@ -144,11 +281,12 @@ func _on_enemy_defeated(enemy: Node) -> void:
+ 	_remaining_enemies.erase(enemy)
+ 	enemy_defeated.emit(enemy as Node2D)
+ 	_update_hud()
+-	if _remaining_enemies.is_empty():
++	if _remaining_enemies.is_empty() and _pending_elite_effects <= 0:
+ 		_clear_room()
+ 
+ func _clear_room() -> void:
+-	if _player_was_defeated or _room_was_cleared:
++	if _player_was_defeated or _room_was_cleared \
++		or (clear_mode == ClearMode.COMBAT and _pending_elite_effects > 0 and _remaining_enemies.is_empty()):
+ 		return
+ 
+ 	_room_was_cleared = true
+@@ -189,10 +327,14 @@ func _update_hud() -> void:
+ 		if _status_label != null:
+ 			if _player_was_defeated:
+ 				_status_label.text = "DERROTA — PRESSIONE R PARA REINICIAR"
++			elif _target_bonus_awarded:
++				_status_label.text = "ALVOS CONCLUÍDOS — +%d SUCATA" % TARGET_TIME_BONUS_SCRAP
+ 			elif _room_was_cleared:
+-				_status_label.text = "ALVOS CONCLUÍDOS"
++				_status_label.text = "ALVOS CONCLUÍDOS — BÔNUS PERDIDO"
++			elif _target_bonus_missed:
++				_status_label.text = "BÔNUS PERDIDO — ACERTE OS ALVOS"
+ 			else:
+-				_status_label.text = "ALVO MÓVEL — SÓ A BOLA LANÇADA CONTA"
++				_status_label.text = "ALVOS MÓVEIS — BOLA LANÇADA CONTA"
+ 		return
+ 	var remaining := _remaining_enemies.size()
+ 	if _counter_label != null:
+diff --git a/scripts/world/main.gd b/scripts/world/main.gd
+index b23c905..11eff5d 100644
+--- a/scripts/world/main.gd
++++ b/scripts/world/main.gd
+@@ -32,6 +32,7 @@ const ShopVendorScene: PackedScene = preload("res://scenes/shop/shop_vendor.tscn
+ const ShopOfferScene: PackedScene = preload("res://scenes/shop/shop_offer.tscn")
+ const DESTRUCTIBLE_SEED_SALT: int = 0x5F3759DF
+ const Floor2Variants = preload("res://scripts/enemy/floor2_variants.gd")
++const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
+ const SUBSTATION_FLOOR: int = 2
+ const SUBSTATION_BACKGROUND: Texture2D = preload("res://assets/floor2/environment/subestacao.png")
+ # Descriptor indices follow this order; RunController uses the same variant count.
+@@ -1276,6 +1277,12 @@ func configure_run_managed(
+ 	_managed_room_descriptor = room_descriptor.duplicate(true)
+ 	_managed_run_build = shared_build
+ 	_managed_enemy_level_config = enemy_level_config
++	var elite_room := bool(room_descriptor.get("elite", false)) \
++		and StringName(room_descriptor.get("room_kind", &"combat")) == &"combat" \
++		and not fixed_boss_arena
++	var managed_encounter := get_node_or_null("CombatRoom") as CombatRoom
++	if managed_encounter != null:
++		managed_encounter.elite_room = elite_room
+ 	reward_enabled = offer_build_upgrade and StringName(room_descriptor.get("room_kind", &"combat")) != &"shop"
+ 	room_layout_seed = requested_seed
+ 	if fixed_boss_arena:
+@@ -1298,8 +1305,25 @@ func configure_run_managed(
+ 		if not _target_objective_active:
+ 			_configure_ranged_enemy_variant(StringName(room_descriptor.get("ranged_enemy_variant", &"")))
+ 			_configure_combat_group(enemy_level_config)
++	if elite_room and not _target_objective_active:
++		_apply_managed_elite_modifiers()
+ 	return true
+ 
++func _apply_managed_elite_modifiers() -> void:
++	var modifiers: Dictionary = _managed_room_descriptor.get("elite_modifiers", {})
++	var melee := get_node_or_null("TrainingTarget") as TrainingTarget
++	var ranged := get_node_or_null("RivetWorker") as RivetWorker
++	if melee != null:
++		EliteModifiers.apply_to_enemy(melee, StringName(modifiers.get("melee", &"")))
++	if ranged != null:
++		EliteModifiers.apply_to_enemy(ranged, StringName(modifiers.get("ranged", &"")))
++	for reinforcement_index in range(1, 3):
++		var reinforcement := get_node_or_null("RivetWorkerReinforcement%d" % reinforcement_index) as RivetWorker
++		if reinforcement == null:
++			continue
++		var role := StringName("reinforcement_%d" % reinforcement_index)
++		EliteModifiers.apply_to_enemy(reinforcement, StringName(modifiers.get(role, &"")))
++
+ func _configure_ranged_enemy_variant(variant: StringName) -> void:
+ 	if variant == &"":
+ 		return
+@@ -1912,9 +1936,14 @@ func is_gameplay_action_blocked(action: StringName) -> bool:
+ 
+ func _on_enemy_defeated(enemy: Node2D) -> void:
+ 	if _run_controller_managed and is_instance_valid(enemy):
+-		_spawn_enemy_scrap.call_deferred(enemy.global_position - Vector2(0.0, 14.0))
++		var enemy_origin := enemy.global_position - Vector2(0.0, 14.0)
++		if EliteModifiers.is_elite(enemy):
++			EliteModifiers.trigger_on_defeated(enemy)
++			_spawn_enemy_scrap.call_deferred(enemy_origin, EliteModifiers.ELITE_SCRAP_AMOUNT)
++		else:
++			_spawn_enemy_scrap.call_deferred(enemy_origin, 1)
+ 
+-func _spawn_enemy_scrap(origin: Vector2) -> void:
++func _spawn_enemy_scrap(origin: Vector2, amount: int = 1) -> void:
+ 	if not is_inside_tree() or _death_pending or _transition_in_progress:
+ 		return
+ 	var controller := _get_run_controller()
+@@ -1938,6 +1967,7 @@ func _spawn_enemy_scrap(origin: Vector2) -> void:
+ 
+ 	var pickup := ScrapPickupScene.instantiate() as ScrapPickup
+ 	pickup.position = to_local(landing)
++	pickup.amount = maxi(amount, 1)
+ 	pickup.configure_enemy_drop(to_local(origin))
+ 	add_child(pickup)
+ 
+diff --git a/scripts/world/run_controller.gd b/scripts/world/run_controller.gd
+index 1560517..8f46df5 100644
+--- a/scripts/world/run_controller.gd
++++ b/scripts/world/run_controller.gd
+@@ -8,6 +8,8 @@ const RoomTransition = preload("res://scripts/world/room_transition.gd")
+ const RoomRunLayout = preload("res://scripts/world/room_run_layout.gd")
+ const UpgradeCatalogScript = preload("res://scripts/progression/upgrade_catalog.gd")
+ const ShopItemCatalogScript = preload("res://scripts/progression/shop_item_catalog.gd")
++const RunCutscenesScript = preload("res://scripts/narrative/run_cutscenes.gd")
++const DialogueCutsceneScene: PackedScene = preload("res://scenes/narrative/dialogue_cutscene.tscn")
+ const DEFAULT_ENEMY_LEVEL_CONFIG: EnemyLevelConfigResource = preload("res://resources/progression/enemy_levels.tres")
+ const HudBitmapTextScript = preload("res://scripts/ui/hud/bitmap_text.gd")
+ const SHOP_REFRESH_LIMIT: int = 3
+@@ -18,6 +20,10 @@ const FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT: int = 0x53504543
+ const SUBSTATION_BACKGROUND_FLOOR: int = 2
+ const SUBSTATION_BACKGROUND_VARIANT_COUNT: int = 4 # Keep in sync with main.gd's SUBSTATION_BACKGROUND_VARIANTS.
+ const SUBSTATION_BACKGROUND_VARIANT_SEED_SALT: int = 0x53424632
++const ELITE_ROOM_SEED_SALT: int = 0x454C4954
++const ELITE_MODIFIER_SEED_SALT: int = 0x454D4F44
++const ELITE_MODIFIERS: Array[StringName] = [&"armored", &"accelerated", &"explosive", &"robust"]
++const RUN_CUTSCENE_ACTIVE_META: StringName = &"run_dialogue_cutscene_active"
+ 
+ @export_range(1, 20) var floors_per_run: int = 8
+ @export_range(1, 10) var common_rooms_per_floor: int = 10
+@@ -96,6 +102,8 @@ var _boss_reward_applied: bool = false
+ var _initial_floor_plan_error: String = ""
+ var _permanent_health_rank: int = 0
+ var _completed_combat_rooms: Dictionary = {}
++var _shown_run_cutscenes: Dictionary = {}
++var _active_run_cutscene: DialogueCutscene
+ var _workshop_reward: int = 0
+ var _workshop_reward_saved: bool = false
+ var _workshop_reward_staged: bool = false
+@@ -193,6 +201,7 @@ func _prepare_current_floor_plan() -> bool:
+ 	if not _insert_shop_descriptors(_floor_room_descriptors, current_floor):
+ 		_initial_floor_plan_error = "ERRO: não foi possível inserir a loja na rota gerada."
+ 		return false
++	_assign_elite_encounter(_floor_room_descriptors, current_floor)
+ 	_assign_floor_background_variants(_floor_room_descriptors, current_floor)
+ 	_last_room_family = StringName(result.get("last_family", _last_room_family))
+ 	_initial_floor_plan_error = ""
+@@ -254,6 +263,40 @@ func _assign_floor_background_variants(descriptors: Array[Dictionary], floor_ind
+ 		descriptors[index] = descriptor
+ 		previous_variant = selected_variant
+ 
++func _assign_elite_encounter(descriptors: Array[Dictionary], floor_index: int) -> void:
++	var eligible_indices: Array[int] = []
++	for index in range(descriptors.size()):
++		var descriptor: Dictionary = descriptors[index]
++		if index == 0 or StringName(descriptor.get("room_kind", &"combat")) != &"combat":
++			continue
++		if StringName(descriptor.get("room_objective", &"")) != &"":
++			continue
++		eligible_indices.append(index)
++	if eligible_indices.is_empty():
++		return
++
++	var choice_rng := RandomNumberGenerator.new()
++	choice_rng.seed = int(hash([_resolved_run_seed, floor_index, ELITE_ROOM_SEED_SALT]))
++	if choice_rng.seed == 0:
++		choice_rng.seed = 1
++	var chosen_index := eligible_indices[choice_rng.randi_range(0, eligible_indices.size() - 1)]
++	var descriptor: Dictionary = descriptors[chosen_index]
++	var modifier_rng := RandomNumberGenerator.new()
++	modifier_rng.seed = int(hash([
++		_resolved_run_seed,
++		floor_index,
++		int(descriptor.get("room_seed", 0)),
++		ELITE_MODIFIER_SEED_SALT,
++	]))
++	if modifier_rng.seed == 0:
++		modifier_rng.seed = 1
++	var modifiers: Dictionary = {}
++	for role: StringName in [&"melee", &"ranged", &"reinforcement_1", &"reinforcement_2"]:
++		modifiers[role] = ELITE_MODIFIERS[modifier_rng.randi_range(0, ELITE_MODIFIERS.size() - 1)]
++	descriptor["elite"] = true
++	descriptor["elite_modifiers"] = modifiers
++	descriptors[chosen_index] = descriptor
++
+ func _find_combat_descriptor_index(descriptors: Array[Dictionary], combat_ordinal: int) -> int:
+ 	if combat_ordinal < 1:
+ 		return -1
+@@ -465,6 +508,7 @@ func _next_stage_proposal() -> Dictionary:
+ 				"descriptors": [],
+ 				"last_family": proposed_last_family,
+ 			}
++		_assign_elite_encounter(proposed_descriptors, proposed_floor)
+ 		_assign_floor_background_variants(proposed_descriptors, proposed_floor)
+ 		proposed_last_family = StringName(result.get("last_family", proposed_last_family))
+ 	else:
+@@ -754,6 +798,7 @@ func _load_current_encounter(retry_proposal: Dictionary = {}) -> bool:
+ 	_commit_room_candidate(candidate, candidate_player, proposal, null)
+ 	_dismiss_technical_error()
+ 	_release_technical_error_pause()
++	_start_current_room_cutscene_if_needed(false)
+ 	return true
+ 
+ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
+@@ -930,6 +975,7 @@ func _advance_after_room(completed_room: Node, transition_token: int) -> void:
+ 
+ 	if _is_final_boss():
+ 		_run_ended = true
++		await _play_run_cutscene(&"run_victory")
+ 		_show_victory_screen()
+ 		return
+ 
+@@ -1425,10 +1471,72 @@ func _finish_managed_transition(release_owned_pause: bool) -> void:
+ 		_transition_fade_layer.queue_free()
+ 	_transition_fade_layer = null
+ 	_transition_fade_rect = null
+-	if release_owned_pause and not _run_ended and _owned_transition_pause and get_tree().paused:
+-		get_tree().paused = false
++	var tree: SceneTree = get_tree()
++	if release_owned_pause and not _run_ended and _owned_transition_pause and tree.paused:
++		var cutscene_id: StringName = _cutscene_id_for_room(current_room_instance)
++		if not cutscene_id.is_empty() and not _shown_run_cutscenes.has(cutscene_id):
++			# Hand the transition pause directly to the cutscene so the new room
++			# cannot advance before its entrance dialogue starts.
++			_owned_transition_pause = false
++			call_deferred("_play_run_cutscene", cutscene_id, true)
++			return
++		tree.paused = false
+ 	_owned_transition_pause = false
+ 
++
++func _start_current_room_cutscene_if_needed(pause_already_owned: bool) -> void:
++	var cutscene_id: StringName = _cutscene_id_for_room(current_room_instance)
++	if cutscene_id.is_empty() or _shown_run_cutscenes.has(cutscene_id):
++		return
++	_play_run_cutscene(cutscene_id, pause_already_owned)
++
++
++func _cutscene_id_for_room(room: Node) -> StringName:
++	if room == null or not is_instance_valid(room) or room != current_room_instance:
++		return &""
++	var room_kind: StringName = _current_room_kind()
++	if room_kind == &"boss" and current_floor == 1 \
++		and room.get_node_or_null("SupervisorCaldeira") != null:
++		return &"supervisor_intro"
++	if room_kind == &"combat" and current_floor == 2 and current_stage_index == 1:
++		return &"floor2_arrival"
++	if room_kind == &"boss" and current_floor == 2 \
++		and room.get_node_or_null("RegenteCobre") != null:
++		return &"regente_intro"
++	return &""
++
++
++func _play_run_cutscene(cutscene_id: StringName, pause_already_owned: bool = false) -> void:
++	if cutscene_id.is_empty() or _shown_run_cutscenes.has(cutscene_id) \
++		or is_instance_valid(_active_run_cutscene):
++		return
++	var definition: Dictionary = RunCutscenesScript.get_cutscene(cutscene_id)
++	if definition.is_empty():
++		return
++	var overlay: DialogueCutscene = DialogueCutsceneScene.instantiate() as DialogueCutscene
++	if overlay == null:
++		return
++	overlay.configure(cutscene_id, definition)
++	var tree: SceneTree = get_tree()
++	var owns_pause: bool = pause_already_owned or not tree.paused
++	if not tree.paused:
++		tree.paused = true
++	var created_pause_meta: bool = not tree.has_meta(RUN_CUTSCENE_ACTIVE_META)
++	if created_pause_meta:
++		tree.set_meta(RUN_CUTSCENE_ACTIVE_META, cutscene_id)
++	_shown_run_cutscenes[cutscene_id] = true
++	_active_run_cutscene = overlay
++	add_child(overlay)
++	await overlay.finished
++	if _active_run_cutscene == overlay:
++		_active_run_cutscene = null
++	if is_instance_valid(overlay):
++		overlay.queue_free()
++	if created_pause_meta and tree.has_meta(RUN_CUTSCENE_ACTIVE_META):
++		tree.remove_meta(RUN_CUTSCENE_ACTIVE_META)
++	if owns_pause and tree.paused:
++		tree.paused = false
++
+ func _hide_managed_transition_fade() -> void:
+ 	if is_instance_valid(_transition_fade_rect):
+ 		_set_managed_fade_alpha(0.0)
+@@ -1580,7 +1688,8 @@ func _retry_initial_load() -> void:
+ 
+ 
+ func _unhandled_input(event: InputEvent) -> void:
+-	if not _run_ended or _returning_to_lobby or not event is InputEventKey:
++	if is_instance_valid(_active_run_cutscene) or not _run_ended \
++		or _returning_to_lobby or not event is InputEventKey:
+ 		return
+ 	var key_event: InputEventKey = event as InputEventKey
+ 	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_R:
+@@ -1677,7 +1786,9 @@ func _fail_run(message: String) -> void:
+ 	_present_technical_error(message, _current_stage_proposal(), current_room_instance, &"initial_load", current_room_instance == null)
+ 
+ func is_pause_menu_available() -> bool:
+-	if _run_ended or transition_pending or _restart_in_progress or is_instance_valid(_technical_error_layer) or is_instance_valid(_transition_fade_layer) or is_instance_valid(_active_reward_screen) or not is_instance_valid(current_room_instance):
++	if _run_ended or transition_pending or _restart_in_progress or is_instance_valid(_active_run_cutscene) \
++		or is_instance_valid(_technical_error_layer) or is_instance_valid(_transition_fade_layer) \
++		or is_instance_valid(_active_reward_screen) or not is_instance_valid(current_room_instance):
+ 		return false
+ 	if current_room_instance.has_method("is_gameplay_action_blocked") and bool(current_room_instance.call("is_gameplay_action_blocked", &"interact")):
+ 		return false
+diff --git a/scripts/world/scrap_pickup.gd b/scripts/world/scrap_pickup.gd
+index f928ed5..5a1de14 100644
+--- a/scripts/world/scrap_pickup.gd
++++ b/scripts/world/scrap_pickup.gd
+@@ -57,7 +57,11 @@ func _on_body_entered(body: Node2D) -> void:
+ 		if not controller.has_method("is_active_room_instance") \
+ 			or not bool(controller.call("is_active_room_instance", get_parent())):
+ 			continue
+-		if bool(controller.call("register_temporary_scrap", amount, not _enemy_drop)):
++		if bool(controller.call(
++			"register_temporary_scrap",
++			amount,
++			not _enemy_drop
++		)):
+ 			_collect()
+ 			return
+ 
+diff --git a/scripts/world/training_target.gd b/scripts/world/training_target.gd
+index 78d4f3d..7a97e0f 100644
+--- a/scripts/world/training_target.gd
++++ b/scripts/world/training_target.gd
+@@ -10,6 +10,7 @@ enum LocomotionState { GROUND, PREPARE, FLIGHT, FALLING, LANDING }
+ 
+ const JumpSolver = preload("res://scripts/enemy/tranca_lata_jump.gd")
+ const PursuitSolver = preload("res://scripts/enemy/tranca_lata_pursuit.gd")
++const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
+ 
+ const PLAYER_MASK: int = 2
+ const WORLD_MASK: int = 1
+@@ -122,6 +123,7 @@ var _jump_source_top: float = 0.0
+ var _jump_facing_direction: int = 1
+ var _jump_escape_direction: int = 0
+ var _decisions_suspended: bool = false
++var _elite_speed_multiplier: float = 1.0
+ 
+ func configure_level(level: int, level_config: EnemyLevelConfigResource) -> bool:
+ 	if is_inside_tree() or level < 1 or level_config == null:
+@@ -140,6 +142,9 @@ func configure_level(level: int, level_config: EnemyLevelConfigResource) -> bool
+ 	)
+ 	return true
+ 
++func set_elite_speed_multiplier(multiplier: float) -> void:
++	_elite_speed_multiplier = clampf(multiplier, 1.0, 2.0)
++
+ func _ready() -> void:
+ 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+ 	collision_mask = PATROL_MASK
+@@ -197,6 +202,8 @@ func _parent_room_allows_enemy_activation() -> bool:
+ func take_damage(amount: int, _source: Node = null) -> bool:
+ 	if _defeated_emitted or health <= 0 or amount <= 0:
+ 		return false
++	if EliteModifiers.absorb_first_hit(self):
++		return false
+ 
+ 	health = maxi(health - amount, 0)
+ 	_flash_remaining = maxf(flash_duration, 0.0)
+@@ -260,7 +267,9 @@ func _physics_process(delta: float) -> void:
+ 		return
+ 	if _attack_state == AttackState.IDLE:
+ 		var previous_cooldown := _jump_cooldown_remaining
+-		_jump_cooldown_remaining = maxf(_jump_cooldown_remaining - physics_step, 0.0)
++		_jump_cooldown_remaining = maxf(
++			_jump_cooldown_remaining - physics_step * _elite_speed_multiplier, 0.0
++		)
+ 		if previous_cooldown > 0.0 and _jump_cooldown_remaining <= 0.0:
+ 			_pursuit_replan_remaining = 0.0
+ 	match _attack_state:
+@@ -758,7 +767,7 @@ func _move_toward_pursuit_x(target_x: float, delta: float, support: SolidPlatfor
+ 	var direction := signf(dx)
+ 	if absf(dx) > PURSUIT_DIRECTION_DEADZONE:
+ 		_patrol_direction = int(direction)
+-	var requested_dx := direction * minf(absf(dx), PURSUIT_SPEED * delta)
++	var requested_dx := direction * minf(absf(dx), PURSUIT_SPEED * _elite_speed_multiplier * delta)
+ 	var collision: KinematicCollision2D = move_and_collide(Vector2(requested_dx, 0.0), true, 0.0)
+ 	var safe_dx := requested_dx
+ 	if collision != null:
+@@ -1493,7 +1502,9 @@ func _advance_patrol(delta: float) -> void:
+ 	if distance_to_bound <= MOVEMENT_EPSILON:
+ 		_turn_patrol_around()
+ 		return
+-	var requested_dx := float(_patrol_direction) * minf(PATROL_SPEED * delta, distance_to_bound)
++	var requested_dx := float(_patrol_direction) * minf(
++		PATROL_SPEED * _elite_speed_multiplier * delta, distance_to_bound
++	)
+ 	if absf(requested_dx) < MOVEMENT_EPSILON:
+ 		_patrol_moving = false
+ 		_update_visuals()
+
+########## novos_arquivos.txt
+
+===== scenes/narrative/dialogue_cutscene.tscn =====
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/narrative/dialogue_cutscene.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dialogue"]
+bg_color = Color(0.035, 0.067, 0.094, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.47, 0.28, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_intro_title"]
+bg_color = Color(0.035, 0.055, 0.071, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72, 0.48, 0.25, 1)
+
+[node name="DialogueCutscene" type="CanvasLayer"]
+layer = 350
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.004, 0.009, 0.014, 1)
+
+[node name="Stage" type="Control" parent="Root"]
+clip_contents = true
+layout_mode = 0
+offset_right = 576.0
+offset_bottom = 324.0
+mouse_filter = 2
+
+[node name="Background" type="Sprite2D" parent="Root/Stage"]
+texture_filter = 1
+centered = false
+
+[node name="Ampere" type="Sprite2D" parent="Root/Stage"]
+texture_filter = 1
+z_index = 5
+
+[node name="Faisca" type="Sprite2D" parent="Root/Stage"]
+texture_filter = 1
+z_index = 6
+
+[node name="Interlocutor" type="Sprite2D" parent="Root/Stage"]
+texture_filter = 1
+z_index = 5
+
+[node name="Radio" type="Node2D" parent="Root/Stage"]
+position = Vector2(356, 224)
+visible = false
+z_index = 7
+
+[node name="Antenna" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -25)
+polygon = PackedVector2Array(-1, 10, 1, 10, 1, -5, 4, -10, 2, -11, -2, -5)
+color = Color(0.56, 0.62, 0.58, 1)
+
+[node name="Case" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -19)
+polygon = PackedVector2Array(-17, -14, 14, -14, 19, -9, 19, 18, 14, 22, -16, 22, -20, 18, -20, -9)
+color = Color(0.12, 0.19, 0.22, 1)
+
+[node name="CaseTop" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -31)
+polygon = PackedVector2Array(-16, 0, 16, 0, 19, 3, -19, 3)
+color = Color(0.64, 0.47, 0.29, 1)
+
+[node name="ScreenRim" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -27)
+polygon = PackedVector2Array(-15, -2, 15, -2, 15, 24, -15, 24)
+color = Color(0.46, 0.39, 0.3, 1)
+
+[node name="ScreenFrame" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(0, -27)
+polygon = PackedVector2Array(-13, 0, 13, 0, 13, 22, -13, 22)
+color = Color(0.06, 0.1, 0.13, 1)
+
+[node name="Portrait" type="Sprite2D" parent="Root/Stage/Radio"]
+texture_filter = 1
+z_index = 1
+
+[node name="StaticA" type="ColorRect" parent="Root/Stage/Radio"]
+layout_mode = 0
+offset_left = -9.0
+offset_top = -28.0
+offset_right = -4.0
+offset_bottom = -26.0
+mouse_filter = 2
+color = Color(0.6, 0.86, 0.87, 0.82)
+z_index = 2
+
+[node name="StaticB" type="ColorRect" parent="Root/Stage/Radio"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = -17.0
+offset_right = 8.0
+offset_bottom = -15.0
+mouse_filter = 2
+color = Color(0.79, 0.77, 0.65, 0.72)
+z_index = 2
+
+[node name="Dial" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(-10, 9)
+polygon = PackedVector2Array(-3, -2, 3, -2, 3, 3, -3, 3)
+color = Color(0.76, 0.58, 0.33, 1)
+
+[node name="SignalLamp" type="Polygon2D" parent="Root/Stage/Radio"]
+position = Vector2(11, 9)
+polygon = PackedVector2Array(-2, -2, 2, -2, 2, 2, -2, 2)
+color = Color(0.32, 0.77, 0.75, 1)
+
+[node name="Pecunia" type="Node2D" parent="Root/Stage"]
+position = Vector2(455, 224)
+visible = false
+z_index = 5
+
+[node name="Sprite" type="Sprite2D" parent="Root/Stage/Pecunia"]
+texture_filter = 1
+z_index = 5
+
+[node name="DialoguePanel" type="Panel" parent="Root/Stage"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 249.0
+offset_right = 552.0
+offset_bottom = 314.0
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBox_dialogue")
+
+[node name="Portrait" type="Sprite2D" parent="Root/Stage/DialoguePanel"]
+texture_filter = 1
+z_index = 1
+
+[node name="Speaker" type="Label" parent="Root/Stage/DialoguePanel"]
+layout_mode = 0
+offset_left = 76.0
+offset_top = 6.0
+offset_right = 380.0
+offset_bottom = 21.0
+theme_override_colors/font_color = Color(0.78, 0.9, 0.91, 1)
+theme_override_font_sizes/font_size = 10
+mouse_filter = 2
+
+[node name="Progress" type="Label" parent="Root/Stage/DialoguePanel"]
+layout_mode = 0
+offset_left = 412.0
+offset_top = 6.0
+offset_right = 514.0
+offset_bottom = 20.0
+theme_override_colors/font_color = Color(0.56, 0.72, 0.73, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 2
+mouse_filter = 2
+
+[node name="Dialogue" type="Label" parent="Root/Stage/DialoguePanel"]
+layout_mode = 0
+offset_left = 76.0
+offset_top = 23.0
+offset_right = 514.0
+offset_bottom = 61.0
+theme_override_colors/font_color = Color(0.96, 0.91, 0.82, 1)
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="SkipButton" type="Button" parent="Root/Stage"]
+layout_mode = 0
+offset_left = 409.0
+offset_top = 12.0
+offset_right = 552.0
+offset_bottom = 35.0
+text = "PULAR  ·  ESC"
+z_index = 30
+
+[node name="IntroTopBar" type="ColorRect" parent="Root/Stage"]
+z_index = 18
+position = Vector2(0, -30)
+size = Vector2(576, 30)
+mouse_filter = 2
+color = Color(0.008, 0.012, 0.018, 1)
+
+[node name="Trim" type="ColorRect" parent="Root/Stage/IntroTopBar"]
+layout_mode = 0
+offset_top = 28.0
+offset_right = 576.0
+offset_bottom = 30.0
+mouse_filter = 2
+color = Color(0.55, 0.37, 0.2, 1)
+
+[node name="IntroBottomBar" type="ColorRect" parent="Root/Stage"]
+z_index = 18
+position = Vector2(0, 324)
+size = Vector2(576, 30)
+mouse_filter = 2
+color = Color(0.008, 0.012, 0.018, 1)
+
+[node name="Trim" type="ColorRect" parent="Root/Stage/IntroBottomBar"]
+layout_mode = 0
+offset_bottom = 2.0
+offset_right = 576.0
+mouse_filter = 2
+color = Color(0.55, 0.37, 0.2, 1)
+
+[node name="IntroTitleCard" type="Panel" parent="Root/Stage"]
+visible = false
+z_index = 22
+position = Vector2(124, 134)
+scale = Vector2(0.82, 0.82)
+pivot_offset = Vector2(164, 28)
+size = Vector2(328, 56)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_intro_title")
+
+[node name="Name" type="Label" parent="Root/Stage/IntroTitleCard"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 318.0
+offset_bottom = 29.0
+theme_override_colors/font_color = Color(0.97, 0.79, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Epithet" type="Label" parent="Root/Stage/IntroTitleCard"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 31.0
+offset_right = 318.0
+offset_bottom = 47.0
+theme_override_colors/font_color = Color(0.77, 0.86, 0.84, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+===== scripts/enemy/elite_explosion.gd =====
+extends Node2D
+
+var _radius: float = 1.0
+var _warning_seconds: float = 0.0
+var _damage: int = 1
+var _elapsed: float = 0.0
+var _detonated: bool = false
+var _encounter: Node
+var _effect_finished: bool = false
+
+
+func configure(radius: float, warning_seconds: float, damage: int, encounter: Node) -> void:
+	_radius = maxf(radius, 1.0)
+	_warning_seconds = maxf(warning_seconds, 0.0)
+	_damage = maxi(damage, 1)
+	_encounter = encounter
+
+
+func _ready() -> void:
+	z_index = 4
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if not _detonated and _elapsed >= _warning_seconds:
+		_detonate()
+	if _elapsed >= _warning_seconds + 0.18:
+		_finish_effect()
+		queue_free()
+	else:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not _detonated:
+		var pulse: float = (sin(_elapsed * 18.0) + 1.0) * 0.5
+		draw_circle(Vector2.ZERO, _radius, Color(0.91, 0.24, 0.19, lerpf(0.08, 0.16, pulse)))
+		draw_arc(Vector2.ZERO, _radius, 0.0, TAU, 48, Color("#f07866"), 3.0, false)
+		for direction: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+			draw_line(direction * (_radius - 8.0), direction * (_radius + 2.0), Color("#f3e2bd"), 2.0, false)
+		draw_circle(Vector2.ZERO, 5.0, Color("#f3e2bd"))
+		return
+	var progress := clampf((_elapsed - _warning_seconds) / 0.18, 0.0, 1.0)
+	draw_arc(Vector2.ZERO, _radius * progress, 0.0, TAU, 48, Color(0.91, 0.42, 0.28, 1.0 - progress), 3.0, false)
+
+
+func _detonate() -> void:
+	_detonated = true
+	var room := get_parent()
+	if room == null or not room.is_inside_tree():
+		return
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null or player.get_parent() != room or player.is_dead:
+		return
+	if player.global_position.distance_to(global_position) <= _radius:
+		player.take_damage(_damage, self)
+
+
+func _finish_effect() -> void:
+	if _effect_finished:
+		return
+	_effect_finished = true
+	if is_instance_valid(_encounter) and _encounter.has_method("complete_pending_elite_effect"):
+		_encounter.call("complete_pending_elite_effect")
+
+===== scripts/enemy/elite_modifier_mark.gd =====
+extends Node2D
+
+const PANEL: Color = Color("#17283a")
+const OUTLINE: Color = Color("#e8d8b5")
+const GOLD: Color = Color("#d2a75c")
+const CYAN: Color = Color("#52bac7")
+const RED: Color = Color("#e86b69")
+const PALE: Color = Color("#f3e2bd")
+
+var _modifier: StringName = &""
+var _armor_charged: bool = true
+
+
+func configure(modifier: StringName) -> void:
+	_modifier = modifier
+	queue_redraw()
+
+
+func set_armor_charged(charged: bool) -> void:
+	_armor_charged = charged
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(-8.0, -8.0, 16.0, 16.0), PANEL, true)
+	var accent := _accent_color()
+	if _modifier == &"armored" and not _armor_charged:
+		accent = Color("#66717b")
+	draw_rect(Rect2(-8.0, -8.0, 16.0, 16.0), accent, false, 1.0)
+	draw_rect(Rect2(-6.0, -6.0, 12.0, 12.0), OUTLINE, false, 1.0)
+	match _modifier:
+		&"armored":
+			var shield := PackedVector2Array([
+				Vector2(-4.0, -4.0), Vector2(4.0, -4.0), Vector2(4.0, 1.0),
+				Vector2(0.0, 5.0), Vector2(-4.0, 1.0),
+			])
+			draw_colored_polygon(shield, accent)
+			draw_line(Vector2(0.0, -2.0), Vector2(0.0, 2.0), PANEL, 1.0, false)
+		&"accelerated":
+			draw_rect(Rect2(-5.0, -4.0, 5.0, 2.0), CYAN, true)
+			draw_rect(Rect2(-4.0, 0.0, 5.0, 2.0), CYAN, true)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(0.0, -5.0), Vector2(5.0, 0.0), Vector2(0.0, 5.0),
+				Vector2(1.0, 1.0), Vector2(-1.0, 1.0), Vector2(-1.0, -1.0),
+			]), CYAN)
+		&"explosive":
+			draw_rect(Rect2(-2.0, -2.0, 4.0, 4.0), RED, true)
+			draw_line(Vector2(0.0, -6.0), Vector2(0.0, -3.0), PALE, 1.0, false)
+			draw_line(Vector2(0.0, 3.0), Vector2(0.0, 6.0), PALE, 1.0, false)
+			draw_line(Vector2(-6.0, 0.0), Vector2(-3.0, 0.0), PALE, 1.0, false)
+			draw_line(Vector2(3.0, 0.0), Vector2(6.0, 0.0), PALE, 1.0, false)
+			draw_line(Vector2(-4.0, -4.0), Vector2(-2.0, -2.0), PALE, 1.0, false)
+			draw_line(Vector2(2.0, 2.0), Vector2(4.0, 4.0), PALE, 1.0, false)
+			draw_line(Vector2(4.0, -4.0), Vector2(2.0, -2.0), PALE, 1.0, false)
+			draw_line(Vector2(-2.0, 2.0), Vector2(-4.0, 4.0), PALE, 1.0, false)
+		&"robust":
+			draw_rect(Rect2(-2.0, -5.0, 4.0, 10.0), GOLD, true)
+			draw_rect(Rect2(-5.0, -2.0, 10.0, 4.0), GOLD, true)
+
+
+func _accent_color() -> Color:
+	match _modifier:
+		&"armored": return GOLD
+		&"accelerated": return CYAN
+		&"explosive": return RED
+		&"robust": return PALE
+	return OUTLINE
+
+===== scripts/enemy/elite_modifiers.gd =====
+extends RefCounted
+
+const ARMORED: StringName = &"armored"
+const ACCELERATED: StringName = &"accelerated"
+const EXPLOSIVE: StringName = &"explosive"
+const ROBUST: StringName = &"robust"
+const SPEED_MULTIPLIER: float = 1.3
+const ROBUST_HEALTH_MULTIPLIER: float = 1.5
+const ELITE_SCRAP_AMOUNT: int = 2
+const EXPLOSIVE_RADIUS: float = 88.0
+const EXPLOSIVE_WARNING_SECONDS: float = 0.5
+const EXPLOSIVE_DAMAGE: int = 1
+const EliteModifierMarkScript = preload("res://scripts/enemy/elite_modifier_mark.gd")
+const EliteExplosionScript = preload("res://scripts/enemy/elite_explosion.gd")
+const CombatFeedbackScript = preload("res://scripts/feedback/combat_feedback.gd")
+
+
+static func apply_to_enemy(enemy: Node, modifier: StringName) -> bool:
+	if not is_instance_valid(enemy) or enemy.has_meta(&"elite_modifier"):
+		return false
+	if not [ARMORED, ACCELERATED, EXPLOSIVE, ROBUST].has(modifier):
+		return false
+
+	enemy.set_meta(&"elite_modifier", modifier)
+	enemy.set_meta(&"elite_armor_charged", modifier == ARMORED)
+	if modifier == ROBUST and _has_property(enemy, &"max_health"):
+		var current_maximum := maxi(int(enemy.get("max_health")), 1)
+		enemy.set("max_health", ceili(float(current_maximum) * ROBUST_HEALTH_MULTIPLIER))
+	elif modifier == ACCELERATED:
+		if enemy.has_method("set_elite_speed_multiplier"):
+			enemy.call("set_elite_speed_multiplier", SPEED_MULTIPLIER)
+		if _has_property(enemy, &"move_speed"):
+			enemy.set("move_speed", float(enemy.get("move_speed")) * SPEED_MULTIPLIER)
+		if _has_property(enemy, &"patrol_speed"):
+			enemy.set("patrol_speed", float(enemy.get("patrol_speed")) * SPEED_MULTIPLIER)
+		if _has_property(enemy, &"minimum_shot_interval"):
+			enemy.set("minimum_shot_interval", maxf(float(enemy.get("minimum_shot_interval")) / SPEED_MULTIPLIER, 0.2))
+		if _has_property(enemy, &"recovery_duration"):
+			enemy.set("recovery_duration", maxf(float(enemy.get("recovery_duration")) / SPEED_MULTIPLIER, 0.25))
+
+	var mark := Node2D.new()
+	mark.name = "EliteModifierMark"
+	mark.set_script(EliteModifierMarkScript)
+	mark.call("configure", modifier)
+	mark.position = Vector2(0.0, -_enemy_top_extent(enemy) - 14.0)
+	mark.z_index = 5
+	enemy.add_child(mark)
+	return true
+
+
+static func absorb_first_hit(enemy: Node) -> bool:
+	if not is_instance_valid(enemy) or enemy.get_meta(&"elite_modifier", &"") != ARMORED \
+		or not bool(enemy.get_meta(&"elite_armor_charged", false)):
+		return false
+	enemy.set_meta(&"elite_armor_charged", false)
+	var mark := enemy.get_node_or_null("EliteModifierMark")
+	if mark != null and mark.has_method("set_armor_charged"):
+		mark.call("set_armor_charged", false)
+	var tree := enemy.get_tree()
+	var scene_root := tree.current_scene if tree != null else null
+	if scene_root != null:
+		CombatFeedbackScript.play_sfx(
+			scene_root,
+			enemy.global_position,
+			CombatFeedbackScript.SoundKind.SHIELD_BLOCK,
+			enemy
+		)
+	return true
+
+
+static func is_elite(enemy: Node) -> bool:
+	return is_instance_valid(enemy) and enemy.has_meta(&"elite_modifier")
+
+
+static func modifier_for(enemy: Node) -> StringName:
+	if not is_elite(enemy):
+		return &""
+	return StringName(enemy.get_meta(&"elite_modifier", &""))
+
+
+static func trigger_on_defeated(enemy: Node) -> void:
+	if not is_instance_valid(enemy) or modifier_for(enemy) != EXPLOSIVE:
+		return
+	var room := enemy.get_parent()
+	if room == null or not room.is_inside_tree():
+		return
+	var encounter := room.get_node_or_null("CombatRoom")
+	if encounter == null or not encounter.has_method("register_pending_elite_effect") \
+		or not bool(encounter.call("register_pending_elite_effect")):
+		return
+	var explosion := Node2D.new()
+	explosion.name = "EliteDeathExplosion"
+	explosion.set_script(EliteExplosionScript)
+	explosion.call(
+		"configure", EXPLOSIVE_RADIUS, EXPLOSIVE_WARNING_SECONDS, EXPLOSIVE_DAMAGE, encounter
+	)
+	room.add_child(explosion)
+	explosion.global_position = enemy.global_position
+
+
+static func _enemy_top_extent(enemy: Node) -> float:
+	var collision := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if collision != null:
+		var shape := collision.shape
+		if shape is RectangleShape2D:
+			return maxf(float(shape.size.y) * 0.5 - collision.position.y, 12.0)
+		if shape is CapsuleShape2D:
+			return maxf(float(shape.height) * 0.5 - collision.position.y, 12.0)
+	return 48.0
+
+
+static func _has_property(object: Object, property_name: StringName) -> bool:
+	for property_variant: Variant in object.get_property_list():
+		if typeof(property_variant) == TYPE_DICTIONARY \
+			and StringName((property_variant as Dictionary).get("name", "")) == property_name:
+			return true
+	return false
+
+===== scripts/narrative/dialogue_cutscene.gd =====
+class_name DialogueCutscene
+extends CanvasLayer
+
+signal finished(cutscene_id: StringName)
+
+const DESIGN_SIZE: Vector2 = Vector2(576.0, 324.0)
+const TYPEWRITER_SPEED: float = 38.0
+const REGENTE_ATLAS_PATH: String = "res://assets/floor2/sprites/regente-de-cobre.png"
+const PECUNIA_BODY_PATH: String = "res://assets/narrative/run_cutscenes/pecunia-stage.png"
+const PECUNIA_PORTRAIT_PATH: String = "res://assets/narrative/run_cutscenes/pecunia-portrait.png"
+
+@onready var _root: Control = $Root
+@onready var _stage: Control = $Root/Stage
+@onready var _background: Sprite2D = $Root/Stage/Background
+@onready var _ampere: Sprite2D = $Root/Stage/Ampere
+@onready var _faisca: Sprite2D = $Root/Stage/Faisca
+@onready var _interlocutor: Sprite2D = $Root/Stage/Interlocutor
+@onready var _radio: Node2D = $Root/Stage/Radio
+@onready var _radio_portrait: Sprite2D = $Root/Stage/Radio/Portrait
+@onready var _radio_static_a: ColorRect = $Root/Stage/Radio/StaticA
+@onready var _radio_static_b: ColorRect = $Root/Stage/Radio/StaticB
+@onready var _pecunia: Node2D = $Root/Stage/Pecunia
+@onready var _pecunia_sprite: Sprite2D = $Root/Stage/Pecunia/Sprite
+@onready var _dialogue_panel: Panel = $Root/Stage/DialoguePanel
+@onready var _portrait: Sprite2D = $Root/Stage/DialoguePanel/Portrait
+@onready var _speaker_label: Label = $Root/Stage/DialoguePanel/Speaker
+@onready var _progress_label: Label = $Root/Stage/DialoguePanel/Progress
+@onready var _dialogue_label: Label = $Root/Stage/DialoguePanel/Dialogue
+@onready var _skip_button: Button = $Root/Stage/SkipButton
+@onready var _intro_top_bar: ColorRect = $Root/Stage/IntroTopBar
+@onready var _intro_bottom_bar: ColorRect = $Root/Stage/IntroBottomBar
+@onready var _intro_title_card: Panel = $Root/Stage/IntroTitleCard
+@onready var _intro_name: Label = $Root/Stage/IntroTitleCard/Name
+@onready var _intro_epithet: Label = $Root/Stage/IntroTitleCard/Epithet
+
+var _cutscene_data: Dictionary = {}
+var _cutscene_id: StringName = &""
+var _lines: Array = []
+var _line_index: int = -1
+var _line_text: String = ""
+var _typed_characters: int = 0
+var _typewriter_accumulator: float = 0.0
+var _finishing: bool = false
+var _elapsed: float = 0.0
+var _intro_playing: bool = false
+var _intro_started_elapsed: float = 0.0
+var _intro_actor_key: StringName = &""
+var _intro_target_position: Vector2 = Vector2(455.0, 184.0)
+var _intro_tween: Tween
+var _intro_shake_tween: Tween
+var _intro_impact_played: bool = false
+var _stage_base_position: Vector2 = Vector2.ZERO
+
+
+func is_intro_playing() -> bool:
+	return _intro_playing and not _finishing
+
+
+func configure(cutscene_id: StringName, definition: Dictionary) -> void:
+	_cutscene_id = cutscene_id
+	_cutscene_data = definition.duplicate(true)
+	var raw_lines: Variant = _cutscene_data.get("lines", [])
+	if typeof(raw_lines) == TYPE_ARRAY:
+		_lines = raw_lines as Array
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 350
+	_root.process_mode = Node.PROCESS_MODE_ALWAYS
+	_stage.process_mode = Node.PROCESS_MODE_ALWAYS
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_skip_button.pressed.connect(_finish_scene)
+	_dialogue_panel.gui_input.connect(_on_dialogue_panel_gui_input)
+	_root.gui_input.connect(_on_root_gui_input)
+	_style_skip_button()
+	_configure_background()
+	_configure_stage_actors()
+	_layout_stage()
+	_root.resized.connect(_layout_stage)
+	_skip_button.grab_focus.call_deferred()
+	var intro_variant: Variant = _cutscene_data.get("boss_intro", {})
+	if typeof(intro_variant) == TYPE_DICTIONARY and not (intro_variant as Dictionary).is_empty():
+		_start_boss_intro()
+	else:
+		_intro_top_bar.visible = false
+		_intro_bottom_bar.visible = false
+		_intro_title_card.visible = false
+		_show_line(0)
+	if bool(_cutscene_data.get("approach", false)) and not _intro_playing:
+		_animate_approach()
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if _intro_playing:
+		_update_intro_actor_frame()
+		return
+	_faisca.position.y = 178.0 + sin(_elapsed * 2.6) * 2.0
+	if _radio.visible:
+		var static_phase: int = int(floor(_elapsed * 11.0)) % 4
+		_radio_static_a.visible = static_phase == 1 or static_phase == 3
+		_radio_static_b.visible = static_phase == 0 or static_phase == 2
+		_radio_static_a.position.x = float((static_phase * 5) % 11) - 9.0
+		_radio_static_b.position.x = 2.0 - float((static_phase * 3) % 9)
+	if _typed_characters >= _line_text.length() or _line_text.is_empty() or _line_index < 0:
+		return
+	_typewriter_accumulator += delta * TYPEWRITER_SPEED
+	while _typewriter_accumulator >= 1.0 and _typed_characters < _line_text.length():
+		_typewriter_accumulator -= 1.0
+		var next_character: String = _line_text.substr(_typed_characters, 1)
+		_typed_characters += 1
+		_dialogue_label.visible_characters = _typed_characters
+		if not next_character.strip_edges().is_empty():
+			GameAudio.play_ui(&"dialogue")
+
+
+func _configure_background() -> void:
+	_background.centered = false
+	_background.position = Vector2.ZERO
+	_background.scale = Vector2.ONE
+	var background_path: String = String(_cutscene_data.get("background", ""))
+	if not background_path.is_empty():
+		_background.texture = load(background_path) as Texture2D
+
+
+func _start_boss_intro() -> void:
+	var intro_data: Dictionary = _cutscene_data.get("boss_intro", {}) as Dictionary
+	_intro_playing = true
+	_intro_started_elapsed = _elapsed
+	_intro_actor_key = StringName(_cutscene_data.get("right_actor", &""))
+	_intro_target_position = _interlocutor.position
+	_intro_impact_played = false
+	_line_index = -1
+
+	_intro_name.text = String(intro_data.get("name", ""))
+	_intro_epithet.text = String(intro_data.get("epithet", ""))
+	_intro_title_card.visible = true
+	_intro_title_card.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_intro_title_card.scale = Vector2(0.82, 0.82)
+	_dialogue_panel.visible = false
+	_ampere.visible = false
+	_faisca.visible = false
+	_radio.visible = false
+	_pecunia.visible = false
+	_interlocutor.visible = true
+	_interlocutor.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	var entrance_offset: float = 140.0 if _intro_actor_key == &"supervisor" else -150.0
+	_interlocutor.position = _intro_target_position + Vector2(0.0, entrance_offset)
+	_intro_top_bar.position = Vector2(0.0, -30.0)
+	_intro_bottom_bar.position = Vector2(0.0, 324.0)
+	_intro_top_bar.visible = true
+	_intro_bottom_bar.visible = true
+
+	_intro_tween = create_tween()
+	_intro_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_intro_tween.tween_property(_intro_top_bar, "position:y", 0.0, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_intro_tween.parallel().tween_property(_intro_bottom_bar, "position:y", 294.0, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_intro_tween.tween_property(_interlocutor, "position", _intro_target_position, 0.58) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_intro_tween.parallel().tween_property(_interlocutor, "modulate", Color.WHITE, 0.24) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_intro_tween.tween_callback(_play_intro_impact)
+	_intro_tween.tween_interval(0.08)
+	_intro_tween.tween_property(_intro_title_card, "modulate:a", 1.0, 0.18) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_intro_tween.parallel().tween_property(_intro_title_card, "scale", Vector2.ONE, 0.18) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_intro_tween.tween_interval(0.92)
+	_intro_tween.tween_property(_intro_title_card, "modulate:a", 0.0, 0.14) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_intro_tween.parallel().tween_property(_intro_title_card, "scale", Vector2(1.04, 1.04), 0.14) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_intro_tween.tween_callback(_prepare_dialogue_transition)
+	_intro_tween.tween_property(_intro_top_bar, "position:y", -30.0, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_intro_tween.parallel().tween_property(_intro_bottom_bar, "position:y", 324.0, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_intro_tween.tween_property(_dialogue_panel, "modulate:a", 1.0, 0.20) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_intro_tween.parallel().tween_property(_ampere, "modulate:a", 1.0, 0.20)
+	_intro_tween.parallel().tween_property(_faisca, "modulate:a", 1.0, 0.20)
+	_intro_tween.parallel().tween_property(_radio, "modulate:a", 1.0, 0.20)
+	_intro_tween.tween_callback(_complete_boss_intro)
+
+
+func _play_intro_impact() -> void:
+	if _finishing or not _intro_playing or _intro_impact_played:
+		return
+	_intro_impact_played = true
+	GameAudio.play_ui(&"boss_phase")
+	_intro_shake_tween = create_tween()
+	_intro_shake_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_intro_shake_tween.tween_property(_stage, "position", _stage_base_position + Vector2(-2.0, 1.0), 0.035)
+	_intro_shake_tween.tween_property(_stage, "position", _stage_base_position + Vector2(2.0, -1.0), 0.04)
+	_intro_shake_tween.tween_property(_stage, "position", _stage_base_position + Vector2(-1.0, 0.0), 0.04)
+	_intro_shake_tween.tween_property(_stage, "position", _stage_base_position, 0.04)
+
+
+func _prepare_dialogue_transition() -> void:
+	if _finishing:
+		return
+	_intro_title_card.visible = false
+	_dialogue_panel.visible = true
+	_dialogue_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_ampere.visible = true
+	_ampere.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_faisca.visible = true
+	_faisca.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_radio.visible = _intro_actor_key == &"iris" or bool(_cutscene_data.get("show_iris_radio", false))
+	_radio.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_interlocutor.visible = true
+	_interlocutor.modulate = Color.WHITE
+
+
+func _complete_boss_intro() -> void:
+	if _finishing:
+		return
+	_intro_playing = false
+	_intro_top_bar.visible = false
+	_intro_bottom_bar.visible = false
+	_intro_title_card.visible = false
+	_stage.position = _stage_base_position
+	_dialogue_panel.modulate = Color.WHITE
+	_ampere.modulate = Color.WHITE
+	_faisca.modulate = Color.WHITE
+	_radio.modulate = Color.WHITE
+	_interlocutor.modulate = Color.WHITE
+	_show_line(0)
+
+
+func _begin_dialogue_from_intro() -> void:
+	if not _intro_playing or _finishing:
+		return
+	_intro_playing = false
+	if _intro_tween != null and _intro_tween.is_running():
+		_intro_tween.kill()
+	if _intro_shake_tween != null and _intro_shake_tween.is_running():
+		_intro_shake_tween.kill()
+	_stage.position = _stage_base_position
+	_intro_top_bar.visible = false
+	_intro_bottom_bar.visible = false
+	_intro_title_card.visible = false
+	_dialogue_panel.visible = true
+	_dialogue_panel.modulate = Color.WHITE
+	_ampere.visible = true
+	_ampere.modulate = Color.WHITE
+	_faisca.visible = true
+	_faisca.modulate = Color.WHITE
+	_radio.visible = _intro_actor_key == &"iris" or bool(_cutscene_data.get("show_iris_radio", false))
+	_radio.modulate = Color.WHITE
+	_interlocutor.visible = true
+	_interlocutor.position = _intro_target_position
+	_interlocutor.modulate = Color.WHITE
+	_interlocutor.frame = 0
+	_show_line(0)
+
+
+func _update_intro_actor_frame() -> void:
+	var intro_elapsed: float = _elapsed - _intro_started_elapsed
+	if _intro_actor_key == &"supervisor":
+		if intro_elapsed < 0.20:
+			_interlocutor.frame = 7
+		elif intro_elapsed < 0.45:
+			_interlocutor.frame = 5
+		elif intro_elapsed < 0.72:
+			_interlocutor.frame = 6
+		else:
+			_interlocutor.frame = int(floor((intro_elapsed - 0.72) / 0.28)) % 2
+	elif _intro_actor_key == &"regente":
+		if intro_elapsed < 0.20:
+			_interlocutor.frame = 8
+		elif intro_elapsed < 0.40:
+			_interlocutor.frame = 9
+		elif intro_elapsed < 0.61:
+			_interlocutor.frame = 10
+		elif intro_elapsed < 0.82:
+			_interlocutor.frame = 11
+		else:
+			_interlocutor.frame = int(floor((intro_elapsed - 0.82) / 0.30)) % 2
+
+
+func _input(event: InputEvent) -> void:
+	if _finishing:
+		return
+	if event is InputEventKey:
+		var key_event: InputEventKey = event as InputEventKey
+		if not key_event.pressed or key_event.echo:
+			return
+		var is_escape: bool = key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
+		if is_escape or event.is_action_pressed(&"ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_finish_scene()
+			return
+		var is_advance: bool = event.is_action_pressed(&"ui_accept") \
+			or key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E] \
+			or key_event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E]
+		if is_advance:
+			get_viewport().set_input_as_handled()
+			_advance_dialogue()
+
+
+func _on_root_gui_input(event: InputEvent) -> void:
+	if not _intro_playing or not event is InputEventMouseButton:
+		return
+	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+	if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+		_root.accept_event()
+		_begin_dialogue_from_intro()
+
+
+func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
+	if _finishing or not event is InputEventMouseButton:
+		return
+	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+	if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+		_dialogue_panel.accept_event()
+		_advance_dialogue()
+
+
+func _layout_stage() -> void:
+	var fit: float = minf(_root.size.x / DESIGN_SIZE.x, _root.size.y / DESIGN_SIZE.y)
+	if fit <= 0.0:
+		return
+	_stage.scale = Vector2.ONE * fit
+	_stage.position = ((_root.size - DESIGN_SIZE * fit) * 0.5).floor()
+	_stage_base_position = _stage.position
+
+
+func _configure_stage_actors() -> void:
+	_ampere.texture = load("res://assets/narrative/intro/rework/ampere.png") as Texture2D
+	_ampere.hframes = 7
+	_ampere.vframes = 1
+	_ampere.frame = 6
+	_ampere.centered = false
+	_ampere.offset = Vector2(-48.0, -81.0)
+	_ampere.position = Vector2(88.0, 224.0)
+	_ampere.scale = Vector2.ONE * 1.05
+
+	_faisca.texture = load("res://assets/narrative/tutorial/faisca-portrait.png") as Texture2D
+	_faisca.centered = true
+	_faisca.position = Vector2(150.0, 178.0)
+	_faisca.scale = Vector2.ONE * 0.78
+
+	var actor_key: StringName = StringName(_cutscene_data.get("right_actor", &""))
+	_intro_actor_key = actor_key
+	_interlocutor.centered = true
+	_interlocutor.position = Vector2(455.0, 184.0)
+	_interlocutor.scale = Vector2.ONE
+	_interlocutor.hframes = 1
+	_interlocutor.vframes = 1
+	_pecunia.visible = false
+	_interlocutor.visible = true
+	_radio.visible = actor_key == &"iris" or bool(_cutscene_data.get("show_iris_radio", false))
+	match actor_key:
+		&"supervisor":
+			_interlocutor.texture = load("res://assets/enemy/supervisor/boiler-frames.png") as Texture2D
+			_interlocutor.hframes = 8
+			_interlocutor.vframes = 2
+			_interlocutor.frame = 0
+			_interlocutor.scale = Vector2.ONE * 1.25
+			_interlocutor.position = Vector2(455.0, 179.0)
+		&"iris":
+			_interlocutor.visible = false
+		&"regente":
+			_interlocutor.texture = load(REGENTE_ATLAS_PATH) as Texture2D
+			_interlocutor.hframes = 4
+			_interlocutor.vframes = 4
+			_interlocutor.frame = 0
+			_interlocutor.scale = Vector2.ONE * 1.05
+			_interlocutor.position = Vector2(455.0, 176.0)
+		&"pecunia":
+			_interlocutor.visible = false
+			_pecunia.visible = true
+			_pecunia_sprite.texture = load(PECUNIA_BODY_PATH) as Texture2D
+			_pecunia_sprite.centered = false
+			_pecunia_sprite.offset = Vector2(-32.0, -96.0)
+			_pecunia_sprite.scale = Vector2.ONE
+
+	var iris_portrait: Texture2D = load("res://assets/narrative/iris_workshop/iris-portrait.png") as Texture2D
+	_radio_portrait.texture = iris_portrait
+	_radio_portrait.centered = true
+	_radio_portrait.position = Vector2(0.0, -16.0)
+	if iris_portrait != null:
+		var portrait_scale: float = 22.0 / float(maxi(iris_portrait.get_width(), 1))
+		_radio_portrait.scale = Vector2.ONE * portrait_scale
+
+
+func _regente_portrait_texture() -> AtlasTexture:
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = load(REGENTE_ATLAS_PATH) as Texture2D
+	atlas.region = Rect2(18.0, 12.0, 60.0, 60.0)
+	atlas.filter_clip = true
+	return atlas
+
+
+func _show_line(index: int) -> void:
+	if _lines.is_empty() or index < 0 or index >= _lines.size():
+		_finish_scene()
+		return
+	_line_index = index
+	var line_variant: Variant = _lines[_line_index]
+	if typeof(line_variant) != TYPE_DICTIONARY:
+		_finish_scene()
+		return
+	var line: Dictionary = line_variant
+	_line_text = String(line.get("text", ""))
+	_typed_characters = 0
+	_typewriter_accumulator = 0.0
+	_speaker_label.text = String(line.get("speaker", ""))
+	_dialogue_label.text = _line_text
+	_dialogue_label.visible_characters = 0
+	_progress_label.text = "%02d / %02d" % [_line_index + 1, _lines.size()]
+	_set_dialogue_portrait(line)
+	_set_speaker_tint(StringName(line.get("speaker_key", &"")))
+
+
+func _set_dialogue_portrait(line: Dictionary) -> void:
+	var portrait_key: String = String(line.get("portrait", ""))
+	var portrait_texture: Texture2D
+	_portrait.hframes = 1
+	_portrait.vframes = 1
+	_portrait.frame = 0
+	_portrait.scale = Vector2.ONE
+	_portrait.centered = false
+	_portrait.position = Vector2(8.0, 8.0)
+	if portrait_key == "pecunia":
+		portrait_texture = load(PECUNIA_PORTRAIT_PATH) as Texture2D
+	elif portrait_key == "regente_hud":
+		portrait_texture = _regente_portrait_texture()
+		_portrait.scale = Vector2.ONE * 0.8
+	elif portrait_key == "ampere":
+		portrait_texture = load("res://assets/narrative/intro/rework/ampere.png") as Texture2D
+		_portrait.hframes = 7
+		_portrait.frame = 6
+		_portrait.scale = Vector2(0.55, 0.55)
+		_portrait.position = Vector2(8.0, 6.0)
+	else:
+		portrait_texture = load(portrait_key) as Texture2D
+		if portrait_key.ends_with("iris-dialogue.png"):
+			_portrait.hframes = 4
+			_portrait.frame = int(line.get("portrait_frame", 0))
+	_portrait.texture = portrait_texture
+	_portrait.visible = portrait_texture != null
+
+
+func _set_speaker_tint(speaker_key: StringName) -> void:
+	var inactive_tint: Color = Color(0.52, 0.58, 0.62, 1.0)
+	_ampere.modulate = Color.WHITE if speaker_key == &"ampere" else inactive_tint
+	_faisca.modulate = Color.WHITE if speaker_key == &"faisca" else inactive_tint
+	var right_actor: StringName = StringName(_cutscene_data.get("right_actor", &""))
+	var right_active: bool = speaker_key == right_actor
+	_interlocutor.modulate = Color.WHITE if right_active else inactive_tint
+	_radio.modulate = Color.WHITE if speaker_key == &"iris" else inactive_tint
+	_pecunia.modulate = Color.WHITE if right_active else inactive_tint
+	var speaker_color: Color = Color("#c8e5e6")
+	match speaker_key:
+		&"faisca":
+			speaker_color = Color("#9bc9f2")
+		&"supervisor", &"regente", &"pecunia":
+			speaker_color = Color("#f3b562")
+		&"iris":
+			speaker_color = Color("#82d3cd")
+	_speaker_label.add_theme_color_override("font_color", speaker_color)
+
+
+func _advance_dialogue() -> void:
+	if _finishing:
+		return
+	if _intro_playing:
+		_begin_dialogue_from_intro()
+		return
+	if _line_index < 0:
+		return
+	if _typed_characters < _line_text.length():
+		_typed_characters = _line_text.length()
+		_dialogue_label.visible_characters = -1
+		return
+	if _line_index >= _lines.size() - 1:
+		_finish_scene()
+		return
+	GameAudio.play_ui(&"menu_move")
+	_show_line(_line_index + 1)
+
+
+func _animate_approach() -> void:
+	var approach: Tween = create_tween()
+	approach.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	approach.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	approach.tween_property(_ampere, "position:x", 148.0, 0.72)
+	approach.parallel().tween_property(_faisca, "position:x", 190.0, 0.72)
+
+
+func _finish_scene() -> void:
+	if _finishing:
+		return
+	_finishing = true
+	_intro_playing = false
+	if _intro_tween != null and _intro_tween.is_running():
+		_intro_tween.kill()
+	if _intro_shake_tween != null and _intro_shake_tween.is_running():
+		_intro_shake_tween.kill()
+	_stage.position = _stage_base_position
+	_skip_button.disabled = true
+	GameAudio.play_ui(&"menu_confirm")
+	var close_tween: Tween = create_tween()
+	close_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	close_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	close_tween.tween_property(_root, "modulate:a", 0.0, 0.10)
+	await close_tween.finished
+	finished.emit(_cutscene_id)
+
+
+func _style_skip_button() -> void:
+	_skip_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_skip_button.add_theme_font_size_override("font_size", 8)
+	_skip_button.add_theme_color_override("font_color", Color("#f5e5c7"))
+	_skip_button.add_theme_color_override("font_hover_color", Color("#fff0c9"))
+	_skip_button.add_theme_color_override("font_pressed_color", Color("#f0b35b"))
+	var normal: StyleBoxFlat = _button_plate("#142a37", "#8a6a46")
+	var hover: StyleBoxFlat = _button_plate("#23414c", "#f5cb89")
+	var pressed: StyleBoxFlat = _button_plate("#0e2330", "#f0b35b")
+	_skip_button.add_theme_stylebox_override("normal", normal)
+	_skip_button.add_theme_stylebox_override("hover", hover)
+	_skip_button.add_theme_stylebox_override("pressed", pressed)
+
+
+func _button_plate(fill: String, edge: String) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = Color(fill)
+	box.border_color = Color(edge)
+	box.set_border_width_all(1)
+	return box
+
+===== scripts/narrative/run_cutscenes.gd =====
+extends RefCounted
+
+const CUTSCENES: Dictionary = {
+	&"supervisor_intro": {
+		"right_actor": &"supervisor",
+		"background": "res://assets/narrative/run_cutscenes/fundo-caldeira.png",
+		"boss_intro": {
+			"name": "SUPERVISOR-CALDEIRA",
+			"epithet": "CAPATAZ DA CALDEIRA",
+		},
+		"lines": [
+			{"speaker": "SUPERVISOR", "speaker_key": &"supervisor", "portrait": "res://assets/enemy/supervisor/supervisor-dialogue-portrait.png", "text": "Sou capataz de Pendergast nesta caldeira."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "O pacote precisa chegar ao prefeito."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "E esta caldeira precisa de uma revisão urgente."},
+			{"speaker": "SUPERVISOR", "speaker_key": &"supervisor", "portrait": "res://assets/enemy/supervisor/supervisor-dialogue-portrait.png", "text": "A subida acaba aqui, carteiro."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Então vou ter de abrir caminho."},
+		],
+	},
+	&"floor2_arrival": {
+		"right_actor": &"iris",
+		"background": "res://assets/narrative/run_cutscenes/fundo-subestacao.png",
+		"lines": [
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "Ampère, Íris aqui, da manutenção."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "A manutenção vai até tão alto assim?"},
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "A Subestação de Relés distribui energia por este andar."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "Três relés e um cheiro de curto. Está familiar."},
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "O Regente de Cobre comanda os três relés no alto."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Entendido. O pacote segue lacrado."},
+		],
+	},
+	&"regente_intro": {
+		"right_actor": &"regente",
+		"show_iris_radio": true,
+		"background": "res://assets/narrative/run_cutscenes/fundo-subestacao.png",
+		"boss_intro": {
+			"name": "REGENTE DE COBRE",
+			"epithet": "SENHOR DOS RELÉS",
+		},
+		"lines": [
+			{"speaker": "REGENTE DE COBRE", "speaker_key": &"regente", "portrait": "regente_hud", "text": "Sou o Regente de Cobre. Estes relés me protegem."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Vim só entregar o pacote ao prefeito."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "Sem os três relés, a blindagem cai."},
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "Use a bola ou devolva os rebites contra eles."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Entendido. Íris, segura o rádio."},
+		],
+	},
+	&"run_victory": {
+		"right_actor": &"pecunia",
+		"approach": true,
+		"background": "res://assets/narrative/run_cutscenes/fundo-topo-torre.png",
+		"lines": [
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Prefeito Pecúnia? Trago seu pacote, ainda lacrado."},
+			{"speaker": "PREFEITO PECÚNIA", "speaker_key": &"pecunia", "portrait": "pecunia", "text": "Obrigado. A torre ainda guarda outros andares."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "Mais andares? Minha bateria não foi avisada."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Então a entrega ainda não terminou."},
+		],
+	},
+}
+
+
+static func get_cutscene(cutscene_id: StringName) -> Dictionary:
+	var definition: Variant = CUTSCENES.get(cutscene_id, {})
+	if typeof(definition) != TYPE_DICTIONARY:
+		return {}
+	return (definition as Dictionary).duplicate(true)

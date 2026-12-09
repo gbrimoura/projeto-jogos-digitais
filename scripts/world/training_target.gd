@@ -10,6 +10,7 @@ enum LocomotionState { GROUND, PREPARE, FLIGHT, FALLING, LANDING }
 
 const JumpSolver = preload("res://scripts/enemy/tranca_lata_jump.gd")
 const PursuitSolver = preload("res://scripts/enemy/tranca_lata_pursuit.gd")
+const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
 
 const PLAYER_MASK: int = 2
 const WORLD_MASK: int = 1
@@ -31,6 +32,8 @@ const JUMP_MAX_FLIGHT_TIME: float = 2.0
 const JUMP_GRAVITY: float = 1400.0
 const JUMP_MAX_SEGMENT: float = 8.0
 const JUMP_SAFE_MARGIN: float = 0.08
+const ELITE_MINIMUM_WINDUP_SECONDS: float = 0.45
+const ELITE_MINIMUM_RECOVERY_SECONDS: float = 0.25
 const PLAYER_ESCAPE_SPEED: float = 48.0
 const PURSUIT_REPLAN_INTERVAL: float = 0.30
 const MELEE_LEAD_TIME: float = 0.22
@@ -122,6 +125,7 @@ var _jump_source_top: float = 0.0
 var _jump_facing_direction: int = 1
 var _jump_escape_direction: int = 0
 var _decisions_suspended: bool = false
+var _elite_speed_multiplier: float = 1.0
 
 func configure_level(level: int, level_config: EnemyLevelConfigResource) -> bool:
 	if is_inside_tree() or level < 1 or level_config == null:
@@ -139,6 +143,9 @@ func configure_level(level: int, level_config: EnemyLevelConfigResource) -> bool
 		0.05
 	)
 	return true
+
+func set_elite_speed_multiplier(multiplier: float) -> void:
+	_elite_speed_multiplier = clampf(multiplier, 1.0, 2.0)
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -197,6 +204,8 @@ func _parent_room_allows_enemy_activation() -> bool:
 func take_damage(amount: int, _source: Node = null) -> bool:
 	if _defeated_emitted or health <= 0 or amount <= 0:
 		return false
+	if EliteModifiers.absorb_first_hit(self):
+		return true
 
 	health = maxi(health - amount, 0)
 	_flash_remaining = maxf(flash_duration, 0.0)
@@ -225,7 +234,7 @@ func _physics_process(delta: float) -> void:
 		_cancel_attack()
 	if _locomotion_state == LocomotionState.FLIGHT or _locomotion_state == LocomotionState.FALLING:
 		_decisions_suspended = not scene_active
-		_advance_airborne(physics_step)
+		_advance_airborne(physics_step * _elite_speed_multiplier)
 		_sync_shockwave_progress()
 		return
 	if not scene_active:
@@ -240,7 +249,9 @@ func _physics_process(delta: float) -> void:
 	if _attack_state != AttackState.IDLE and not _is_alive_player(_locked_player):
 		_cancel_attack()
 	if _locomotion_state == LocomotionState.LANDING:
-		_jump_landing_remaining = maxf(_jump_landing_remaining - physics_step, 0.0)
+		_jump_landing_remaining = maxf(
+			_jump_landing_remaining - physics_step * _elite_speed_multiplier, 0.0
+		)
 		velocity = Vector2.ZERO
 		_patrol_moving = false
 		if _jump_landing_remaining <= 0.0:
@@ -255,12 +266,14 @@ func _physics_process(delta: float) -> void:
 	if not _ground_support_is_current():
 		_cancel_attack()
 		_start_unplanned_fall()
-		_advance_airborne(physics_step)
+		_advance_airborne(physics_step * _elite_speed_multiplier)
 		_sync_shockwave_progress()
 		return
 	if _attack_state == AttackState.IDLE:
 		var previous_cooldown := _jump_cooldown_remaining
-		_jump_cooldown_remaining = maxf(_jump_cooldown_remaining - physics_step, 0.0)
+		_jump_cooldown_remaining = maxf(
+			_jump_cooldown_remaining - physics_step * _elite_speed_multiplier, 0.0
+		)
 		if previous_cooldown > 0.0 and _jump_cooldown_remaining <= 0.0:
 			_pursuit_replan_remaining = 0.0
 	match _attack_state:
@@ -758,7 +771,7 @@ func _move_toward_pursuit_x(target_x: float, delta: float, support: SolidPlatfor
 	var direction := signf(dx)
 	if absf(dx) > PURSUIT_DIRECTION_DEADZONE:
 		_patrol_direction = int(direction)
-	var requested_dx := direction * minf(absf(dx), PURSUIT_SPEED * delta)
+	var requested_dx := direction * minf(absf(dx), PURSUIT_SPEED * _elite_speed_multiplier * delta)
 	var collision: KinematicCollision2D = move_and_collide(Vector2(requested_dx, 0.0), true, 0.0)
 	var safe_dx := requested_dx
 	if collision != null:
@@ -1179,7 +1192,7 @@ func _player_is_retreating_out_of_reach(player: PhysicsBody2D, attack_center: Ve
 	if moving_player == null:
 		return false
 	var offset := _get_player_collider_center(player) - attack_center
-	var prediction_time := clampf(windup_duration, MELEE_LEAD_TIME, 0.42)
+	var prediction_time := clampf(_effective_windup_duration(), MELEE_LEAD_TIME, 0.42)
 	var lead := clampf(moving_player.velocity.x * prediction_time, -MELEE_LEAD_LIMIT, MELEE_LEAD_LIMIT)
 	if offset.x * lead <= 0.0:
 		return false
@@ -1244,15 +1257,15 @@ func _begin_windup(player_body: PhysicsBody2D) -> void:
 	_locked_player = player_body
 	_damaged_player_ids.clear()
 	_attack_state = AttackState.WINDUP
-	_state_remaining = maxf(windup_duration, 0.05)
+	_state_remaining = _effective_windup_duration()
 	_recovery_fade_remaining = 0.0
 	_body_sprite.pause()
 	_locked_attack_center = global_position + attack_center_offset
-	_select_attack_frame(&"windup", _state_remaining, _state_remaining)
+	_select_attack_frame(&"windup", _state_remaining, _effective_windup_duration())
 	_update_attack_area_visual()
 
 func _update_windup(delta: float) -> void:
-	var effective_duration := maxf(windup_duration, 0.05)
+	var effective_duration := _effective_windup_duration()
 	var before_step := _state_remaining
 	_state_remaining = maxf(_state_remaining - delta, 0.0)
 	if _state_remaining <= 0.0:
@@ -1325,7 +1338,7 @@ func _find_overlaps_at_locked_center() -> Array[Dictionary]:
 func _enter_recovery() -> void:
 	var active_just_ended := _attack_state == AttackState.ACTIVE
 	_attack_state = AttackState.RECOVERY
-	_state_remaining = maxf(recovery_duration, 0.05)
+	_state_remaining = _effective_recovery_duration()
 	_recovery_fade_remaining = maxf(recovery_fade_duration, 0.0)
 	_shockwave_tail_remaining = SHOCKWAVE_RECOVERY_TAIL if active_just_ended else 0.0
 	_select_attack_frame(&"recovery", _state_remaining, _state_remaining)
@@ -1333,7 +1346,7 @@ func _enter_recovery() -> void:
 	_update_visuals()
 
 func _update_recovery(delta: float) -> void:
-	var effective_duration := maxf(recovery_duration, 0.05)
+	var effective_duration := _effective_recovery_duration()
 	_state_remaining = maxf(_state_remaining - delta, 0.0)
 	_recovery_fade_remaining = maxf(_recovery_fade_remaining - delta, 0.0)
 	_shockwave_tail_remaining = maxf(_shockwave_tail_remaining - delta, 0.0)
@@ -1349,6 +1362,18 @@ func _update_recovery(delta: float) -> void:
 		_update_visuals()
 		return
 	_select_attack_frame(&"recovery", _state_remaining, effective_duration)
+
+func _effective_windup_duration() -> float:
+	var duration := maxf(windup_duration, 0.05)
+	if _elite_speed_multiplier > 1.0:
+		duration = maxf(duration / _elite_speed_multiplier, ELITE_MINIMUM_WINDUP_SECONDS)
+	return duration
+
+func _effective_recovery_duration() -> float:
+	var duration := maxf(recovery_duration, 0.05)
+	if _elite_speed_multiplier > 1.0:
+		duration = maxf(duration / _elite_speed_multiplier, ELITE_MINIMUM_RECOVERY_SECONDS)
+	return duration
 
 func _select_attack_frame(animation_name: StringName, remaining: float, effective_duration: float) -> void:
 	if _body_sprite.sprite_frames == null or not _body_sprite.sprite_frames.has_animation(animation_name):
@@ -1378,7 +1403,7 @@ func _update_attack_area_visual() -> void:
 	match _attack_state:
 		AttackState.WINDUP:
 			var windup_progress := 1.0 - clampf(
-				_state_remaining / maxf(windup_duration, 0.05),
+				_state_remaining / _effective_windup_duration(),
 				0.0,
 				1.0
 			)
@@ -1493,7 +1518,9 @@ func _advance_patrol(delta: float) -> void:
 	if distance_to_bound <= MOVEMENT_EPSILON:
 		_turn_patrol_around()
 		return
-	var requested_dx := float(_patrol_direction) * minf(PATROL_SPEED * delta, distance_to_bound)
+	var requested_dx := float(_patrol_direction) * minf(
+		PATROL_SPEED * _elite_speed_multiplier * delta, distance_to_bound
+	)
 	if absf(requested_dx) < MOVEMENT_EPSILON:
 		_patrol_moving = false
 		_update_visuals()

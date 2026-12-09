@@ -1,0 +1,473 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.92 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Ti
+
+=== RUN seed=4242 ===
+  OK   s4242 F1 S01 combat: sem cutscene nesta sala
+s4242 F1 S01 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP6], Cospe-Rebite[HP4]
+  OK   s4242 F1 S01 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S02 combat: sem cutscene nesta sala
+s4242 F1 S02 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP7], Cospe-Rebite[HP5]
+  OK   s4242 F1 S02 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S03 combat: sem cutscene nesta sala
+s4242 F1 S03 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP7], Cospe-Rebite[HP5], Cospe-Rebite[HP5]
+  OK   s4242 F1 S03 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S04 shop: sem cutscene nesta sala
+s4242 F1 S04 shop elite=false objective= music=first_floor|first-floor-loop.ogg enemies=
+  OK   s4242 F1 S05 combat: sem cutscene nesta sala
+s4242 F1 S05 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8], Cospe-Rebite[HP5], Cospe-Rebite[HP5]
+  OK   s4242 F1 S05 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S06 combat: sem cutscene nesta sala
+s4242 F1 S06 combat elite=true objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8/accelerated], Cospe-Rebite[HP5/armored], Cospe-Rebite[HP5/armored]
+  OK   s4242 F1 S06 combat: elite numa sala de combate que não é a primeira
+  OK   s4242 F1 S06 combat: elite não cai na sala de alvos
+  OK   s4242 F1 S06 combat: CombatRoom marcado como elite
+  OK   s4242 F1 S06 combat: todos os inimigos da sala são elite (3 elite, 0 comuns)
+  OK   s4242 F1 S06 combat: marca visual em Tranca-Lata/accelerated
+  OK   s4242 F1 S06 combat: Tranca-Lata acelerado 1,3×
+  OK   s4242 F1 S06 combat: marca visual em Cospe-Rebite/armored
+  OK   s4242 F1 S06 combat: marca visual em Cospe-Rebite/armored
+  OK   s4242 F1 S06 combat: Blindado absorve o primeiro acerto (contato aceito, sem dano)
+  OK   s4242 F1 S06 combat: Blindado leva dano no segundo acerto
+  OK   s4242 F1 S06 combat: inimigo de elite derruba sucata dobrada ([2])
+  OK   s4242 F1 S07 combat: sem cutscene nesta sala
+s4242 F1 S07 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8], Cospe-Rebite[HP6]
+  OK   s4242 F1 S07 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S08 combat: sem cutscene nesta sala
+s4242 F1 S08 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP9], Cospe-Rebite[HP6], Cospe-Rebite[HP6], Cospe-Rebite[HP6]
+  OK   s4242 F1 S08 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S09 shop: sem cutscene nesta sala
+s4242 F1 S09 shop elite=false objective= music=first_floor|first-floor-loop.ogg enemies=
+  OK   s4242 F1 S10 combat: sem cutscene nesta sala
+s4242 F1 S10 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP9], Cospe-Rebite[HP6], Cospe-Rebite[HP6], Cospe-Rebite[HP6]
+  OK   s4242 F1 S10 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S11 combat: sem cutscene nesta sala
+s4242 F1 S11 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP9], Guarda de Eixo[HP8], Cospe-Rebite[HP6], Cospe-Rebite[HP6]
+  OK   s4242 F1 S11 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S12 combat: sem cutscene nesta sala
+s4242 F1 S12 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP10], Cospe-Rebite[HP7], Cospe-Rebite[HP7]
+  OK   s4242 F1 S12 combat: sala comum sem inimigos de elite
+  OK   s4242 F1 S13 boss: cutscene supervisor_intro abriu
+  OK   s4242 F1 S13 boss: id da cutscene = supervisor_intro
+  OK   s4242 F1 S13 boss: árvore pausada durante a cutscene
+  OK   s4242 F1 S13 boss: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s4242 F1 S13 boss: jogador parado durante a cutscene
+  OK   s4242 F1 S13 boss: chefe parado durante a cutscene
+  OK   s4242 F1 S13 boss: inimigo parado durante a cutscene (SUPERVISOR)
+  OK   s4242 F1 S13 boss: introdução cinematográfica do chefe começou
+  OK   s4242 F1 S13 boss: introdução termina sozinha (28 quadros a mais)
+  OK   s4242 F1 S13 boss: jogo segue pausado após a introdução
+  OK   s4242 F1 S13 boss: 4 a 7 falas (5)
+  OK   s4242 F1 S13 boss: Faísca fala na cena
+  OK   s4242 F1 S13 boss: Ampère fala na cena
+  OK   s4242 F1 S13 boss: cutscene concluída avançando as falas
+  OK   s4242 F1 S13 boss: overlay removido
+  OK   s4242 F1 S13 boss: jogo despausado após a cutscene
+  OK   s4242 F1 S13 boss: marca de cutscene removida
+  OK   s4242 F1 S13 boss: cutscene registrada como exibida
+  OK   s4242 F1 S13 boss: jogador volta a processar
+s4242 F1 S13 boss elite=false objective= music=supervisor|supervisor.ogg enemies=SUPERVISOR[HP60]
+  OK   s4242 F1 S13 boss: chefe sem modificador de elite
+  OK   s4242 F1 S13 boss: música própria do Supervisor (supervisor|supervisor.ogg)
+  OK   s4242 F2 S01 combat: cutscene floor2_arrival abriu
+  OK   s4242 F2 S01 combat: id da cutscene = floor2_arrival
+  OK   s4242 F2 S01 combat: árvore pausada durante a cutscene
+  OK   s4242 F2 S01 combat: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s4242 F2 S01 combat: jogador parado durante a cutscene
+  OK   s4242 F2 S01 combat: inimigo parado durante a cutscene (Sentinela de Relé)
+  OK   s4242 F2 S01 combat: inimigo parado durante a cutscene (Arco-Volta)
+  OK   s4242 F2 S01 combat: sem introdução de chefe nesta cena
+  OK   s4242 F2 S01 combat: 4 a 7 falas (6)
+  OK   s4242 F2 S01 combat: Faísca fala na cena
+  OK   s4242 F2 S01 combat: Ampère fala na cena
+  OK   s4242 F2 S01 combat: cutscene concluída avançando as falas
+  OK   s4242 F2 S01 combat: overlay removido
+  OK   s4242 F2 S01 combat: jogo despausado após a cutscene
+  OK   s4242 F2 S01 combat: marca de cutscene removida
+  OK   s4242 F2 S01 combat: cutscene registrada como exibida
+  OK   s4242 F2 S01 combat: jogador volta a processar
+s4242 F2 S01 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP10], Arco-Volta[HP7]
+  OK   s4242 F2 S01 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S02 combat: sem cutscene nesta sala
+s4242 F2 S02 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP11], Arco-Volta[HP7], Arco-Volta[HP7]
+  OK   s4242 F2 S02 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S03 combat: sem cutscene nesta sala
+s4242 F2 S03 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP11], Arco-Volta[HP8], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s4242 F2 S03 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S04 shop: sem cutscene nesta sala
+s4242 F2 S04 shop elite=false objective= music=substation|pulso-dos-reles.ogg enemies=
+  OK   s4242 F2 S05 combat: sem cutscene nesta sala
+s4242 F2 S05 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP12], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s4242 F2 S05 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S06 combat: sem cutscene nesta sala
+s4242 F2 S06 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP12], Arco-Volta[HP8], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s4242 F2 S06 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S07 combat: sem cutscene nesta sala
+s4242 F2 S07 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP12], Arco-Volta[HP8], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s4242 F2 S07 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S08 combat: sem cutscene nesta sala
+s4242 F2 S08 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s4242 F2 S08 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S09 shop: sem cutscene nesta sala
+s4242 F2 S09 shop elite=false objective= music=substation|pulso-dos-reles.ogg enemies=
+  OK   s4242 F2 S10 combat: sem cutscene nesta sala
+s4242 F2 S10 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s4242 F2 S10 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S11 combat: sem cutscene nesta sala
+s4242 F2 S11 combat elite=true objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13/armored], Arco-Volta[HP14/robust]
+  OK   s4242 F2 S11 combat: elite numa sala de combate que não é a primeira
+  OK   s4242 F2 S11 combat: elite não cai na sala de alvos
+  OK   s4242 F2 S11 combat: CombatRoom marcado como elite
+  OK   s4242 F2 S11 combat: todos os inimigos da sala são elite (2 elite, 0 comuns)
+  OK   s4242 F2 S11 combat: marca visual em Sentinela de Relé/armored
+  OK   s4242 F2 S11 combat: marca visual em Arco-Volta/robust
+  OK   s4242 F2 S12 combat: sem cutscene nesta sala
+s4242 F2 S12 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP14], Arco-Volta[HP9], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s4242 F2 S12 combat: sala comum sem inimigos de elite
+  OK   s4242 F2 S13 boss: cutscene regente_intro abriu
+  OK   s4242 F2 S13 boss: id da cutscene = regente_intro
+  OK   s4242 F2 S13 boss: árvore pausada durante a cutscene
+  OK   s4242 F2 S13 boss: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s4242 F2 S13 boss: jogador parado durante a cutscene
+  OK   s4242 F2 S13 boss: chefe parado durante a cutscene
+  OK   s4242 F2 S13 boss: inimigo parado durante a cutscene (REGENTE DE COBRE)
+  OK   s4242 F2 S13 boss: introdução cinematográfica do chefe começou
+  OK   s4242 F2 S13 boss: introdução termina sozinha (28 quadros a mais)
+  OK   s4242 F2 S13 boss: jogo segue pausado após a introdução
+  OK   s4242 F2 S13 boss: 4 a 7 falas (5)
+  OK   s4242 F2 S13 boss: Faísca fala na cena
+  OK   s4242 F2 S13 boss: Ampère fala na cena
+  OK   s4242 F2 S13 boss: cutscene concluída avançando as falas
+  OK   s4242 F2 S13 boss: overlay removido
+  OK   s4242 F2 S13 boss: jogo despausado após a cutscene
+  OK   s4242 F2 S13 boss: marca de cutscene removida
+  OK   s4242 F2 S13 boss: cutscene registrada como exibida
+  OK   s4242 F2 S13 boss: jogador volta a processar
+s4242 F2 S13 boss elite=false objective= music=regente|regente-de-cobre.ogg enemies=REGENTE DE COBRE[HP72]
+  OK   s4242 F2 S13 boss: chefe sem modificador de elite
+  OK   seed 4242: 26 etapas visitadas (26)
+  OK   seed 4242: exatamente uma sala de elite por andar ({ 1: 1, 2: 1 })
+  OK   seed 4242: três cutscenes da run exibidas ([&"supervisor_intro", &"floor2_arrival", &"regente_intro"])
+=== RUN seed=90210 ===
+  OK   s90210 F1 S01 combat: sem cutscene nesta sala
+s90210 F1 S01 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP6], Cospe-Rebite[HP4]
+  OK   s90210 F1 S01 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S02 combat: sem cutscene nesta sala
+s90210 F1 S02 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP7], Cospe-Rebite[HP5]
+  OK   s90210 F1 S02 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S03 combat: sem cutscene nesta sala
+s90210 F1 S03 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP7], Cospe-Rebite[HP5], Cospe-Rebite[HP5]
+  OK   s90210 F1 S03 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S04 shop: sem cutscene nesta sala
+s90210 F1 S04 shop elite=false objective= music=first_floor|first-floor-loop.ogg enemies=
+  OK   s90210 F1 S05 combat: sem cutscene nesta sala
+s90210 F1 S05 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8], Cospe-Rebite[HP5], Cospe-Rebite[HP5]
+  OK   s90210 F1 S05 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S06 combat: sem cutscene nesta sala
+s90210 F1 S06 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8], Cospe-Rebite[HP5], Cospe-Rebite[HP5]
+  OK   s90210 F1 S06 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S07 combat: sem cutscene nesta sala
+s90210 F1 S07 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8], Cospe-Rebite[HP6]
+  OK   s90210 F1 S07 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S08 combat: sem cutscene nesta sala
+s90210 F1 S08 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP9], Cospe-Rebite[HP6], Cospe-Rebite[HP6], Cospe-Rebite[HP6]
+  OK   s90210 F1 S08 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S09 shop: sem cutscene nesta sala
+s90210 F1 S09 shop elite=false objective= music=first_floor|first-floor-loop.ogg enemies=
+  OK   s90210 F1 S10 combat: sem cutscene nesta sala
+s90210 F1 S10 combat elite=true objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP14/robust], Cospe-Rebite[HP9/robust], Cospe-Rebite[HP6/explosive], Cospe-Rebite[HP9/robust]
+  OK   s90210 F1 S10 combat: elite numa sala de combate que não é a primeira
+  OK   s90210 F1 S10 combat: elite não cai na sala de alvos
+  OK   s90210 F1 S10 combat: CombatRoom marcado como elite
+  OK   s90210 F1 S10 combat: todos os inimigos da sala são elite (4 elite, 0 comuns)
+  OK   s90210 F1 S10 combat: marca visual em Tranca-Lata/robust
+  OK   s90210 F1 S10 combat: marca visual em Cospe-Rebite/robust
+  OK   s90210 F1 S10 combat: marca visual em Cospe-Rebite/explosive
+  OK   s90210 F1 S10 combat: marca visual em Cospe-Rebite/robust
+  OK   s90210 F1 S10 combat: Explosivo cria a onda ao morrer
+  OK   s90210 F1 S10 combat: inimigo de elite derruba sucata dobrada ([2])
+  OK   s90210 F1 S11 combat: sem cutscene nesta sala
+s90210 F1 S11 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP9], Guarda de Eixo[HP8]
+  OK   s90210 F1 S11 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S12 combat: sem cutscene nesta sala
+s90210 F1 S12 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP10], Cospe-Rebite[HP7], Cospe-Rebite[HP7]
+  OK   s90210 F1 S12 combat: sala comum sem inimigos de elite
+  OK   s90210 F1 S13 boss: cutscene supervisor_intro abriu
+  OK   s90210 F1 S13 boss: id da cutscene = supervisor_intro
+  OK   s90210 F1 S13 boss: árvore pausada durante a cutscene
+  OK   s90210 F1 S13 boss: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s90210 F1 S13 boss: jogador parado durante a cutscene
+  OK   s90210 F1 S13 boss: chefe parado durante a cutscene
+  OK   s90210 F1 S13 boss: inimigo parado durante a cutscene (SUPERVISOR)
+  OK   s90210 F1 S13 boss: introdução cinematográfica do chefe começou
+  OK   s90210 F1 S13 boss: introdução termina sozinha (28 quadros a mais)
+  OK   s90210 F1 S13 boss: jogo segue pausado após a introdução
+  OK   s90210 F1 S13 boss: 4 a 7 falas (5)
+  OK   s90210 F1 S13 boss: Faísca fala na cena
+  OK   s90210 F1 S13 boss: Ampère fala na cena
+  OK   s90210 F1 S13 boss: cutscene concluída avançando as falas
+  OK   s90210 F1 S13 boss: overlay removido
+  OK   s90210 F1 S13 boss: jogo despausado após a cutscene
+  OK   s90210 F1 S13 boss: marca de cutscene removida
+  OK   s90210 F1 S13 boss: cutscene registrada como exibida
+  OK   s90210 F1 S13 boss: jogador volta a processar
+s90210 F1 S13 boss elite=false objective= music=supervisor|supervisor.ogg enemies=SUPERVISOR[HP60]
+  OK   s90210 F1 S13 boss: chefe sem modificador de elite
+  OK   s90210 F1 S13 boss: música própria do Supervisor (supervisor|supervisor.ogg)
+  OK   s90210 F2 S01 combat: cutscene floor2_arrival abriu
+  OK   s90210 F2 S01 combat: id da cutscene = floor2_arrival
+  OK   s90210 F2 S01 combat: árvore pausada durante a cutscene
+  OK   s90210 F2 S01 combat: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s90210 F2 S01 combat: jogador parado durante a cutscene
+  OK   s90210 F2 S01 combat: inimigo parado durante a cutscene (Sentinela de Relé)
+  OK   s90210 F2 S01 combat: inimigo parado durante a cutscene (Arco-Volta)
+  OK   s90210 F2 S01 combat: sem introdução de chefe nesta cena
+  OK   s90210 F2 S01 combat: 4 a 7 falas (6)
+  OK   s90210 F2 S01 combat: Faísca fala na cena
+  OK   s90210 F2 S01 combat: Ampère fala na cena
+  OK   s90210 F2 S01 combat: cutscene concluída avançando as falas
+  OK   s90210 F2 S01 combat: overlay removido
+  OK   s90210 F2 S01 combat: jogo despausado após a cutscene
+  OK   s90210 F2 S01 combat: marca de cutscene removida
+  OK   s90210 F2 S01 combat: cutscene registrada como exibida
+  OK   s90210 F2 S01 combat: jogador volta a processar
+s90210 F2 S01 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP10], Arco-Volta[HP7]
+  OK   s90210 F2 S01 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S02 combat: sem cutscene nesta sala
+s90210 F2 S02 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP11], Arco-Volta[HP7], Arco-Volta[HP7]
+  OK   s90210 F2 S02 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S03 combat: sem cutscene nesta sala
+s90210 F2 S03 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP11], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s90210 F2 S03 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S04 shop: sem cutscene nesta sala
+s90210 F2 S04 shop elite=false objective= music=substation|pulso-dos-reles.ogg enemies=
+  OK   s90210 F2 S05 combat: sem cutscene nesta sala
+s90210 F2 S05 combat elite=true objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP12/armored], Arco-Volta[HP8/accelerated], Arco-Volta[HP8/accelerated], Arco-Volta[HP8/accelerated]
+  OK   s90210 F2 S05 combat: elite numa sala de combate que não é a primeira
+  OK   s90210 F2 S05 combat: elite não cai na sala de alvos
+  OK   s90210 F2 S05 combat: CombatRoom marcado como elite
+  OK   s90210 F2 S05 combat: todos os inimigos da sala são elite (4 elite, 0 comuns)
+  OK   s90210 F2 S05 combat: marca visual em Sentinela de Relé/armored
+  OK   s90210 F2 S05 combat: marca visual em Arco-Volta/accelerated
+  OK   s90210 F2 S05 combat: marca visual em Arco-Volta/accelerated
+  OK   s90210 F2 S05 combat: marca visual em Arco-Volta/accelerated
+  OK   s90210 F2 S06 combat: sem cutscene nesta sala
+s90210 F2 S06 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP12], Arco-Volta[HP8]
+  OK   s90210 F2 S06 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S07 combat: sem cutscene nesta sala
+s90210 F2 S07 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP12], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s90210 F2 S07 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S08 combat: sem cutscene nesta sala
+s90210 F2 S08 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13], Arco-Volta[HP9], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s90210 F2 S08 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S09 shop: sem cutscene nesta sala
+s90210 F2 S09 shop elite=false objective= music=substation|pulso-dos-reles.ogg enemies=
+  OK   s90210 F2 S10 combat: sem cutscene nesta sala
+s90210 F2 S10 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13], Arco-Volta[HP9]
+  OK   s90210 F2 S10 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S11 combat: sem cutscene nesta sala
+s90210 F2 S11 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s90210 F2 S11 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S12 combat: sem cutscene nesta sala
+s90210 F2 S12 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP14], Arco-Volta[HP9], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s90210 F2 S12 combat: sala comum sem inimigos de elite
+  OK   s90210 F2 S13 boss: cutscene regente_intro abriu
+  OK   s90210 F2 S13 boss: id da cutscene = regente_intro
+  OK   s90210 F2 S13 boss: árvore pausada durante a cutscene
+  OK   s90210 F2 S13 boss: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s90210 F2 S13 boss: jogador parado durante a cutscene
+  OK   s90210 F2 S13 boss: chefe parado durante a cutscene
+  OK   s90210 F2 S13 boss: inimigo parado durante a cutscene (REGENTE DE COBRE)
+  OK   s90210 F2 S13 boss: introdução cinematográfica do chefe começou
+  OK   s90210 F2 S13 boss: introdução termina sozinha (28 quadros a mais)
+  OK   s90210 F2 S13 boss: jogo segue pausado após a introdução
+  OK   s90210 F2 S13 boss: 4 a 7 falas (5)
+  OK   s90210 F2 S13 boss: Faísca fala na cena
+  OK   s90210 F2 S13 boss: Ampère fala na cena
+  OK   s90210 F2 S13 boss: cutscene concluída avançando as falas
+  OK   s90210 F2 S13 boss: overlay removido
+  OK   s90210 F2 S13 boss: jogo despausado após a cutscene
+  OK   s90210 F2 S13 boss: marca de cutscene removida
+  OK   s90210 F2 S13 boss: cutscene registrada como exibida
+  OK   s90210 F2 S13 boss: jogador volta a processar
+s90210 F2 S13 boss elite=false objective= music=regente|regente-de-cobre.ogg enemies=REGENTE DE COBRE[HP72]
+  OK   s90210 F2 S13 boss: chefe sem modificador de elite
+  OK   seed 90210: 26 etapas visitadas (26)
+  OK   seed 90210: exatamente uma sala de elite por andar ({ 1: 1, 2: 1 })
+  OK   seed 90210: três cutscenes da run exibidas ([&"supervisor_intro", &"floor2_arrival", &"regente_intro"])
+=== RUN seed=777 ===
+  OK   s777 F1 S01 combat: sem cutscene nesta sala
+s777 F1 S01 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP6], Cospe-Rebite[HP4]
+  OK   s777 F1 S01 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S02 combat: sem cutscene nesta sala
+s777 F1 S02 combat elite=true objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP7/explosive], Cospe-Rebite[HP8/robust]
+  OK   s777 F1 S02 combat: elite numa sala de combate que não é a primeira
+  OK   s777 F1 S02 combat: elite não cai na sala de alvos
+  OK   s777 F1 S02 combat: CombatRoom marcado como elite
+  OK   s777 F1 S02 combat: todos os inimigos da sala são elite (2 elite, 0 comuns)
+  OK   s777 F1 S02 combat: marca visual em Tranca-Lata/explosive
+  OK   s777 F1 S02 combat: marca visual em Cospe-Rebite/robust
+  OK   s777 F1 S03 combat: sem cutscene nesta sala
+s777 F1 S03 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP7], Cospe-Rebite[HP5], Cospe-Rebite[HP5]
+  OK   s777 F1 S03 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S04 shop: sem cutscene nesta sala
+s777 F1 S04 shop elite=false objective= music=first_floor|first-floor-loop.ogg enemies=
+  OK   s777 F1 S05 combat: sem cutscene nesta sala
+s777 F1 S05 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8], Cospe-Rebite[HP5], Cospe-Rebite[HP5]
+  OK   s777 F1 S05 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S06 combat: sem cutscene nesta sala
+s777 F1 S06 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8], Cospe-Rebite[HP5], Cospe-Rebite[HP5]
+  OK   s777 F1 S06 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S07 combat: sem cutscene nesta sala
+s777 F1 S07 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP8], Cospe-Rebite[HP6], Cospe-Rebite[HP6]
+  OK   s777 F1 S07 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S08 combat: sem cutscene nesta sala
+s777 F1 S08 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP9], Cospe-Rebite[HP6]
+  OK   s777 F1 S08 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S09 shop: sem cutscene nesta sala
+s777 F1 S09 shop elite=false objective= music=first_floor|first-floor-loop.ogg enemies=
+  OK   s777 F1 S10 combat: sem cutscene nesta sala
+s777 F1 S10 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP9], Cospe-Rebite[HP6], Cospe-Rebite[HP6]
+  OK   s777 F1 S10 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S11 combat: sem cutscene nesta sala
+s777 F1 S11 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP9], Guarda de Eixo[HP8], Cospe-Rebite[HP6], Cospe-Rebite[HP6]
+  OK   s777 F1 S11 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S12 combat: sem cutscene nesta sala
+s777 F1 S12 combat elite=false objective= music=first_floor|first-floor-loop.ogg enemies=Tranca-Lata[HP10], Cospe-Rebite[HP7]
+  OK   s777 F1 S12 combat: sala comum sem inimigos de elite
+  OK   s777 F1 S13 boss: cutscene supervisor_intro abriu
+  OK   s777 F1 S13 boss: id da cutscene = supervisor_intro
+  OK   s777 F1 S13 boss: árvore pausada durante a cutscene
+  OK   s777 F1 S13 boss: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s777 F1 S13 boss: jogador parado durante a cutscene
+  OK   s777 F1 S13 boss: chefe parado durante a cutscene
+  OK   s777 F1 S13 boss: inimigo parado durante a cutscene (SUPERVISOR)
+  OK   s777 F1 S13 boss: introdução cinematográfica do chefe começou
+  OK   s777 F1 S13 boss: introdução termina sozinha (28 quadros a mais)
+  OK   s777 F1 S13 boss: jogo segue pausado após a introdução
+  OK   s777 F1 S13 boss: 4 a 7 falas (5)
+  OK   s777 F1 S13 boss: Faísca fala na cena
+  OK   s777 F1 S13 boss: Ampère fala na cena
+  OK   s777 F1 S13 boss: cutscene concluída avançando as falas
+  OK   s777 F1 S13 boss: overlay removido
+  OK   s777 F1 S13 boss: jogo despausado após a cutscene
+  OK   s777 F1 S13 boss: marca de cutscene removida
+  OK   s777 F1 S13 boss: cutscene registrada como exibida
+  OK   s777 F1 S13 boss: jogador volta a processar
+s777 F1 S13 boss elite=false objective= music=supervisor|supervisor.ogg enemies=SUPERVISOR[HP60]
+  OK   s777 F1 S13 boss: chefe sem modificador de elite
+  OK   s777 F1 S13 boss: música própria do Supervisor (supervisor|supervisor.ogg)
+  OK   s777 F2 S01 combat: cutscene floor2_arrival abriu
+  OK   s777 F2 S01 combat: id da cutscene = floor2_arrival
+  OK   s777 F2 S01 combat: árvore pausada durante a cutscene
+  OK   s777 F2 S01 combat: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s777 F2 S01 combat: jogador parado durante a cutscene
+  OK   s777 F2 S01 combat: inimigo parado durante a cutscene (Sentinela de Relé)
+  OK   s777 F2 S01 combat: inimigo parado durante a cutscene (Arco-Volta)
+  OK   s777 F2 S01 combat: inimigo parado durante a cutscene (Arco-Volta)
+  OK   s777 F2 S01 combat: sem introdução de chefe nesta cena
+  OK   s777 F2 S01 combat: 4 a 7 falas (6)
+  OK   s777 F2 S01 combat: Faísca fala na cena
+  OK   s777 F2 S01 combat: Ampère fala na cena
+  OK   s777 F2 S01 combat: cutscene concluída avançando as falas
+  OK   s777 F2 S01 combat: overlay removido
+  OK   s777 F2 S01 combat: jogo despausado após a cutscene
+  OK   s777 F2 S01 combat: marca de cutscene removida
+  OK   s777 F2 S01 combat: cutscene registrada como exibida
+  OK   s777 F2 S01 combat: jogador volta a processar
+s777 F2 S01 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP10], Arco-Volta[HP7], Arco-Volta[HP7]
+  OK   s777 F2 S01 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S02 combat: sem cutscene nesta sala
+s777 F2 S02 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP11], Arco-Volta[HP7], Arco-Volta[HP7], Arco-Volta[HP7]
+  OK   s777 F2 S02 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S03 combat: sem cutscene nesta sala
+s777 F2 S03 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP11], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s777 F2 S03 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S04 shop: sem cutscene nesta sala
+s777 F2 S04 shop elite=false objective= music=substation|pulso-dos-reles.ogg enemies=
+  OK   s777 F2 S05 combat: sem cutscene nesta sala
+s777 F2 S05 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP12], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s777 F2 S05 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S06 combat: sem cutscene nesta sala
+s777 F2 S06 combat elite=true objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP18/robust], Arco-Volta[HP8/accelerated], Arco-Volta[HP12/robust]
+  OK   s777 F2 S06 combat: elite numa sala de combate que não é a primeira
+  OK   s777 F2 S06 combat: elite não cai na sala de alvos
+  OK   s777 F2 S06 combat: CombatRoom marcado como elite
+  OK   s777 F2 S06 combat: todos os inimigos da sala são elite (3 elite, 0 comuns)
+  OK   s777 F2 S06 combat: marca visual em Sentinela de Relé/robust
+  OK   s777 F2 S06 combat: marca visual em Arco-Volta/accelerated
+  OK   s777 F2 S06 combat: marca visual em Arco-Volta/robust
+  OK   s777 F2 S07 combat: sem cutscene nesta sala
+s777 F2 S07 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP12], Arco-Volta[HP8], Arco-Volta[HP8]
+  OK   s777 F2 S07 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S08 combat: sem cutscene nesta sala
+s777 F2 S08 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s777 F2 S08 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S09 shop: sem cutscene nesta sala
+s777 F2 S09 shop elite=false objective= music=substation|pulso-dos-reles.ogg enemies=
+  OK   s777 F2 S10 combat: sem cutscene nesta sala
+s777 F2 S10 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s777 F2 S10 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S11 combat: sem cutscene nesta sala
+s777 F2 S11 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP13], Arco-Volta[HP9], Arco-Volta[HP9]
+  OK   s777 F2 S11 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S12 combat: sem cutscene nesta sala
+s777 F2 S12 combat elite=false objective= music=substation|pulso-dos-reles.ogg enemies=Sentinela de Relé[HP14], Arco-Volta[HP9]
+  OK   s777 F2 S12 combat: sala comum sem inimigos de elite
+  OK   s777 F2 S13 boss: cutscene regente_intro abriu
+  OK   s777 F2 S13 boss: id da cutscene = regente_intro
+  OK   s777 F2 S13 boss: árvore pausada durante a cutscene
+  OK   s777 F2 S13 boss: marca de cutscene ativa (bloqueia o menu de pausa)
+  OK   s777 F2 S13 boss: jogador parado durante a cutscene
+  OK   s777 F2 S13 boss: chefe parado durante a cutscene
+  OK   s777 F2 S13 boss: inimigo parado durante a cutscene (REGENTE DE COBRE)
+  OK   s777 F2 S13 boss: introdução cinematográfica do chefe começou
+  OK   s777 F2 S13 boss: introdução termina sozinha (28 quadros a mais)
+  OK   s777 F2 S13 boss: jogo segue pausado após a introdução
+  OK   s777 F2 S13 boss: 4 a 7 falas (5)
+  OK   s777 F2 S13 boss: Faísca fala na cena
+  OK   s777 F2 S13 boss: Ampère fala na cena
+  OK   s777 F2 S13 boss: cutscene concluída avançando as falas
+  OK   s777 F2 S13 boss: overlay removido
+  OK   s777 F2 S13 boss: jogo despausado após a cutscene
+  OK   s777 F2 S13 boss: marca de cutscene removida
+  OK   s777 F2 S13 boss: cutscene registrada como exibida
+  OK   s777 F2 S13 boss: jogador volta a processar
+s777 F2 S13 boss elite=false objective= music=regente|regente-de-cobre.ogg enemies=REGENTE DE COBRE[HP72]
+  OK   s777 F2 S13 boss: chefe sem modificador de elite
+  OK   seed 777: 26 etapas visitadas (26)
+  OK   seed 777: exatamente uma sala de elite por andar ({ 1: 1, 2: 1 })
+  OK   seed 777: três cutscenes da run exibidas ([&"supervisor_intro", &"floor2_arrival", &"regente_intro"])
+  OK   elites: os 4 modificadores apareceram nas runs ([&"accelerated", &"armored", &"robust", &"explosive"])
+  OK   elites: teste de Blindado executado
+  OK   elites: teste de Explosivo executado
+  OK   elites: teste de sucata dobrada executado
+  OK   seed 7: sala de alvos não é elite
+  OK   time attack: encontrou seed com sala de alvos (7)
+=== TIME ATTACK seed=7 alvos-bonus ===
+  OK   alvos-bonus s7: cronômetro começou
+  OK   alvos-bonus s7: cronômetro corre em tempo real (19.73 → 18.73)
+  OK   alvos-bonus s7: rótulo do cronômetro na tela
+  OK   alvos-bonus s7: cronômetro para com o jogo pausado
+  OK   alvos-bonus s7: alvos presentes (3)
+WARNING: Fonte bitmap do HUD sem glifo para: +
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _draw (res://scripts/ui/hud/bitmap_text.gd:115)
+  OK   alvos-bonus s7: resultado do bônus fica visível antes de concluir a sala
+  OK   alvos-bonus s7: bônus marcado como concedido
+  OK   alvos-bonus s7: bônus de 4 sucata registrado (ganhou 4)
+  OK   alvos-bonus s7: sala concluída ao acertar todos os alvos
+=== TIME ATTACK seed=7 alvos-tempo-esgotado ===
+  OK   alvos-tempo-esgotado s7: cronômetro começou
+  OK   alvos-tempo-esgotado s7: cronômetro corre em tempo real (19.73 → 18.73)
+  OK   alvos-tempo-esgotado s7: rótulo do cronômetro na tela
+  OK   alvos-tempo-esgotado s7: cronômetro para com o jogo pausado
+  OK   alvos-tempo-esgotado s7: tempo esgotado marca o bônus como perdido
+  OK   alvos-tempo-esgotado s7: alvos presentes (3)
+  OK   alvos-tempo-esgotado s7: resultado do bônus fica visível antes de concluir a sala
+  OK   alvos-tempo-esgotado s7: sem bônus após o tempo esgotar (ganhou 0)
+  OK   alvos-tempo-esgotado s7: sala concluída ao acertar todos os alvos
+=== CUTSCENE DE VITÓRIA (avulsa) ===
+  OK   vitória: falas presentes (4)
+  OK   vitória: cutscene concluída
+QA3 RESULT checks=381 failures=0

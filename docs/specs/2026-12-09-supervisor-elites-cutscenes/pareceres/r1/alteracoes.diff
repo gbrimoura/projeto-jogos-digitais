@@ -1,0 +1,647 @@
+diff --git a/scripts/enemy/rivet_worker.gd b/scripts/enemy/rivet_worker.gd
+index 58a5588..f89a2be 100644
+--- a/scripts/enemy/rivet_worker.gd
++++ b/scripts/enemy/rivet_worker.gd
+@@ -2,6 +2,7 @@ class_name RivetWorker
+ extends CharacterBody2D
+ 
+ const RIVET_WARNING_VISUAL_SCRIPT = preload("res://scripts/enemy/rivet_warning_visual.gd")
++const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
+ 
+ ## Inimigo terrestre que patrulha, se reposiciona, trava a mira e dispara.
+ signal defeated
+@@ -135,6 +136,8 @@ func _ready() -> void:
+ func take_damage(amount: int, _source: Node = null) -> bool:
+ 	if _defeated_emitted or health <= 0 or amount <= 0:
+ 		return false
++	if EliteModifiers.absorb_first_hit(self):
++		return false
+ 
+ 	health = maxi(health - amount, 0)
+ 	_flash_remaining = maxf(flash_duration, 0.0)
+diff --git a/scripts/ui/pause/pause_menu.gd b/scripts/ui/pause/pause_menu.gd
+index 2719371..9e5d667 100644
+--- a/scripts/ui/pause/pause_menu.gd
++++ b/scripts/ui/pause/pause_menu.gd
+@@ -196,6 +196,10 @@ func _ready() -> void:
+ 	_apply_settings()
+ 
+ func _input(event: InputEvent) -> void:
++	# A cutscene owns the paused tree and handles Esc itself as "pular".
++	# Leaving Escape to the overlay avoids stacking this menu over the dialogue.
++	if get_tree().has_meta(&"run_dialogue_cutscene_active"):
++		return
+ 	if event is InputEventKey:
+ 		var key := event as InputEventKey
+ 		if key.keycode == KEY_ESCAPE and key.pressed:
+diff --git a/scripts/world/combat_room.gd b/scripts/world/combat_room.gd
+index a77d938..2bd46ea 100644
+--- a/scripts/world/combat_room.gd
++++ b/scripts/world/combat_room.gd
+@@ -9,12 +9,18 @@ signal enemy_defeated(enemy: Node2D)
+ 
+ enum ClearMode { COMBAT, TARGETS }
+ 
++const TARGET_TIME_LIMIT_SECONDS: float = 20.0
++const TARGET_TIME_BONUS_SCRAP: int = 4
++const TARGET_RESULT_REVEAL_SECONDS: float = 0.9
++const HudBitmapTextScript = preload("res://scripts/ui/hud/bitmap_text.gd")
++
+ @export var enemy_group: StringName = &"combat_enemy"
+ @export var counter_label_path: NodePath = NodePath("")
+ @export var status_label_path: NodePath = NodePath("")
+ @export var health_label_path: NodePath = NodePath("")
+ @export var player_path: NodePath = NodePath("../Player")
+ @export var clear_mode: ClearMode = ClearMode.COMBAT
++@export var elite_room: bool = false
+ 
+ var _counter_label: Label
+ var _status_label: Label
+@@ -23,8 +29,16 @@ var _player: Player
+ var _remaining_enemies: Dictionary = {}
+ var _remaining_targets: Dictionary = {}
+ var _required_targets: int = 0
++var _pending_elite_effects: int = 0
+ var _room_was_cleared: bool = false
+ var _player_was_defeated: bool = false
++var _target_timer_label: Control
++var _elite_banner_label: Control
++var _target_timer_started: bool = false
++var _target_timer_expired: bool = false
++var _target_bonus_awarded: bool = false
++var _target_bonus_missed: bool = false
++var _target_time_remaining: float = TARGET_TIME_LIMIT_SECONDS
+ 
+ var room_is_cleared: bool:
+ 	get:
+@@ -49,14 +63,107 @@ func _ready() -> void:
+ 		_on_player_health_changed(_player.current_health, _player.maximum_health)
+ 	if clear_mode == ClearMode.TARGETS:
+ 		_register_targets()
++		_create_target_timer_label()
+ 	else:
+ 		_register_enemies()
++	if elite_room:
++		_show_elite_entry_banner()
+ 	_update_hud()
+ 	if clear_mode == ClearMode.COMBAT and _remaining_enemies.is_empty():
+ 		_clear_room()
+ 	elif clear_mode == ClearMode.TARGETS and _required_targets == 0:
+ 		push_warning("CombatRoom: objetivo de alvos sem alvos registrados; progressão permanece bloqueada.")
+ 
++func _process(delta: float) -> void:
++	if clear_mode != ClearMode.TARGETS or _room_was_cleared or _player_was_defeated:
++		return
++	if not _target_timer_started:
++		if _target_timer_can_start():
++			_target_timer_started = true
++			_target_time_remaining = TARGET_TIME_LIMIT_SECONDS
++	elif not _target_timer_expired:
++		_target_time_remaining = maxf(_target_time_remaining - delta, 0.0)
++		if _target_time_remaining <= 0.0:
++			_target_timer_expired = true
++			_target_bonus_missed = true
++			_update_hud()
++	_update_target_timer_label()
++
++func _target_timer_can_start() -> bool:
++	if _player == null or _player.is_dead or not _player.is_processing():
++		return false
++	var room_root := get_parent()
++	if room_root != null and room_root.has_method("is_gameplay_action_blocked") \
++		and bool(room_root.call("is_gameplay_action_blocked", &"launch_ball")):
++		return false
++	return true
++
++func _create_target_timer_label() -> void:
++	var hud := get_node_or_null("HUD") as CanvasLayer
++	if hud == null:
++		return
++	_target_timer_label = Control.new()
++	_target_timer_label.set_script(HudBitmapTextScript)
++	_target_timer_label.name = "TargetTimeAttackLabel"
++	_target_timer_label.anchor_left = 0.5
++	_target_timer_label.anchor_right = 0.5
++	_target_timer_label.offset_left = -96.0
++	_target_timer_label.offset_right = 96.0
++	_target_timer_label.offset_top = 8.0
++	_target_timer_label.offset_bottom = 20.0
++	_target_timer_label.pivot_offset = Vector2(96.0, 6.0)
++	_target_timer_label.scale = Vector2(2.0, 2.0)
++	_target_timer_label.set("center_text", true)
++	_target_timer_label.set("max_lines", 1)
++	_target_timer_label.set("font_color", Color("#e8d8b5"))
++	_target_timer_label.set("text", "TEMPO 20.0s - EXTRA 4")
++	hud.add_child(_target_timer_label)
++	_update_target_timer_label()
++
++func _update_target_timer_label() -> void:
++	if _target_timer_label == null:
++		return
++	if _target_bonus_awarded:
++		_target_timer_label.set("text", "BONUS +%d SUCATA" % TARGET_TIME_BONUS_SCRAP)
++		_target_timer_label.set("font_color", Color("#52bac7"))
++	elif _target_bonus_missed:
++		_target_timer_label.set("text", "EXTRA PERDIDO")
++		_target_timer_label.set("font_color", Color("#e86b69"))
++	else:
++		var displayed_time := _target_time_remaining if _target_timer_started else TARGET_TIME_LIMIT_SECONDS
++		_target_timer_label.set(
++			"text", "TEMPO %.1fs - EXTRA %d" % [displayed_time, TARGET_TIME_BONUS_SCRAP]
++		)
++
++func _show_elite_entry_banner() -> void:
++	var hud := get_node_or_null("HUD") as CanvasLayer
++	if hud == null:
++		return
++	_elite_banner_label = Control.new()
++	_elite_banner_label.set_script(HudBitmapTextScript)
++	_elite_banner_label.name = "EliteEntryBanner"
++	_elite_banner_label.anchor_left = 0.5
++	_elite_banner_label.anchor_right = 0.5
++	_elite_banner_label.anchor_top = 0.5
++	_elite_banner_label.anchor_bottom = 0.5
++	_elite_banner_label.offset_left = -96.0
++	_elite_banner_label.offset_right = 96.0
++	_elite_banner_label.offset_top = -70.0
++	_elite_banner_label.offset_bottom = -58.0
++	_elite_banner_label.pivot_offset = Vector2(96.0, 6.0)
++	_elite_banner_label.scale = Vector2(2.0, 2.0)
++	_elite_banner_label.set("center_text", true)
++	_elite_banner_label.set("max_lines", 1)
++	_elite_banner_label.set("font_color", Color("#d2a75c"))
++	_elite_banner_label.set("text", "ELITE")
++	_elite_banner_label.modulate.a = 0.0
++	hud.add_child(_elite_banner_label)
++	var tween := create_tween()
++	tween.tween_property(_elite_banner_label, "modulate:a", 1.0, 0.15)
++	tween.tween_interval(1.45)
++	tween.tween_property(_elite_banner_label, "modulate:a", 0.0, 0.4)
++	tween.tween_callback(_elite_banner_label.queue_free)
++
+ func is_target_objective() -> bool:
+ 	return clear_mode == ClearMode.TARGETS
+ 
+@@ -64,11 +171,16 @@ func get_objective_status_text() -> String:
+ 	if clear_mode != ClearMode.TARGETS:
+ 		return ""
+ 	var completed := _required_targets - _remaining_targets.size()
++	if _target_bonus_awarded:
++		return "ALVO %d/%d — EXTRA %d" % [completed, _required_targets, TARGET_TIME_BONUS_SCRAP]
++	if _target_bonus_missed:
++		return "ALVO %d/%d — EXTRA PERDIDO" % [completed, _required_targets]
+ 	if _room_was_cleared:
+-		return "ALVOS %d/%d CONCLUÍDOS" % [completed, _required_targets]
++		return "ALVO %d/%d CONCLUÍDO" % [completed, _required_targets]
+ 	if _player_was_defeated:
+-		return "ALVOS %d/%d" % [completed, _required_targets]
+-	return "ALVOS %d/%d. ACERTE COM A BOLA" % [completed, _required_targets]
++		return "ALVO %d/%d" % [completed, _required_targets]
++	var shown_time := _target_time_remaining if _target_timer_started else TARGET_TIME_LIMIT_SECONDS
++	return "ALVO %d/%d — TEMPO %.1fs" % [completed, _required_targets, shown_time]
+ 
+ func _register_targets() -> void:
+ 	var room := get_parent()
+@@ -90,8 +202,19 @@ func _on_target_hit(target: Node) -> void:
+ 		or not _remaining_targets.has(target):
+ 		return
+ 	_remaining_targets.erase(target)
++	if _required_targets > 0 and _remaining_targets.is_empty():
++		if _target_timer_started and not _target_timer_expired and _target_time_remaining > 0.0:
++			var controller := get_tree().get_first_node_in_group(&"run_controller")
++			if controller != null and controller.has_method("register_temporary_scrap"):
++				_target_bonus_awarded = bool(controller.call("register_temporary_scrap", TARGET_TIME_BONUS_SCRAP))
++			if not _target_bonus_awarded:
++				_target_bonus_missed = true
++		else:
++			_target_bonus_missed = true
+ 	_update_hud()
++	_update_target_timer_label()
+ 	if _required_targets > 0 and _remaining_targets.is_empty():
++		await get_tree().create_timer(TARGET_RESULT_REVEAL_SECONDS).timeout
+ 		_clear_room()
+ 
+ func _register_enemies() -> void:
+@@ -133,10 +256,24 @@ func unregister_enemy(enemy: Node) -> bool:
+ 	if is_instance_valid(enemy) and enemy.is_connected("defeated", callback):
+ 		enemy.disconnect("defeated", callback)
+ 	_update_hud()
+-	if _remaining_enemies.is_empty():
++	if _remaining_enemies.is_empty() and _pending_elite_effects <= 0:
+ 		_clear_room()
+ 	return true
+ 
++func register_pending_elite_effect() -> bool:
++	if clear_mode != ClearMode.COMBAT or _room_was_cleared or _player_was_defeated:
++		return false
++	_pending_elite_effects += 1
++	return true
++
++func complete_pending_elite_effect() -> void:
++	if _pending_elite_effects <= 0:
++		return
++	_pending_elite_effects -= 1
++	if _pending_elite_effects == 0 and clear_mode == ClearMode.COMBAT \
++		and _remaining_enemies.is_empty() and not _player_was_defeated:
++		_clear_room()
++
+ func _on_enemy_defeated(enemy: Node) -> void:
+ 	if clear_mode != ClearMode.COMBAT or _player_was_defeated or _room_was_cleared or not _remaining_enemies.has(enemy):
+ 		return
+@@ -144,11 +281,12 @@ func _on_enemy_defeated(enemy: Node) -> void:
+ 	_remaining_enemies.erase(enemy)
+ 	enemy_defeated.emit(enemy as Node2D)
+ 	_update_hud()
+-	if _remaining_enemies.is_empty():
++	if _remaining_enemies.is_empty() and _pending_elite_effects <= 0:
+ 		_clear_room()
+ 
+ func _clear_room() -> void:
+-	if _player_was_defeated or _room_was_cleared:
++	if _player_was_defeated or _room_was_cleared \
++		or (clear_mode == ClearMode.COMBAT and _pending_elite_effects > 0 and _remaining_enemies.is_empty()):
+ 		return
+ 
+ 	_room_was_cleared = true
+@@ -189,10 +327,14 @@ func _update_hud() -> void:
+ 		if _status_label != null:
+ 			if _player_was_defeated:
+ 				_status_label.text = "DERROTA — PRESSIONE R PARA REINICIAR"
++			elif _target_bonus_awarded:
++				_status_label.text = "ALVOS CONCLUÍDOS — +%d SUCATA" % TARGET_TIME_BONUS_SCRAP
+ 			elif _room_was_cleared:
+-				_status_label.text = "ALVOS CONCLUÍDOS"
++				_status_label.text = "ALVOS CONCLUÍDOS — BÔNUS PERDIDO"
++			elif _target_bonus_missed:
++				_status_label.text = "BÔNUS PERDIDO — ACERTE OS ALVOS"
+ 			else:
+-				_status_label.text = "ALVO MÓVEL — SÓ A BOLA LANÇADA CONTA"
++				_status_label.text = "ALVOS MÓVEIS — BOLA LANÇADA CONTA"
+ 		return
+ 	var remaining := _remaining_enemies.size()
+ 	if _counter_label != null:
+diff --git a/scripts/world/main.gd b/scripts/world/main.gd
+index b23c905..11eff5d 100644
+--- a/scripts/world/main.gd
++++ b/scripts/world/main.gd
+@@ -32,6 +32,7 @@ const ShopVendorScene: PackedScene = preload("res://scenes/shop/shop_vendor.tscn
+ const ShopOfferScene: PackedScene = preload("res://scenes/shop/shop_offer.tscn")
+ const DESTRUCTIBLE_SEED_SALT: int = 0x5F3759DF
+ const Floor2Variants = preload("res://scripts/enemy/floor2_variants.gd")
++const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
+ const SUBSTATION_FLOOR: int = 2
+ const SUBSTATION_BACKGROUND: Texture2D = preload("res://assets/floor2/environment/subestacao.png")
+ # Descriptor indices follow this order; RunController uses the same variant count.
+@@ -1276,6 +1277,12 @@ func configure_run_managed(
+ 	_managed_room_descriptor = room_descriptor.duplicate(true)
+ 	_managed_run_build = shared_build
+ 	_managed_enemy_level_config = enemy_level_config
++	var elite_room := bool(room_descriptor.get("elite", false)) \
++		and StringName(room_descriptor.get("room_kind", &"combat")) == &"combat" \
++		and not fixed_boss_arena
++	var managed_encounter := get_node_or_null("CombatRoom") as CombatRoom
++	if managed_encounter != null:
++		managed_encounter.elite_room = elite_room
+ 	reward_enabled = offer_build_upgrade and StringName(room_descriptor.get("room_kind", &"combat")) != &"shop"
+ 	room_layout_seed = requested_seed
+ 	if fixed_boss_arena:
+@@ -1298,8 +1305,25 @@ func configure_run_managed(
+ 		if not _target_objective_active:
+ 			_configure_ranged_enemy_variant(StringName(room_descriptor.get("ranged_enemy_variant", &"")))
+ 			_configure_combat_group(enemy_level_config)
++	if elite_room and not _target_objective_active:
++		_apply_managed_elite_modifiers()
+ 	return true
+ 
++func _apply_managed_elite_modifiers() -> void:
++	var modifiers: Dictionary = _managed_room_descriptor.get("elite_modifiers", {})
++	var melee := get_node_or_null("TrainingTarget") as TrainingTarget
++	var ranged := get_node_or_null("RivetWorker") as RivetWorker
++	if melee != null:
++		EliteModifiers.apply_to_enemy(melee, StringName(modifiers.get("melee", &"")))
++	if ranged != null:
++		EliteModifiers.apply_to_enemy(ranged, StringName(modifiers.get("ranged", &"")))
++	for reinforcement_index in range(1, 3):
++		var reinforcement := get_node_or_null("RivetWorkerReinforcement%d" % reinforcement_index) as RivetWorker
++		if reinforcement == null:
++			continue
++		var role := StringName("reinforcement_%d" % reinforcement_index)
++		EliteModifiers.apply_to_enemy(reinforcement, StringName(modifiers.get(role, &"")))
++
+ func _configure_ranged_enemy_variant(variant: StringName) -> void:
+ 	if variant == &"":
+ 		return
+@@ -1912,9 +1936,14 @@ func is_gameplay_action_blocked(action: StringName) -> bool:
+ 
+ func _on_enemy_defeated(enemy: Node2D) -> void:
+ 	if _run_controller_managed and is_instance_valid(enemy):
+-		_spawn_enemy_scrap.call_deferred(enemy.global_position - Vector2(0.0, 14.0))
++		var enemy_origin := enemy.global_position - Vector2(0.0, 14.0)
++		if EliteModifiers.is_elite(enemy):
++			EliteModifiers.trigger_on_defeated(enemy)
++			_spawn_enemy_scrap.call_deferred(enemy_origin, EliteModifiers.ELITE_SCRAP_AMOUNT)
++		else:
++			_spawn_enemy_scrap.call_deferred(enemy_origin, 1)
+ 
+-func _spawn_enemy_scrap(origin: Vector2) -> void:
++func _spawn_enemy_scrap(origin: Vector2, amount: int = 1) -> void:
+ 	if not is_inside_tree() or _death_pending or _transition_in_progress:
+ 		return
+ 	var controller := _get_run_controller()
+@@ -1938,6 +1967,7 @@ func _spawn_enemy_scrap(origin: Vector2) -> void:
+ 
+ 	var pickup := ScrapPickupScene.instantiate() as ScrapPickup
+ 	pickup.position = to_local(landing)
++	pickup.amount = maxi(amount, 1)
+ 	pickup.configure_enemy_drop(to_local(origin))
+ 	add_child(pickup)
+ 
+diff --git a/scripts/world/run_controller.gd b/scripts/world/run_controller.gd
+index 1560517..8f46df5 100644
+--- a/scripts/world/run_controller.gd
++++ b/scripts/world/run_controller.gd
+@@ -8,6 +8,8 @@ const RoomTransition = preload("res://scripts/world/room_transition.gd")
+ const RoomRunLayout = preload("res://scripts/world/room_run_layout.gd")
+ const UpgradeCatalogScript = preload("res://scripts/progression/upgrade_catalog.gd")
+ const ShopItemCatalogScript = preload("res://scripts/progression/shop_item_catalog.gd")
++const RunCutscenesScript = preload("res://scripts/narrative/run_cutscenes.gd")
++const DialogueCutsceneScene: PackedScene = preload("res://scenes/narrative/dialogue_cutscene.tscn")
+ const DEFAULT_ENEMY_LEVEL_CONFIG: EnemyLevelConfigResource = preload("res://resources/progression/enemy_levels.tres")
+ const HudBitmapTextScript = preload("res://scripts/ui/hud/bitmap_text.gd")
+ const SHOP_REFRESH_LIMIT: int = 3
+@@ -18,6 +20,10 @@ const FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT: int = 0x53504543
+ const SUBSTATION_BACKGROUND_FLOOR: int = 2
+ const SUBSTATION_BACKGROUND_VARIANT_COUNT: int = 4 # Keep in sync with main.gd's SUBSTATION_BACKGROUND_VARIANTS.
+ const SUBSTATION_BACKGROUND_VARIANT_SEED_SALT: int = 0x53424632
++const ELITE_ROOM_SEED_SALT: int = 0x454C4954
++const ELITE_MODIFIER_SEED_SALT: int = 0x454D4F44
++const ELITE_MODIFIERS: Array[StringName] = [&"armored", &"accelerated", &"explosive", &"robust"]
++const RUN_CUTSCENE_ACTIVE_META: StringName = &"run_dialogue_cutscene_active"
+ 
+ @export_range(1, 20) var floors_per_run: int = 8
+ @export_range(1, 10) var common_rooms_per_floor: int = 10
+@@ -96,6 +102,8 @@ var _boss_reward_applied: bool = false
+ var _initial_floor_plan_error: String = ""
+ var _permanent_health_rank: int = 0
+ var _completed_combat_rooms: Dictionary = {}
++var _shown_run_cutscenes: Dictionary = {}
++var _active_run_cutscene: DialogueCutscene
+ var _workshop_reward: int = 0
+ var _workshop_reward_saved: bool = false
+ var _workshop_reward_staged: bool = false
+@@ -193,6 +201,7 @@ func _prepare_current_floor_plan() -> bool:
+ 	if not _insert_shop_descriptors(_floor_room_descriptors, current_floor):
+ 		_initial_floor_plan_error = "ERRO: não foi possível inserir a loja na rota gerada."
+ 		return false
++	_assign_elite_encounter(_floor_room_descriptors, current_floor)
+ 	_assign_floor_background_variants(_floor_room_descriptors, current_floor)
+ 	_last_room_family = StringName(result.get("last_family", _last_room_family))
+ 	_initial_floor_plan_error = ""
+@@ -254,6 +263,40 @@ func _assign_floor_background_variants(descriptors: Array[Dictionary], floor_ind
+ 		descriptors[index] = descriptor
+ 		previous_variant = selected_variant
+ 
++func _assign_elite_encounter(descriptors: Array[Dictionary], floor_index: int) -> void:
++	var eligible_indices: Array[int] = []
++	for index in range(descriptors.size()):
++		var descriptor: Dictionary = descriptors[index]
++		if index == 0 or StringName(descriptor.get("room_kind", &"combat")) != &"combat":
++			continue
++		if StringName(descriptor.get("room_objective", &"")) != &"":
++			continue
++		eligible_indices.append(index)
++	if eligible_indices.is_empty():
++		return
++
++	var choice_rng := RandomNumberGenerator.new()
++	choice_rng.seed = int(hash([_resolved_run_seed, floor_index, ELITE_ROOM_SEED_SALT]))
++	if choice_rng.seed == 0:
++		choice_rng.seed = 1
++	var chosen_index := eligible_indices[choice_rng.randi_range(0, eligible_indices.size() - 1)]
++	var descriptor: Dictionary = descriptors[chosen_index]
++	var modifier_rng := RandomNumberGenerator.new()
++	modifier_rng.seed = int(hash([
++		_resolved_run_seed,
++		floor_index,
++		int(descriptor.get("room_seed", 0)),
++		ELITE_MODIFIER_SEED_SALT,
++	]))
++	if modifier_rng.seed == 0:
++		modifier_rng.seed = 1
++	var modifiers: Dictionary = {}
++	for role: StringName in [&"melee", &"ranged", &"reinforcement_1", &"reinforcement_2"]:
++		modifiers[role] = ELITE_MODIFIERS[modifier_rng.randi_range(0, ELITE_MODIFIERS.size() - 1)]
++	descriptor["elite"] = true
++	descriptor["elite_modifiers"] = modifiers
++	descriptors[chosen_index] = descriptor
++
+ func _find_combat_descriptor_index(descriptors: Array[Dictionary], combat_ordinal: int) -> int:
+ 	if combat_ordinal < 1:
+ 		return -1
+@@ -465,6 +508,7 @@ func _next_stage_proposal() -> Dictionary:
+ 				"descriptors": [],
+ 				"last_family": proposed_last_family,
+ 			}
++		_assign_elite_encounter(proposed_descriptors, proposed_floor)
+ 		_assign_floor_background_variants(proposed_descriptors, proposed_floor)
+ 		proposed_last_family = StringName(result.get("last_family", proposed_last_family))
+ 	else:
+@@ -754,6 +798,7 @@ func _load_current_encounter(retry_proposal: Dictionary = {}) -> bool:
+ 	_commit_room_candidate(candidate, candidate_player, proposal, null)
+ 	_dismiss_technical_error()
+ 	_release_technical_error_pause()
++	_start_current_room_cutscene_if_needed(false)
+ 	return true
+ 
+ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
+@@ -930,6 +975,7 @@ func _advance_after_room(completed_room: Node, transition_token: int) -> void:
+ 
+ 	if _is_final_boss():
+ 		_run_ended = true
++		await _play_run_cutscene(&"run_victory")
+ 		_show_victory_screen()
+ 		return
+ 
+@@ -1425,10 +1471,72 @@ func _finish_managed_transition(release_owned_pause: bool) -> void:
+ 		_transition_fade_layer.queue_free()
+ 	_transition_fade_layer = null
+ 	_transition_fade_rect = null
+-	if release_owned_pause and not _run_ended and _owned_transition_pause and get_tree().paused:
+-		get_tree().paused = false
++	var tree: SceneTree = get_tree()
++	if release_owned_pause and not _run_ended and _owned_transition_pause and tree.paused:
++		var cutscene_id: StringName = _cutscene_id_for_room(current_room_instance)
++		if not cutscene_id.is_empty() and not _shown_run_cutscenes.has(cutscene_id):
++			# Hand the transition pause directly to the cutscene so the new room
++			# cannot advance before its entrance dialogue starts.
++			_owned_transition_pause = false
++			call_deferred("_play_run_cutscene", cutscene_id, true)
++			return
++		tree.paused = false
+ 	_owned_transition_pause = false
+ 
++
++func _start_current_room_cutscene_if_needed(pause_already_owned: bool) -> void:
++	var cutscene_id: StringName = _cutscene_id_for_room(current_room_instance)
++	if cutscene_id.is_empty() or _shown_run_cutscenes.has(cutscene_id):
++		return
++	_play_run_cutscene(cutscene_id, pause_already_owned)
++
++
++func _cutscene_id_for_room(room: Node) -> StringName:
++	if room == null or not is_instance_valid(room) or room != current_room_instance:
++		return &""
++	var room_kind: StringName = _current_room_kind()
++	if room_kind == &"boss" and current_floor == 1 \
++		and room.get_node_or_null("SupervisorCaldeira") != null:
++		return &"supervisor_intro"
++	if room_kind == &"combat" and current_floor == 2 and current_stage_index == 1:
++		return &"floor2_arrival"
++	if room_kind == &"boss" and current_floor == 2 \
++		and room.get_node_or_null("RegenteCobre") != null:
++		return &"regente_intro"
++	return &""
++
++
++func _play_run_cutscene(cutscene_id: StringName, pause_already_owned: bool = false) -> void:
++	if cutscene_id.is_empty() or _shown_run_cutscenes.has(cutscene_id) \
++		or is_instance_valid(_active_run_cutscene):
++		return
++	var definition: Dictionary = RunCutscenesScript.get_cutscene(cutscene_id)
++	if definition.is_empty():
++		return
++	var overlay: DialogueCutscene = DialogueCutsceneScene.instantiate() as DialogueCutscene
++	if overlay == null:
++		return
++	overlay.configure(cutscene_id, definition)
++	var tree: SceneTree = get_tree()
++	var owns_pause: bool = pause_already_owned or not tree.paused
++	if not tree.paused:
++		tree.paused = true
++	var created_pause_meta: bool = not tree.has_meta(RUN_CUTSCENE_ACTIVE_META)
++	if created_pause_meta:
++		tree.set_meta(RUN_CUTSCENE_ACTIVE_META, cutscene_id)
++	_shown_run_cutscenes[cutscene_id] = true
++	_active_run_cutscene = overlay
++	add_child(overlay)
++	await overlay.finished
++	if _active_run_cutscene == overlay:
++		_active_run_cutscene = null
++	if is_instance_valid(overlay):
++		overlay.queue_free()
++	if created_pause_meta and tree.has_meta(RUN_CUTSCENE_ACTIVE_META):
++		tree.remove_meta(RUN_CUTSCENE_ACTIVE_META)
++	if owns_pause and tree.paused:
++		tree.paused = false
++
+ func _hide_managed_transition_fade() -> void:
+ 	if is_instance_valid(_transition_fade_rect):
+ 		_set_managed_fade_alpha(0.0)
+@@ -1580,7 +1688,8 @@ func _retry_initial_load() -> void:
+ 
+ 
+ func _unhandled_input(event: InputEvent) -> void:
+-	if not _run_ended or _returning_to_lobby or not event is InputEventKey:
++	if is_instance_valid(_active_run_cutscene) or not _run_ended \
++		or _returning_to_lobby or not event is InputEventKey:
+ 		return
+ 	var key_event: InputEventKey = event as InputEventKey
+ 	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_R:
+@@ -1677,7 +1786,9 @@ func _fail_run(message: String) -> void:
+ 	_present_technical_error(message, _current_stage_proposal(), current_room_instance, &"initial_load", current_room_instance == null)
+ 
+ func is_pause_menu_available() -> bool:
+-	if _run_ended or transition_pending or _restart_in_progress or is_instance_valid(_technical_error_layer) or is_instance_valid(_transition_fade_layer) or is_instance_valid(_active_reward_screen) or not is_instance_valid(current_room_instance):
++	if _run_ended or transition_pending or _restart_in_progress or is_instance_valid(_active_run_cutscene) \
++		or is_instance_valid(_technical_error_layer) or is_instance_valid(_transition_fade_layer) \
++		or is_instance_valid(_active_reward_screen) or not is_instance_valid(current_room_instance):
+ 		return false
+ 	if current_room_instance.has_method("is_gameplay_action_blocked") and bool(current_room_instance.call("is_gameplay_action_blocked", &"interact")):
+ 		return false
+diff --git a/scripts/world/scrap_pickup.gd b/scripts/world/scrap_pickup.gd
+index f928ed5..5a1de14 100644
+--- a/scripts/world/scrap_pickup.gd
++++ b/scripts/world/scrap_pickup.gd
+@@ -57,7 +57,11 @@ func _on_body_entered(body: Node2D) -> void:
+ 		if not controller.has_method("is_active_room_instance") \
+ 			or not bool(controller.call("is_active_room_instance", get_parent())):
+ 			continue
+-		if bool(controller.call("register_temporary_scrap", amount, not _enemy_drop)):
++		if bool(controller.call(
++			"register_temporary_scrap",
++			amount,
++			not _enemy_drop
++		)):
+ 			_collect()
+ 			return
+ 
+diff --git a/scripts/world/training_target.gd b/scripts/world/training_target.gd
+index 78d4f3d..7a97e0f 100644
+--- a/scripts/world/training_target.gd
++++ b/scripts/world/training_target.gd
+@@ -10,6 +10,7 @@ enum LocomotionState { GROUND, PREPARE, FLIGHT, FALLING, LANDING }
+ 
+ const JumpSolver = preload("res://scripts/enemy/tranca_lata_jump.gd")
+ const PursuitSolver = preload("res://scripts/enemy/tranca_lata_pursuit.gd")
++const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
+ 
+ const PLAYER_MASK: int = 2
+ const WORLD_MASK: int = 1
+@@ -122,6 +123,7 @@ var _jump_source_top: float = 0.0
+ var _jump_facing_direction: int = 1
+ var _jump_escape_direction: int = 0
+ var _decisions_suspended: bool = false
++var _elite_speed_multiplier: float = 1.0
+ 
+ func configure_level(level: int, level_config: EnemyLevelConfigResource) -> bool:
+ 	if is_inside_tree() or level < 1 or level_config == null:
+@@ -140,6 +142,9 @@ func configure_level(level: int, level_config: EnemyLevelConfigResource) -> bool
+ 	)
+ 	return true
+ 
++func set_elite_speed_multiplier(multiplier: float) -> void:
++	_elite_speed_multiplier = clampf(multiplier, 1.0, 2.0)
++
+ func _ready() -> void:
+ 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+ 	collision_mask = PATROL_MASK
+@@ -197,6 +202,8 @@ func _parent_room_allows_enemy_activation() -> bool:
+ func take_damage(amount: int, _source: Node = null) -> bool:
+ 	if _defeated_emitted or health <= 0 or amount <= 0:
+ 		return false
++	if EliteModifiers.absorb_first_hit(self):
++		return false
+ 
+ 	health = maxi(health - amount, 0)
+ 	_flash_remaining = maxf(flash_duration, 0.0)
+@@ -260,7 +267,9 @@ func _physics_process(delta: float) -> void:
+ 		return
+ 	if _attack_state == AttackState.IDLE:
+ 		var previous_cooldown := _jump_cooldown_remaining
+-		_jump_cooldown_remaining = maxf(_jump_cooldown_remaining - physics_step, 0.0)
++		_jump_cooldown_remaining = maxf(
++			_jump_cooldown_remaining - physics_step * _elite_speed_multiplier, 0.0
++		)
+ 		if previous_cooldown > 0.0 and _jump_cooldown_remaining <= 0.0:
+ 			_pursuit_replan_remaining = 0.0
+ 	match _attack_state:
+@@ -758,7 +767,7 @@ func _move_toward_pursuit_x(target_x: float, delta: float, support: SolidPlatfor
+ 	var direction := signf(dx)
+ 	if absf(dx) > PURSUIT_DIRECTION_DEADZONE:
+ 		_patrol_direction = int(direction)
+-	var requested_dx := direction * minf(absf(dx), PURSUIT_SPEED * delta)
++	var requested_dx := direction * minf(absf(dx), PURSUIT_SPEED * _elite_speed_multiplier * delta)
+ 	var collision: KinematicCollision2D = move_and_collide(Vector2(requested_dx, 0.0), true, 0.0)
+ 	var safe_dx := requested_dx
+ 	if collision != null:
+@@ -1493,7 +1502,9 @@ func _advance_patrol(delta: float) -> void:
+ 	if distance_to_bound <= MOVEMENT_EPSILON:
+ 		_turn_patrol_around()
+ 		return
+-	var requested_dx := float(_patrol_direction) * minf(PATROL_SPEED * delta, distance_to_bound)
++	var requested_dx := float(_patrol_direction) * minf(
++		PATROL_SPEED * _elite_speed_multiplier * delta, distance_to_bound
++	)
+ 	if absf(requested_dx) < MOVEMENT_EPSILON:
+ 		_patrol_moving = false
+ 		_update_visuals()

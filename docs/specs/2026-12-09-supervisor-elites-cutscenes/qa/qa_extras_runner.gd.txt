@@ -1,0 +1,411 @@
+extends Node
+
+## QA da rodada Supervisor/elites/time attack/cutscenes. Percorre runs gerenciadas
+## emitindo a progressão de cada sala, sem vitória/derrota (não grava no save).
+## A cutscene de vitória é exibida avulsa.
+
+const RunCutscenes = preload("res://scripts/narrative/run_cutscenes.gd")
+const DialogueCutsceneScene: PackedScene = preload("res://scenes/narrative/dialogue_cutscene.tscn")
+const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
+
+var _capture_dir: String = OS.get_environment("QA2_CAPTURE")
+var _failures: Array[String] = []
+var _checks := 0
+var _keep_alive: Player
+var _elite_mods_seen := {}
+var _armored_tested := false
+var _explosive_tested := false
+var _scrap_tested := false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_main()
+
+func check(condition: bool, label: String) -> void:
+	_checks += 1
+	if condition:
+		print("  OK   ", label)
+	else:
+		print("  FAIL ", label)
+		_failures.append(label)
+
+func frames(count: int) -> void:
+	for i in count:
+		if is_instance_valid(_keep_alive) and _keep_alive.health != null and not _keep_alive.health.is_dead:
+			if _keep_alive.health.current_health < _keep_alive.health.maximum_health:
+				_keep_alive.health.heal(99)
+		await get_tree().process_frame
+
+func _capture(name: String) -> void:
+	if _capture_dir == "":
+		return
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	image.save_png(_capture_dir.path_join(name + ".png"))
+
+func _main() -> void:
+	var only_targets := OS.get_environment("QA3_ONLY_TARGETS") == "1"
+	for run_seed: int in ([] if only_targets else [4242, 90210, 777]):
+		await _walk_run(run_seed)
+	if not only_targets:
+		_check_elite_totals()
+	var target_seed := await _find_target_seed()
+	check(target_seed >= 0, "time attack: encontrou seed com sala de alvos (%d)" % target_seed)
+	if target_seed >= 0:
+		await _target_room(target_seed, true)
+		await _target_room(target_seed, false)
+	if not only_targets:
+		await _victory_cutscene()
+	_finish()
+
+func _check_elite_totals() -> void:
+	check(_elite_mods_seen.size() == 4, "elites: os 4 modificadores apareceram nas runs (%s)" % [_elite_mods_seen.keys()])
+	check(_armored_tested, "elites: teste de Blindado executado")
+	check(_explosive_tested, "elites: teste de Explosivo executado")
+	check(_scrap_tested, "elites: teste de sucata dobrada executado")
+
+func _finish() -> void:
+	print("QA3 RESULT checks=%d failures=%d" % [_checks, _failures.size()])
+	for failure in _failures:
+		print("QA3 FAILURE: ", failure)
+	get_tree().quit(1 if _failures.size() > 0 else 0)
+
+func _context() -> String:
+	var soundtrack := get_tree().root.get_node_or_null("SeleniteSoundtrack")
+	if soundtrack == null:
+		return "?"
+	return String(soundtrack.get("_last_context")) + "|" + String(soundtrack.get("_active_path")).get_file()
+
+func _start_run(run_seed: int) -> Node:
+	var run := (load("res://run_root.tscn") as PackedScene).instantiate()
+	run.set("run_seed", run_seed)
+	run.set("randomize_run_seed", false)
+	get_tree().root.add_child(run)
+	get_tree().current_scene = run
+	return run
+
+func _end_run(run: Node) -> void:
+	_keep_alive = null
+	var cutscene: Node = run.get("_active_run_cutscene")
+	if is_instance_valid(cutscene):
+		cutscene.queue_free()
+	if get_tree().has_meta(&"run_dialogue_cutscene_active"):
+		get_tree().remove_meta(&"run_dialogue_cutscene_active")
+	get_tree().paused = false
+	get_tree().current_scene = null
+	run.queue_free()
+	await frames(3)
+
+func _room_enemies(room: Node) -> Array[Node]:
+	var result: Array[Node] = []
+	for enemy in get_tree().get_nodes_in_group("combat_enemy"):
+		if room.is_ancestor_of(enemy) and int(enemy.get("health")) > 0:
+			result.append(enemy)
+	return result
+
+## Espera e conduz a cutscene esperada da sala, se houver.
+func _handle_cutscene(run: Node, room: Node, expected: StringName, tag: String, capture_name: String) -> void:
+	var cutscene: Node = null
+	for i in 90:
+		cutscene = run.get("_active_run_cutscene")
+		if is_instance_valid(cutscene):
+			break
+		await frames(1)
+	if expected.is_empty():
+		check(not is_instance_valid(cutscene), tag + ": sem cutscene nesta sala")
+		return
+	check(is_instance_valid(cutscene), tag + ": cutscene " + String(expected) + " abriu")
+	if not is_instance_valid(cutscene):
+		return
+	check(StringName(cutscene.get("_cutscene_id")) == expected, tag + ": id da cutscene = " + String(expected))
+	check(get_tree().paused, tag + ": árvore pausada durante a cutscene")
+	check(get_tree().has_meta(&"run_dialogue_cutscene_active"), tag + ": marca de cutscene ativa (bloqueia o menu de pausa)")
+	var player := room.get_node_or_null("Player") as Node
+	check(player != null and not player.can_process(), tag + ": jogador parado durante a cutscene")
+	for boss_name in ["SupervisorCaldeira", "RegenteCobre"]:
+		var boss := room.get_node_or_null(boss_name)
+		if boss != null:
+			var boss_pos := (boss as Node2D).global_position
+			await frames(30)
+			check(not boss.can_process() and (boss as Node2D).global_position == boss_pos, tag + ": chefe parado durante a cutscene")
+	for enemy in _room_enemies(room):
+		check(not enemy.can_process(), tag + ": inimigo parado durante a cutscene (" + String(enemy.get("display_name")) + ")")
+	var expects_intro := expected in [&"supervisor_intro", &"regente_intro"]
+	var has_intro_api := cutscene.has_method("is_intro_playing")
+	if expects_intro:
+		check(has_intro_api and bool(cutscene.call("is_intro_playing")), tag + ": introdução cinematográfica do chefe começou")
+		await frames(35)
+		await _capture(capture_name + "_intro1")
+		await frames(55)
+		await _capture(capture_name + "_intro2")
+		var waited := 0
+		while has_intro_api and bool(cutscene.call("is_intro_playing")) and waited < 400:
+			await frames(1)
+			waited += 1
+		check(has_intro_api and not bool(cutscene.call("is_intro_playing")), tag + ": introdução termina sozinha (%d quadros a mais)" % waited)
+		check(get_tree().paused, tag + ": jogo segue pausado após a introdução")
+	elif has_intro_api:
+		check(not bool(cutscene.call("is_intro_playing")), tag + ": sem introdução de chefe nesta cena")
+	await frames(70)
+	await _capture(capture_name + "_a")
+	var lines: Array = cutscene.get("_lines")
+	check(lines.size() >= 4 and lines.size() <= 7, tag + ": 4 a 7 falas (%d)" % lines.size())
+	var speakers := {}
+	for line: Dictionary in lines:
+		speakers[StringName(line.get("speaker_key", &""))] = true
+	check(speakers.has(&"faisca"), tag + ": Faísca fala na cena")
+	check(speakers.has(&"ampere"), tag + ": Ampère fala na cena")
+	var done := [false]
+	cutscene.connect("finished", func(_id: StringName) -> void: done[0] = true)
+	var midway_captured := false
+	for step in 40:
+		if done[0]:
+			break
+		cutscene.call("_advance_dialogue")
+		await frames(4)
+		if not midway_captured and int(cutscene.get("_line_index")) >= 2:
+			await frames(60)
+			await _capture(capture_name + "_b")
+			midway_captured = true
+	await frames(20)
+	check(done[0], tag + ": cutscene concluída avançando as falas")
+	check(not is_instance_valid(run.get("_active_run_cutscene")), tag + ": overlay removido")
+	check(not get_tree().paused, tag + ": jogo despausado após a cutscene")
+	check(not get_tree().has_meta(&"run_dialogue_cutscene_active"), tag + ": marca de cutscene removida")
+	check(bool((run.get("_shown_run_cutscenes") as Dictionary).get(expected, false)), tag + ": cutscene registrada como exibida")
+	check(player != null and player.can_process(), tag + ": jogador volta a processar")
+
+func _walk_run(run_seed: int) -> void:
+	print("=== RUN seed=%d ===" % run_seed)
+	var run := await _start_run(run_seed)
+	var last_room: Node = null
+	var visited := 0
+	var guard := 0
+	var elite_rooms := {1: 0, 2: 0}
+	var cutscenes_seen := {}
+	while guard < 8000:
+		guard += 1
+		await frames(1)
+		var room: Node = run.get("current_room_instance")
+		if not is_instance_valid(room) or not room.is_inside_tree() or bool(run.get("transition_pending")) or room == last_room:
+			continue
+		last_room = room
+		visited += 1
+		_keep_alive = room.get_node_or_null("Player") as Player
+		var floor_index: int = int(run.get("current_floor"))
+		var stage: int = int(run.get("current_stage_index"))
+		var kind := String(run.call("_current_room_kind"))
+		var tag := "s%d F%d S%02d %s" % [run_seed, floor_index, stage, kind]
+		var expected: StringName = &""
+		if kind == "boss" and floor_index == 1:
+			expected = &"supervisor_intro"
+		elif kind == "boss" and floor_index == 2:
+			expected = &"regente_intro"
+		elif kind == "combat" and floor_index == 2 and stage == 1:
+			expected = &"floor2_arrival"
+		await _handle_cutscene(run, room, expected, tag, "s%d_cut_%s" % [run_seed, String(expected)])
+		if not expected.is_empty():
+			cutscenes_seen[expected] = true
+		await frames(45)
+		var descriptor: Dictionary = room.get("_managed_room_descriptor")
+		var is_elite := bool(descriptor.get("elite", false))
+		var encounter := room.get_node_or_null("CombatRoom")
+		var elite_enemies: Array[Node] = []
+		var plain_enemies: Array[Node] = []
+		for enemy in _room_enemies(room):
+			if EliteModifiers.is_elite(enemy):
+				elite_enemies.append(enemy)
+			else:
+				plain_enemies.append(enemy)
+		var enemy_desc: Array[String] = []
+		for enemy in elite_enemies + plain_enemies:
+			enemy_desc.append("%s[HP%d%s]" % [String(enemy.get("display_name")), int(enemy.get("max_health")), ("/" + String(EliteModifiers.modifier_for(enemy))) if EliteModifiers.is_elite(enemy) else ""])
+		print("%s elite=%s objective=%s music=%s enemies=%s" % [tag, is_elite, String(descriptor.get("room_objective", "")), _context(), ", ".join(enemy_desc)])
+		if kind == "boss":
+			var boss := room.get_node_or_null("SupervisorCaldeira") if floor_index == 1 else room.get_node_or_null("RegenteCobre")
+			check(boss != null and not EliteModifiers.is_elite(boss), tag + ": chefe sem modificador de elite")
+			if floor_index == 1:
+				check(_context() == "supervisor|supervisor.ogg", tag + ": música própria do Supervisor (%s)" % _context())
+		if is_elite:
+			elite_rooms[floor_index] = int(elite_rooms[floor_index]) + 1
+			check(kind == "combat" and stage != 1, tag + ": elite numa sala de combate que não é a primeira")
+			check(String(descriptor.get("room_objective", "")) == "", tag + ": elite não cai na sala de alvos")
+			check(encounter != null and bool(encounter.get("elite_room")), tag + ": CombatRoom marcado como elite")
+			check(plain_enemies.is_empty() and not elite_enemies.is_empty(), tag + ": todos os inimigos da sala são elite (%d elite, %d comuns)" % [elite_enemies.size(), plain_enemies.size()])
+			for enemy in elite_enemies:
+				var modifier := EliteModifiers.modifier_for(enemy)
+				_elite_mods_seen[modifier] = true
+				check(enemy.get_node_or_null("EliteModifierMark") != null, tag + ": marca visual em " + String(enemy.get("display_name")) + "/" + String(modifier))
+				if modifier == EliteModifiers.ACCELERATED and enemy is TrainingTarget:
+					check(is_equal_approx(float(enemy.get("_elite_speed_multiplier")), 1.3), tag + ": Tranca-Lata acelerado 1,3×")
+			await _capture("s%d_elite_F%d_S%02d" % [run_seed, floor_index, stage])
+			await _elite_combat_tests(run, room, elite_enemies, tag)
+		elif kind == "combat":
+			check(elite_enemies.is_empty(), tag + ": sala comum sem inimigos de elite")
+		if floor_index == 2 and kind == "boss":
+			break
+		room.process_mode = Node.PROCESS_MODE_DISABLED
+		room.emit_signal("run_progression_ready", int(room.call("get_managed_transition_token")))
+	check(visited == 26, "seed %d: 26 etapas visitadas (%d)" % [run_seed, visited])
+	check(int(elite_rooms[1]) == 1 and int(elite_rooms[2]) == 1, "seed %d: exatamente uma sala de elite por andar (%s)" % [run_seed, elite_rooms])
+	check(cutscenes_seen.size() == 3, "seed %d: três cutscenes da run exibidas (%s)" % [run_seed, cutscenes_seen.keys()])
+	await _end_run(run)
+
+func _elite_combat_tests(run: Node, room: Node, elite_enemies: Array[Node], tag: String) -> void:
+	var player := room.get_node_or_null("Player")
+	for enemy in elite_enemies:
+		if EliteModifiers.modifier_for(enemy) == EliteModifiers.ARMORED and not _armored_tested:
+			var before := int(enemy.get("health"))
+			var first: bool = enemy.call("take_damage", 1, player)
+			var after_first := int(enemy.get("health"))
+			var second: bool = enemy.call("take_damage", 1, player)
+			var after_second := int(enemy.get("health"))
+			check(first and after_first == before, tag + ": Blindado absorve o primeiro acerto (contato aceito, sem dano)")
+			check(second and after_second == before - 1, tag + ": Blindado leva dano no segundo acerto")
+			_armored_tested = true
+	# Matar um inimigo só se sobrar outro, para não concluir a sala.
+	var alive := _room_enemies(room)
+	if alive.size() < 2:
+		return
+	var victim: Node = null
+	for enemy in alive:
+		if EliteModifiers.modifier_for(enemy) == EliteModifiers.EXPLOSIVE and not _explosive_tested:
+			victim = enemy
+			break
+	if victim == null and not _scrap_tested:
+		victim = alive[0]
+	if victim == null:
+		return
+	var modifier := EliteModifiers.modifier_for(victim)
+	var victim_pos := (victim as Node2D).global_position
+	if is_instance_valid(_keep_alive):
+		_keep_alive.global_position = victim_pos + Vector2(30, 0)
+	victim.call("take_damage", 999, player)
+	await frames(6)
+	if modifier == EliteModifiers.EXPLOSIVE:
+		var explosion := room.find_child("EliteDeathExplosion", true, false)
+		check(explosion != null, tag + ": Explosivo cria a onda ao morrer")
+		await _capture(tag.replace(" ", "_") + "_explosao")
+		_explosive_tested = true
+	await frames(40)
+	var pickups: Array[int] = []
+	for node in room.find_children("*", "", true, false):
+		if node is ScrapPickup:
+			pickups.append(int(node.get("amount")))
+	check(pickups.has(EliteModifiers.ELITE_SCRAP_AMOUNT), tag + ": inimigo de elite derruba sucata dobrada (%s)" % [pickups])
+	_scrap_tested = true
+
+func _find_target_seed() -> int:
+	for candidate in range(1, 200):
+		var run := await _start_run(candidate)
+		await frames(2)
+		var found := false
+		for descriptor: Dictionary in run.get("_floor_room_descriptors"):
+			if StringName(descriptor.get("room_objective", &"")) == &"moving_targets":
+				check(not bool(descriptor.get("elite", false)), "seed %d: sala de alvos não é elite" % candidate)
+				found = true
+		await _end_run(run)
+		if found:
+			return candidate
+	return -1
+
+func _target_room(run_seed: int, win_in_time: bool) -> void:
+	var label := "alvos-bonus" if win_in_time else "alvos-tempo-esgotado"
+	print("=== TIME ATTACK seed=%d %s ===" % [run_seed, label])
+	var run := await _start_run(run_seed)
+	var last_room: Node = null
+	var guard := 0
+	while guard < 4000:
+		guard += 1
+		await frames(1)
+		var room: Node = run.get("current_room_instance")
+		if not is_instance_valid(room) or not room.is_inside_tree() or bool(run.get("transition_pending")) or room == last_room:
+			continue
+		last_room = room
+		_keep_alive = room.get_node_or_null("Player") as Player
+		await frames(30)
+		var descriptor: Dictionary = room.get("_managed_room_descriptor")
+		if StringName(descriptor.get("room_objective", &"")) != &"moving_targets":
+			if int(run.get("current_floor")) > 1:
+				break
+			room.process_mode = Node.PROCESS_MODE_DISABLED
+			room.emit_signal("run_progression_ready", int(room.call("get_managed_transition_token")))
+			continue
+		var encounter := room.get_node_or_null("CombatRoom")
+		var tag := "%s s%d" % [label, run_seed]
+		for i in 60:
+			if bool(encounter.get("_target_timer_started")):
+				break
+			await frames(1)
+		check(bool(encounter.get("_target_timer_started")), tag + ": cronômetro começou")
+		var t0 := float(encounter.get("_target_time_remaining"))
+		await frames(60)
+		var t1 := float(encounter.get("_target_time_remaining"))
+		check(t1 < t0 and t0 - t1 > 0.7 and t0 - t1 < 1.4, tag + ": cronômetro corre em tempo real (%.2f → %.2f)" % [t0, t1])
+		check(encounter.get("_target_timer_label") != null, tag + ": rótulo do cronômetro na tela")
+		get_tree().paused = true
+		await frames(30)
+		var t_paused := float(encounter.get("_target_time_remaining"))
+		await frames(30)
+		check(is_equal_approx(t_paused, float(encounter.get("_target_time_remaining"))), tag + ": cronômetro para com o jogo pausado")
+		get_tree().paused = false
+		await _capture("%s_cronometro" % label)
+		if not win_in_time:
+			var tt: Timer = encounter.get("_target_timer")
+			tt.start(0.3)
+			await frames(40)
+			check(bool(encounter.get("_target_timer_expired")) and bool(encounter.get("_target_bonus_missed")), tag + ": tempo esgotado marca o bônus como perdido")
+			await _capture("%s_esgotado" % label)
+		var scrap_before := int(run.get("temporary_scrap"))
+		var targets: Array[Node] = []
+		for node in get_tree().get_nodes_in_group("room_objective_target"):
+			if room.is_ancestor_of(node):
+				targets.append(node)
+		check(targets.size() >= 2, tag + ": alvos presentes (%d)" % targets.size())
+		for target in targets:
+			target.set("_resolved", true)
+			target.emit_signal("objective_hit", target)
+			await frames(2)
+		await frames(20)
+		check(not bool(encounter.get("_room_was_cleared")), tag + ": resultado do bônus fica visível antes de concluir a sala")
+		await _capture("%s_resultado" % label)
+		await frames(50)
+		var gained := int(run.get("temporary_scrap")) - scrap_before
+		if win_in_time:
+			check(bool(encounter.get("_target_bonus_awarded")), tag + ": bônus marcado como concedido")
+			check(gained == int(encounter.get("TARGET_TIME_BONUS_SCRAP")), tag + ": bônus de %d sucata registrado (ganhou %d)" % [int(encounter.get("TARGET_TIME_BONUS_SCRAP")), gained])
+		else:
+			check(not bool(encounter.get("_target_bonus_awarded")) and gained == 0, tag + ": sem bônus após o tempo esgotar (ganhou %d)" % gained)
+		check(bool(encounter.get("_room_was_cleared")), tag + ": sala concluída ao acertar todos os alvos")
+		await frames(30)
+		await _capture("%s_fim" % label)
+		break
+	await _end_run(run)
+
+func _victory_cutscene() -> void:
+	print("=== CUTSCENE DE VITÓRIA (avulsa) ===")
+	var holder := Node2D.new()
+	get_tree().root.add_child(holder)
+	var overlay := DialogueCutsceneScene.instantiate()
+	overlay.call("configure", &"run_victory", RunCutscenes.get_cutscene(&"run_victory"))
+	holder.add_child(overlay)
+	var done := [false]
+	overlay.connect("finished", func(_id: StringName) -> void: done[0] = true)
+	await frames(90)
+	await _capture("cut_run_victory_a")
+	var lines: Array = overlay.get("_lines")
+	check(lines.size() >= 4, "vitória: falas presentes (%d)" % lines.size())
+	var captured := false
+	for step in 30:
+		if done[0]:
+			break
+		overlay.call("_advance_dialogue")
+		await frames(4)
+		if not captured and int(overlay.get("_line_index")) >= 1:
+			await frames(60)
+			await _capture("cut_run_victory_b")
+			captured = true
+	await frames(20)
+	check(done[0], "vitória: cutscene concluída")
+	holder.queue_free()
+	await frames(2)

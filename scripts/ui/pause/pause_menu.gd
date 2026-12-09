@@ -196,6 +196,10 @@ func _ready() -> void:
 	_apply_settings()
 
 func _input(event: InputEvent) -> void:
+	# A cutscene owns the paused tree and handles Esc itself as "pular".
+	# Leaving Escape to the overlay avoids stacking this menu over the dialogue.
+	if get_tree().has_meta(&"run_dialogue_cutscene_active"):
+		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.keycode == KEY_ESCAPE and key.pressed:
@@ -239,8 +243,11 @@ func _open_menu() -> void:
 	get_tree().paused = true
 	_rebuild()
 
+func is_pause_menu_open() -> bool:
+	return _open
+
 func _resume() -> void:
-	if not _open:
+	if not _open or get_tree().has_meta(&"run_dialogue_cutscene_active"):
 		return
 	_open = false
 	var was_title_settings := _title_settings

@@ -15,11 +15,13 @@ var _elapsed: float = 0.0
 var _initial_y: float = 0.0
 var _collected: bool = false
 var _enemy_drop: bool = false
+var _credit_on_room_clear: bool = false
 var _drop_offset: Vector2 = Vector2.ZERO
 
 
-func configure_enemy_drop(origin_in_room: Vector2) -> void:
+func configure_enemy_drop(origin_in_room: Vector2, credit_on_room_clear: bool = false) -> void:
 	_enemy_drop = true
+	_credit_on_room_clear = credit_on_room_clear
 	_drop_offset = origin_in_room - position
 	monitoring = false
 
@@ -57,9 +59,25 @@ func _on_body_entered(body: Node2D) -> void:
 		if not controller.has_method("is_active_room_instance") \
 			or not bool(controller.call("is_active_room_instance", get_parent())):
 			continue
-		if bool(controller.call("register_temporary_scrap", amount, not _enemy_drop)):
+		if bool(controller.call(
+			"register_temporary_scrap",
+			amount,
+			not _enemy_drop
+		)):
 			_collect()
 			return
+
+func credit_for_room_clear() -> bool:
+	if not _credit_on_room_clear or _collected:
+		return false
+	for controller: Node in get_tree().get_nodes_in_group("run_controller"):
+		if not controller.has_method("register_temporary_scrap"):
+			continue
+		if bool(controller.call("register_temporary_scrap", amount, false)):
+			_credit_on_room_clear = false
+			_collect()
+			return true
+	return false
 
 
 func _collect() -> void:

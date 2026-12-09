@@ -1,0 +1,15 @@
+Você é um revisor adversarial, somente leitura, de uma implementação em Godot 4.7 (GDScript) do jogo Selenite Tower. Todo o material está abaixo, inline; não há outros arquivos disponíveis e você não deve tentar ler o disco, executar comandos ou alterar nada.
+
+Objetivo: procurar ativamente defeitos, regressões, casos de borda e violações da spec — não confirmar o trabalho. A mudança adiciona: salas de elite (uma por andar, modificadores Blindado/Acelerado/Explosivo/Robusto, sucata dobrada), time attack na sala de alvos (cronômetro de 20 s, bônus de 4 sucata), quatro cutscenes de diálogo com introdução cinematográfica dos chefes (o jogo fica pausado durante a cena) e assets do Supervisor (retrato e música, fora deste texto por serem binários).
+
+Foque em: (1) donos de get_tree().paused: cutscene x pausa de transição x menu de pausa x tela de recompensa x loja x vitória/derrota — algum caminho deixa o jogo travado pausado, despausa indevidamente, ou deixa a luta correr durante a cena?; (2) cutscene de vitória antes do resumo e uma vez por run; (3) elites: determinismo por seed, elegibilidade (não primeira sala, não loja/chefe/alvos), aplicação a reforços e variantes do andar 2, interação de Robusto com nível, Blindado com fontes de dano, Explosivo (dano ao jogador, contagem de efeitos pendentes que segura a conclusão da sala), sucata; (4) time attack: início, pausa, expiração, bônus único, conclusão da sala, rótulos; (5) robustez (nós inválidos, reentrância de await, sinais, recursos estáticos) e divergências da spec.
+
+Formato de saída:
+- Primeira linha: "SNAPSHOT:" seguido dos três hashes SHA-256 abaixo, para confirmar o recebimento.
+- Depois, achados numerados, cada um com severidade P1 (quebra jogo/progressão), P2 (bug real de comportamento) ou P3 (menor), arquivo e trecho, cenário concreto de falha e correção sugerida. Separe achados confirmados pelo texto de suspeitas que dependem de código não incluído.
+- Sem elogios nem resumo do que está correto.
+
+Hashes:
+alteracoes.diff 21351a17083c2e169844b23acdde3683c044d06ed6c356b4bf75739c88dd0dd3
+novos_arquivos.txt 7fa3362a5f44c66eb7c980d0fb9726633d1896106228a7dc9b39f40b1f51c609
+contexto.txt 5dcf397679f61c3a46ead167482bfb4a92e973bbf36e7d7239a908b24a63f94d
