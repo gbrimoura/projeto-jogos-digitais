@@ -44,6 +44,22 @@ const CUTSCENES: Dictionary = {
 			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Entendido. Íris, segura o rádio."},
 		],
 	},
+	&"pendergast_intro": {
+		"right_actor": &"pendergast",
+		"show_iris_radio": true,
+		"background": "res://assets/narrative/run_cutscenes/fundo-topo-torre.png",
+		"boss_intro": {
+			"name": "PENDERGAST",
+			"epithet": "CHEFE DOS CAPANGAS",
+		},
+		"lines": [
+			{"speaker": "PENDERGAST", "speaker_key": &"pendergast", "portrait": "res://assets/boss/pendergast/pendergast-portrait.png", "text": "O carteiro que atravessou meus capatazes."},
+			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "A entrega vai para o prefeito. Saia da frente."},
+			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "Raquete gigante. Núcleo exposto quando ele erra."},
+			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "Na segunda fase, faça a bola tocar um refletor antes de atingir o núcleo."},
+			{"speaker": "PENDERGAST", "speaker_key": &"pendergast", "portrait": "res://assets/boss/pendergast/pendergast-portrait.png", "text": "Vamos ver se você consegue rebater minhas ordens."},
+		],
+	},
 	&"run_victory": {
 		"right_actor": &"pecunia",
 		"approach": true,

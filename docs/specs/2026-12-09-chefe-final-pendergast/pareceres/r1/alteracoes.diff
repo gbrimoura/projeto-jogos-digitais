@@ -1,0 +1,697 @@
+diff --git a/run_root.tscn b/run_root.tscn
+index 586e4d5..c939a6e 100644
+--- a/run_root.tscn
++++ b/run_root.tscn
+@@ -5,6 +5,7 @@
+ [ext_resource type="PackedScene" path="res://scenes/ui/hud/run_hud_bridge.tscn" id="3_hud"]
+ [ext_resource type="PackedScene" path="res://scenes/boss/arena_supervisor.tscn" id="4_supervisor_arena"]
+ [ext_resource type="PackedScene" path="res://scenes/boss/arena_regente.tscn" id="5_regente_arena"]
++[ext_resource type="PackedScene" path="res://scenes/boss/arena_pendergast.tscn" id="6_pendergast_arena"]
+ 
+ [node name="RunRoot" type="Node2D" unique_id=367920003]
+ script = ExtResource("1_15b2t")
+@@ -13,6 +14,7 @@ common_rooms_per_floor = 10
+ common_room_scene = ExtResource("2_aqf68")
+ boss_room_scene = ExtResource("4_supervisor_arena")
+ floor_boss_room_scenes = Array[PackedScene]([ExtResource("4_supervisor_arena"), ExtResource("5_regente_arena")])
++final_boss_room_scene = ExtResource("6_pendergast_arena")
+ 
+ [node name="RoomContainer" type="Node2D" parent="." unique_id=1516175426]
+ 
+diff --git a/scripts/audio/soundtrack.gd b/scripts/audio/soundtrack.gd
+index 167b7cf..41668c4 100644
+--- a/scripts/audio/soundtrack.gd
++++ b/scripts/audio/soundtrack.gd
+@@ -8,6 +8,7 @@ const TRACK_PATHS: Dictionary = {
+ 	&"supervisor": "res://assets/audio/music/supervisor.ogg",
+ 	&"substation": "res://assets/floor2/audio/pulso-dos-reles.ogg",
+ 	&"regente": "res://assets/floor2/audio/regente-de-cobre.ogg",
++	&"pendergast": "res://assets/boss/pendergast/audio/pendergast.ogg",
+ }
+ const TRACK_LEVELS_DB: Dictionary = {
+ 	&"main_menu": -16.0,
+@@ -17,6 +18,7 @@ const TRACK_LEVELS_DB: Dictionary = {
+ 	# Nível provisório; o mix com os efeitos de combate segue pendente.
+ 	&"substation": -23.0,
+ 	&"regente": -25.0,
++	&"pendergast": -25.0,
+ }
+ const SUBSTATION_FLOOR: int = 2
+ const CROSSFADE_SECONDS: float = 1.1
+@@ -97,6 +99,10 @@ func _resolve_context() -> StringName:
+ 	var substation := scene.has_method("get_music_floor") \
+ 		and int(scene.call("get_music_floor")) == SUBSTATION_FLOOR
+ 	if scene.has_method("is_boss_music_context") and bool(scene.call("is_boss_music_context")):
++		if scene.has_method("get_boss_music_context"):
++			var boss_context: StringName = StringName(scene.call("get_boss_music_context"))
++			if TRACK_PATHS.has(boss_context):
++				return boss_context
+ 		return &"regente" if substation else &"supervisor"
+ 	for boss in get_tree().get_nodes_in_group(&"boss_enemy"):
+ 		if scene.is_ancestor_of(boss) and not boss.is_queued_for_deletion():
+diff --git a/scripts/narrative/dialogue_cutscene.gd b/scripts/narrative/dialogue_cutscene.gd
+index 610602a..30891d7 100644
+--- a/scripts/narrative/dialogue_cutscene.gd
++++ b/scripts/narrative/dialogue_cutscene.gd
+@@ -294,6 +294,14 @@ func _update_intro_actor_frame() -> void:
+ 			_interlocutor.frame = 11
+ 		else:
+ 			_interlocutor.frame = int(floor((intro_elapsed - 0.82) / 0.30)) % 2
++	elif _intro_actor_key == &"pendergast":
++		var frames: Array[int] = [4, 5, 6, 7, 8, 9]
++		var frame_times: Array[float] = [0.18, 0.32, 0.43, 0.55, 0.72, 0.90]
++		var pose_index := 0
++		for index in range(frame_times.size()):
++			if intro_elapsed >= frame_times[index]:
++				pose_index = index
++		_interlocutor.frame = frames[pose_index]
+ 
+ 
+ func _input(event: InputEvent) -> void:
+@@ -388,6 +396,13 @@ func _configure_stage_actors() -> void:
+ 			_interlocutor.frame = 0
+ 			_interlocutor.scale = Vector2.ONE * 1.05
+ 			_interlocutor.position = Vector2(455.0, 176.0)
++		&"pendergast":
++			_interlocutor.texture = load("res://assets/boss/pendergast/pendergast.png") as Texture2D
++			_interlocutor.hframes = 13
++			_interlocutor.vframes = 3
++			_interlocutor.frame = 0
++			_interlocutor.scale = Vector2.ONE * 1.45
++			_interlocutor.position = Vector2(455.0, 180.0)
+ 		&"pecunia":
+ 			_interlocutor.visible = false
+ 			_pecunia.visible = true
+@@ -448,6 +463,8 @@ func _set_dialogue_portrait(line: Dictionary) -> void:
+ 	elif portrait_key == "regente_hud":
+ 		portrait_texture = _regente_portrait_texture()
+ 		_portrait.scale = Vector2.ONE * 0.8
++	elif portrait_key == "pendergast_hud":
++		portrait_texture = load("res://assets/boss/pendergast/pendergast-hud.png") as Texture2D
+ 	elif portrait_key == "ampere":
+ 		portrait_texture = load("res://assets/narrative/intro/rework/ampere.png") as Texture2D
+ 		_portrait.hframes = 7
+diff --git a/scripts/narrative/run_cutscenes.gd b/scripts/narrative/run_cutscenes.gd
+index 5640655..a4fbaec 100644
+--- a/scripts/narrative/run_cutscenes.gd
++++ b/scripts/narrative/run_cutscenes.gd
+@@ -44,6 +44,22 @@ const CUTSCENES: Dictionary = {
+ 			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "Entendido. Íris, segura o rádio."},
+ 		],
+ 	},
++	&"pendergast_intro": {
++		"right_actor": &"pendergast",
++		"show_iris_radio": true,
++		"background": "res://assets/narrative/run_cutscenes/fundo-topo-torre.png",
++		"boss_intro": {
++			"name": "PENDERGAST",
++			"epithet": "CHEFE DOS CAPANGAS",
++		},
++		"lines": [
++			{"speaker": "PENDERGAST", "speaker_key": &"pendergast", "portrait": "res://assets/boss/pendergast/pendergast-portrait.png", "text": "O carteiro que atravessou meus capatazes."},
++			{"speaker": "AMPÈRE", "speaker_key": &"ampere", "portrait": "ampere", "text": "A entrega vai para o prefeito. Saia da frente."},
++			{"speaker": "FAÍSCA", "speaker_key": &"faisca", "portrait": "res://assets/narrative/tutorial/faisca-portrait.png", "text": "Raquete gigante. Núcleo exposto quando ele erra."},
++			{"speaker": "ÍRIS • RÁDIO", "speaker_key": &"iris", "portrait": "res://assets/narrative/iris_workshop/iris-portrait.png", "text": "Na segunda fase, faça a bola tocar um refletor antes de atingir o núcleo."},
++			{"speaker": "PENDERGAST", "speaker_key": &"pendergast", "portrait": "res://assets/boss/pendergast/pendergast-portrait.png", "text": "Vamos ver se você consegue rebater minhas ordens."},
++		],
++	},
+ 	&"run_victory": {
+ 		"right_actor": &"pecunia",
+ 		"approach": true,
+diff --git a/scripts/player/ball_launcher.gd b/scripts/player/ball_launcher.gd
+index 2ae9600..69b248e 100644
+--- a/scripts/player/ball_launcher.gd
++++ b/scripts/player/ball_launcher.gd
+@@ -21,6 +21,7 @@ var _shot_origin: Node2D
+ var _projectile_parent: Node
+ var _balls: Array[RicochetBall] = []
+ var _shot_cooldown_remaining: float = 0.0
++var _boss_capture_active: bool = false
+ var _base_projectile_config: ProjectileConfig
+ var _run_build: RunBuild
+ var _run_damage_multiplier: float = 1.0
+@@ -60,6 +61,15 @@ func set_run_reward_multipliers(damage: float, speed: float, radius: float) -> v
+ 	_run_speed_multiplier = maxf(speed, 0.01)
+ 	_run_radius_multiplier = maxf(radius, 0.01)
+ 
++
++## Prevents new shots while the primary ball is held by Pendergast.
++func set_boss_capture_active(active: bool) -> void:
++	_boss_capture_active = active
++
++
++func is_boss_capture_active() -> bool:
++	return _boss_capture_active
++
+ func try_launch(triggered: bool, physics_delta: float) -> bool:
+ 	_shot_cooldown_remaining = maxf(_shot_cooldown_remaining - physics_delta, 0.0)
+ 	if not triggered or not is_launch_available():
+@@ -105,6 +115,8 @@ func try_launch(triggered: bool, physics_delta: float) -> bool:
+ 	return true
+ 
+ func is_launch_available() -> bool:
++	if _boss_capture_active:
++		return false
+ 	if _shot_cooldown_remaining > 0.00001:
+ 		return false
+ 	if _racket_controller == null or _racket_controller.is_swing_active():
+diff --git a/scripts/projectile/hostile_rivet.gd b/scripts/projectile/hostile_rivet.gd
+index 54538bf..4db3332 100644
+--- a/scripts/projectile/hostile_rivet.gd
++++ b/scripts/projectile/hostile_rivet.gd
+@@ -53,6 +53,10 @@ func cancel() -> void:
+ func request_stop_sweep() -> void:
+ 	_stop_sweep_requested = true
+ 
++
++func is_friendly_projectile() -> bool:
++	return _is_friendly
++
+ func _physics_process(delta: float) -> void:
+ 	if not _has_launched or _has_finished or _stop_sweep_requested:
+ 		return
+diff --git a/scripts/projectile/ricochet_ball.gd b/scripts/projectile/ricochet_ball.gd
+index d7d342c..1d52524 100644
+--- a/scripts/projectile/ricochet_ball.gd
++++ b/scripts/projectile/ricochet_ball.gd
+@@ -10,7 +10,8 @@ enum ChargeState { INACTIVE, CHARGED, CONSUMED }
+ ## preservando velocidade, ricochetes já usados e tempo de vida restante.
+ 
+ signal finished(reason: String)
+-signal bounced(bounce_index: int, impact_position: Vector2, surface_normal: Vector2)
++signal bounced(bounce_index: int, impact_position: Vector2, surface_normal: Vector2, collider: Object)
++signal parry_succeeded(swing_id: int)
+ 
+ @export var is_parryable: bool = true
+ @export_range(0.25, 8.0, 0.25) var charged_pulse_frequency_hz: float = 3.0
+@@ -26,6 +27,9 @@ const FORGE_RADIUS: float = 92.0
+ const MAGNET_RANGE: float = 175.0
+ const BOUNCE_SPEED_BONUS_PER_BOUNCE: float = 0.1
+ const MAX_BOUNCE_SPEED_MULTIPLIER: float = 1.6
++## Provisional test tuning for Pendergast's phase-one parry acceleration.
++const BOSS_PARRY_SPEED_INCREMENT: float = 0.12
++const MAX_BOSS_PARRY_SPEED_MULTIPLIER: float = 1.8
+ 
+ var fragment_scene: PackedScene
+ var _heat_points: Array[Vector2] = []
+@@ -48,6 +52,9 @@ var _environmental_bounce_count: int = 0
+ var _environmental_bounce_speed_multiplier: float = 1.0
+ var _parry_speed_multiplier: float = 1.0
+ var _parry_damage_bonus_ready: bool = false
++var _boss_parry_speed_multiplier: float = 1.0
++var _boss_reflector_charged: bool = false
++var _boss_reflector_visual: Line2D
+ var _opening_impact_bonus_consumed: bool = false
+ var _pending_motion: Vector2 = Vector2.ZERO
+ var _pending_motion_time: float = 0.0
+@@ -57,6 +64,8 @@ var _last_parry_swing_id: int = -1
+ var _parry_release_pending: bool = false
+ var _return_target: Node2D
+ var _is_returning: bool = false
++var _boss_capture_active: bool = false
++var _boss_capture_velocity: Vector2 = Vector2.ZERO
+ var _measured_return_speed: float = 0.0
+ var _charge_state: ChargeState = ChargeState.INACTIVE
+ var _charge_pulse_elapsed: float = 0.0
+@@ -71,11 +80,31 @@ func is_primary_projectile() -> bool:
+ 	return _has_launched and _config != null and not _config.is_fragment
+ 
+ func _ready() -> void:
++	add_to_group(&"ricochet_ball")
+ 	_charge_visual_base_color = _charge_visual.default_color
+ 	_charge_visual_base_width = _charge_visual.width
++	_create_boss_reflector_visual()
+ 	_set_charge_state(_charge_state)
+ 
++
++func _create_boss_reflector_visual() -> void:
++	_boss_reflector_visual = Line2D.new()
++	_boss_reflector_visual.name = "ReflectorChargeVisual"
++	_boss_reflector_visual.z_index = 2
++	_boss_reflector_visual.points = PackedVector2Array([
++		Vector2(0.0, -18.0), Vector2(12.0, -12.0), Vector2(18.0, 0.0),
++		Vector2(12.0, 12.0), Vector2(0.0, 18.0), Vector2(-12.0, 12.0),
++		Vector2(-18.0, 0.0), Vector2(-12.0, -12.0), Vector2(0.0, -18.0),
++	])
++	_boss_reflector_visual.width = 2.0
++	_boss_reflector_visual.default_color = Color(0.0, 0.925, 0.992, 0.95)
++	_boss_reflector_visual.closed = true
++	_boss_reflector_visual.visible = false
++	add_child(_boss_reflector_visual)
++
+ func _process(delta: float) -> void:
++	if _boss_capture_active:
++		return
+ 	if _forge_flash > 0.0:
+ 		_forge_flash = maxf(_forge_flash - delta, 0.0)
+ 		queue_redraw()
+@@ -98,6 +127,8 @@ func launch(direction: Vector2, config: ProjectileConfig) -> void:
+ 		launch_direction = Vector2.RIGHT
+ 	_environmental_bounce_speed_multiplier = 1.0
+ 	_parry_speed_multiplier = 1.0
++	_boss_parry_speed_multiplier = 1.0
++	set_boss_reflector_charge(false)
+ 	_parry_damage_bonus_ready = false
+ 	_bounce_speed_multiplier = 1.0
+ 	_opening_impact_bonus_consumed = false
+@@ -126,6 +157,90 @@ func set_return_target(target: Node2D) -> void:
+ 	_return_target = target
+ 
+ 
++## Pendergast temporarily suspends the primary ball while keeping it visible.
++func capture_for_boss() -> bool:
++	if not is_primary_projectile() or _has_finished or _boss_capture_active:
++		return false
++	_boss_capture_velocity = velocity
++	_boss_capture_active = true
++	_stop_sweep_requested = false
++	_pending_motion = Vector2.ZERO
++	_pending_motion_time = 0.0
++	velocity = Vector2.ZERO
++	set_boss_reflector_charge(false)
++	if is_instance_valid(collision_shape):
++		collision_shape.set_deferred("disabled", true)
++	return true
++
++
++func update_boss_capture_position(position: Vector2) -> void:
++	if _boss_capture_active and position.is_finite():
++		global_position = position
++
++
++## Returns the captured ball through its normal return path, or restores flight.
++func release_from_boss(return_to_player: bool = true) -> void:
++	if not _boss_capture_active:
++		return
++	_boss_capture_active = false
++	_stop_sweep_requested = false
++	if return_to_player:
++		_start_returning()
++	else:
++		velocity = _boss_capture_velocity
++		if velocity.is_zero_approx():
++			velocity = Vector2.LEFT * _current_projectile_speed()
++		if is_instance_valid(collision_shape):
++			collision_shape.set_deferred("disabled", false)
++	queue_redraw()
++
++
++func is_boss_captured() -> bool:
++	return _boss_capture_active
++
++
++## A reflector charges this projectile without changing reactive-charge state.
++func set_boss_reflector_charge(charged: bool) -> void:
++	if _has_finished and charged:
++		return
++	_boss_reflector_charged = charged
++	if is_instance_valid(_boss_reflector_visual):
++		_boss_reflector_visual.visible = charged
++
++
++func is_boss_reflector_charged() -> bool:
++	return _boss_reflector_charged
++
++
++## Called by Pendergast after a successful player parry during phase one.
++func increase_boss_parry_speed() -> float:
++	if not _has_launched or _has_finished or _is_returning or _config == null:
++		return get_ball_speed()
++	_boss_parry_speed_multiplier = minf(
++		_boss_parry_speed_multiplier + BOSS_PARRY_SPEED_INCREMENT,
++		MAX_BOSS_PARRY_SPEED_MULTIPLIER
++	)
++	var direction := velocity.normalized()
++	if direction.is_zero_approx():
++		direction = Vector2.RIGHT
++	velocity = direction * _current_projectile_speed()
++	return velocity.length()
++
++## Boss-only redirection hook used by Pendergast's racket duel.
++func deflect_from_boss(direction: Vector2, speed_multiplier: float = 1.0) -> bool:
++	if not _has_launched or _has_finished or _is_returning or _stop_sweep_requested:
++		return false
++	var outgoing := direction.normalized()
++	if outgoing.is_zero_approx():
++		outgoing = Vector2.LEFT
++	var speed := maxf(velocity.length() * maxf(speed_multiplier, 0.1), _current_projectile_speed())
++	velocity = outgoing * speed
++	_pending_motion = Vector2.ZERO
++	_pending_motion_time = 0.0
++	_parry_release_pending = true
++	return true
++
++
+ func _start_returning() -> void:
+ 	if _has_finished or _is_returning:
+ 		return
+@@ -180,6 +295,8 @@ func request_stop_sweep() -> void:
+ 			child.request_stop_sweep()
+ 
+ func _physics_process(delta: float) -> void:
++	if _boss_capture_active:
++		return
+ 	if not _has_launched or _has_finished or _stop_sweep_requested:
+ 		return
+ 
+@@ -309,7 +426,7 @@ func _physics_process(delta: float) -> void:
+ 			)
+ 			if _config.splits_on_wall and _environmental_bounce_count == 1:
+ 				_spawn_fragments(surface_normal)
+-		bounced.emit(_bounce_count, impact_position, surface_normal)
++		bounced.emit(_bounce_count, impact_position, surface_normal, collider)
+ 		if _has_finished or _stop_sweep_requested:
+ 			return
+ 
+@@ -344,7 +461,7 @@ func _current_projectile_speed() -> float:
+ 	)
+ 	var parry_multiplier_cap := maxf(_config.max_parry_speed_multiplier, 1.0)
+ 	var parry_multiplier := clampf(_parry_speed_multiplier, 1.0, parry_multiplier_cap)
+-	return maxf(_config.speed, 0.0) * _bounce_speed_multiplier * environmental_multiplier * parry_multiplier
++	return maxf(_config.speed, 0.0) * _bounce_speed_multiplier * environmental_multiplier * parry_multiplier * _boss_parry_speed_multiplier
+ 
+ func _record_bounce_speed_bonus() -> void:
+ 	if _config == null or _config.is_fragment:
+@@ -427,6 +544,8 @@ func _notify_parry_success(swing_id: int) -> void:
+ 	var controller := _find_racket_controller()
+ 	if controller != null and controller.has_method("register_parry_success"):
+ 		controller.call("register_parry_success", swing_id)
++	set_boss_reflector_charge(false)
++	parry_succeeded.emit(swing_id)
+ 
+ func _apply_impact_damage(
+ 	collider: Object, impact_position: Vector2, feedback_scene_root: Node,
+@@ -456,7 +575,16 @@ func _apply_impact_damage(
+ 	if _parry_damage_bonus_ready:
+ 		damage_amount += maxi(_config.parry_damage_bonus, 0)
+ 	var damage_result: Variant
+-	if target.has_method("take_direct_projectile_impact"):
++	if target.has_method("take_direct_projectile_impact_with_speed"):
++		damage_result = target.call(
++			"take_direct_projectile_impact_with_speed",
++			damage_amount,
++			self,
++			incoming_direction,
++			surface_normal,
++			impact_speed
++		)
++	elif target.has_method("take_direct_projectile_impact"):
+ 		damage_result = target.call(
+ 			"take_direct_projectile_impact", damage_amount, self, incoming_direction, surface_normal
+ 		)
+@@ -649,6 +777,7 @@ func _finish(reason: String) -> void:
+ 	request_stop_sweep()
+ 	if _charge_state == ChargeState.CHARGED:
+ 		_set_charge_state(ChargeState.CONSUMED)
++	set_boss_reflector_charge(false)
+ 	finished.emit(reason)
+ 	queue_free()
+ 
+diff --git a/scripts/ui/hud/run_hud_bridge.gd b/scripts/ui/hud/run_hud_bridge.gd
+index a705628..b9c58c8 100644
+--- a/scripts/ui/hud/run_hud_bridge.gd
++++ b/scripts/ui/hud/run_hud_bridge.gd
+@@ -364,6 +364,12 @@ func _update_target() -> void:
+ 			nearest_instance_id = instance_id
+ 	if active_boss != null:
+ 		nearest = active_boss
++	# Bosses with a dedicated phase HUD already show their name and health.
++	# Avoid stacking the generic target panel underneath that encounter HUD.
++	if nearest != null and nearest.get_node_or_null("BossHUD") != null:
++		_current_target = nearest
++		_hud.call("clear_target")
++		return
+ 	if nearest == null:
+ 		_current_target = null
+ 		_hud.call("clear_target")
+diff --git a/scripts/ui/pause/pause_menu.gd b/scripts/ui/pause/pause_menu.gd
+index 1cbfed5..0ade206 100644
+--- a/scripts/ui/pause/pause_menu.gd
++++ b/scripts/ui/pause/pause_menu.gd
+@@ -128,7 +128,7 @@ class PauseRouteMap extends Control:
+ 			var descriptor: Dictionary = room_descriptors[index]
+ 			var room_kind := StringName(descriptor.get("room_kind", &"combat"))
+ 			var is_shop := room_kind == &"shop"
+-			var is_boss := room_kind == &"boss"
++			var is_boss := room_kind in [&"boss", &"final_boss"]
+ 			if not is_shop:
+ 				combat_number += 1
+ 			var fill_color := Color("#397b78")
+@@ -434,6 +434,8 @@ func _build_minimap(parent: Node, map_data: Dictionary) -> void:
+ 	var current_kind := StringName(map_data.get("current_room_kind", &"combat"))
+ 	if current_kind == &"shop":
+ 		_bitmap_line(layout, "ETAPA ATUAL: LOJA", "#d2a75c")
++	elif current_kind == &"final_boss":
++		_bitmap_line(layout, "ETAPA ATUAL: CHEFE FINAL", "#d2a75c")
+ 	elif current_kind == &"boss":
+ 		_bitmap_line(layout, "ETAPA ATUAL: CHEFE", "#d2a75c")
+ 	else:
+diff --git a/scripts/world/run_controller.gd b/scripts/world/run_controller.gd
+index ddc86ed..decdfac 100644
+--- a/scripts/world/run_controller.gd
++++ b/scripts/world/run_controller.gd
+@@ -42,6 +42,7 @@ const RUN_CUTSCENE_ACTIVE_META: StringName = &"run_dialogue_cutscene_active"
+ @export_range(0.0, 10.0, 0.1) var transition_delay: float = 0.0
+ @export var common_room_scene: PackedScene
+ @export var boss_room_scene: PackedScene
++@export var final_boss_room_scene: PackedScene
+ ## Arena de chefe por andar (índice 0 = andar 1). Andares sem entrada usam boss_room_scene.
+ @export var floor_boss_room_scenes: Array[PackedScene] = []
+ @export var run_seed: int = 0
+@@ -161,7 +162,12 @@ func register_temporary_scrap(amount: int, apply_magnetic_bonus: bool = true) ->
+ 	return true
+ 
+ func is_boss_music_context() -> bool:
+-	return is_instance_valid(current_room_instance) and _current_room_kind() == &"boss"
++	return is_instance_valid(current_room_instance) and _current_room_kind() in [&"boss", &"final_boss"]
++
++func get_boss_music_context() -> StringName:
++	if _current_room_kind() == &"final_boss":
++		return &"pendergast"
++	return &"regente" if current_floor == 2 else &"supervisor"
+ 
+ func get_music_floor() -> int:
+ 	return current_floor
+@@ -461,7 +467,7 @@ func _stage_proposal(floor_index: int, stage_index: int, descriptors: Array[Dict
+ 	)
+ 	destination_descriptor["next_stage_is_boss"] = (
+ 		next_index < descriptors.size()
+-		and StringName(descriptors[next_index].get("room_kind", &"")) == &"boss"
++		and StringName(descriptors[next_index].get("room_kind", &"")) in [&"boss", &"final_boss"]
+ 	)
+ 	var combat_room_index: int = _combat_room_index_for_stage(descriptors, stage_index)
+ 	return {
+@@ -483,6 +489,26 @@ func _next_stage_proposal() -> Dictionary:
+ 	var proposed_descriptors: Array[Dictionary] = _floor_room_descriptors.duplicate(true)
+ 	var proposed_last_family: StringName = _last_room_family
+ 	if _is_boss_room():
++		if current_floor >= floors_per_run:
++			if proposed_descriptors.is_empty():
++				return {"valid": false, "error": "ERRO: descritor do chefe final ausente.", "floor": current_floor, "room": current_room + 1, "stage": current_stage_index + 1, "descriptors": proposed_descriptors, "last_family": proposed_last_family}
++			var final_boss_descriptor: Dictionary = proposed_descriptors.back().duplicate(true)
++			var boss_exit: Vector2i = final_boss_descriptor.get("exit_dir", Vector2i.RIGHT)
++			final_boss_descriptor["room_kind"] = &"final_boss"
++			final_boss_descriptor["elite"] = false
++			final_boss_descriptor.erase("elite_modifiers")
++			final_boss_descriptor["room_seed"] = int(hash([_resolved_run_seed, current_floor, 0x50454E44])) & 0x7FFFFFFF
++			if int(final_boss_descriptor["room_seed"]) == 0:
++				final_boss_descriptor["room_seed"] = 1
++			final_boss_descriptor["enemy_level"] = maxi(int(final_boss_descriptor.get("enemy_level", 1)), 1)
++			final_boss_descriptor["coord"] = Vector2i(final_boss_descriptor.get("coord", Vector2i.ZERO)) + boss_exit
++			final_boss_descriptor["entry_dir"] = Vector2i(-boss_exit.x, -boss_exit.y)
++			final_boss_descriptor["family"] = &"roof_four" if boss_exit.y != 0 else &"catwalk"
++			final_boss_descriptor["entry_offset"] = float(final_boss_descriptor.get("exit_offset", 496.0))
++			final_boss_descriptor["exit_offset"] = float(final_boss_descriptor.get("entry_offset", 496.0))
++			final_boss_descriptor["next_stage_is_boss"] = false
++			proposed_descriptors.append(final_boss_descriptor)
++			return _stage_proposal(current_floor, proposed_descriptors.size(), proposed_descriptors, proposed_last_family)
+ 		proposed_floor += 1
+ 		proposed_stage = 1
+ 		var result: Dictionary = RoomRunLayout.build_floor(
+@@ -534,7 +560,7 @@ func _commit_stage_proposal(proposal: Dictionary) -> void:
+ 	_last_room_family = StringName(proposal.get("last_family", _last_room_family))
+ 
+ func _is_boss_room() -> bool:
+-	return current_room > common_rooms_per_floor
++	return current_room > common_rooms_per_floor or _current_room_kind() in [&"boss", &"final_boss"]
+ 
+ func _current_room_kind() -> StringName:
+ 	var descriptor_index: int = current_stage_index - 1
+@@ -548,7 +574,7 @@ func _is_shop_room(room: Node) -> bool:
+ 
+ 
+ func _is_final_boss() -> bool:
+-	return current_floor == floors_per_run and _is_boss_room()
++	return _current_room_kind() == &"final_boss"
+ 
+ func is_active_room_instance(room: Node) -> bool:
+ 	return not _run_ended and is_instance_valid(current_room_instance) and room == current_room_instance
+@@ -817,7 +843,9 @@ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
+ 		return {"valid": false, "error": String(proposal.get("error", "proposta de sala inválida"))}
+ 	var target_room: int = int(proposal.get("room", 0))
+ 	var target_floor: int = int(proposal.get("floor", current_floor))
+-	var packed_scene: PackedScene = _boss_room_scene_for_floor(target_floor) if target_room > common_rooms_per_floor else common_room_scene
++	var proposal_descriptor: Dictionary = proposal.get("descriptor", {})
++	var is_final_boss: bool = StringName(proposal_descriptor.get("room_kind", &"")) == &"final_boss"
++	var packed_scene: PackedScene = final_boss_room_scene if is_final_boss else (_boss_room_scene_for_floor(target_floor) if target_room > common_rooms_per_floor else common_room_scene)
+ 	if packed_scene == null:
+ 		return {"valid": false, "error": "ERRO: cena de sala destino não definida."}
+ 	var next_room: Node = packed_scene.instantiate()
+@@ -830,7 +858,7 @@ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
+ 	if not next_room.has_signal("run_progression_ready"):
+ 		next_room.free()
+ 		return {"valid": false, "error": "ERRO: a sala não oferece o sinal run_progression_ready."}
+-	var descriptor: Dictionary = proposal.get("descriptor", {}).duplicate(true)
++	var descriptor: Dictionary = proposal_descriptor.duplicate(true)
+ 	var floor_index: int = int(proposal.get("floor", current_floor))
+ 	var room_index: int = int(proposal.get("room", current_room))
+ 	var room_ordinal: int = 1 + (floor_index - 1) * (common_rooms_per_floor + 1) + (room_index - 1)
+@@ -885,6 +913,7 @@ func _commit_room_candidate(candidate: Node, candidate_player: Player, proposal:
+ 	candidate.process_mode = Node.PROCESS_MODE_PAUSABLE
+ 	_connect_room_player_signals(candidate, candidate_player)
+ 	_connect_room_progression_signal(candidate)
++	_connect_final_boss_clear_signal(candidate)
+ 	_apply_run_upgrades(candidate)
+ 	if _current_room_kind() == &"shop":
+ 		_ensure_shop_visit(candidate)
+@@ -932,6 +961,31 @@ func _connect_room_progression_signal(room: Node) -> void:
+ 	if not room.is_connected("run_progression_ready", progression_callback):
+ 		room.connect("run_progression_ready", progression_callback, CONNECT_ONE_SHOT)
+ 
++func _connect_final_boss_clear_signal(room: Node) -> void:
++	if room == null or not is_instance_valid(room):
++		return
++	var combat_room := room.get_node_or_null("CombatRoom") as CombatRoom
++	if combat_room == null:
++		return
++	var cleared_callback := Callable(self, "_on_final_boss_room_cleared").bind(room)
++	if not combat_room.room_cleared.is_connected(cleared_callback):
++		combat_room.room_cleared.connect(cleared_callback, CONNECT_ONE_SHOT)
++
++func _on_final_boss_room_cleared(room: Node) -> void:
++	if room != current_room_instance or _current_room_kind() != &"final_boss":
++		return
++	call_deferred("_notify_final_boss_progression_ready", room)
++
++func _notify_final_boss_progression_ready(room: Node) -> void:
++	if _run_ended or transition_pending or room != current_room_instance \
++		or _current_room_kind() != &"final_boss" or not is_instance_valid(room):
++		return
++	var combat_room := room.get_node_or_null("CombatRoom") as CombatRoom
++	if combat_room == null or not combat_room.room_is_cleared:
++		return
++	if room.has_method("_notify_run_progression_ready"):
++		room.call("_notify_run_progression_ready")
++
+ func _transition_source_matches(room: Node, transition_token: int, allow_detached: bool = false) -> bool:
+ 	if _run_ended or _restart_in_progress or room == null or not is_instance_valid(room) \
+ 		or room != current_room_instance or not room.has_method("get_managed_transition_token"):
+@@ -987,6 +1041,8 @@ func _advance_after_room(completed_room: Node, transition_token: int) -> void:
+ 	if _is_final_boss():
+ 		_run_ended = true
+ 		await _play_run_cutscene(&"run_victory")
++		if not is_inside_tree() or is_queued_for_deletion():
++			return
+ 		_show_victory_screen()
+ 		return
+ 
+@@ -999,8 +1055,11 @@ func _advance_after_room(completed_room: Node, transition_token: int) -> void:
+ 	if not _transition_source_matches(completed_room, transition_token):
+ 		_present_restart_only_technical_error("ERRO: a sala concluída deixou de estar disponível após a preparação.", _next_stage_proposal())
+ 		return
+-	_owned_transition_pause = not get_tree().paused
+-	if _owned_transition_pause:
++	# Claim the pause even when the source room already paused for its reward.
++	# The source room can be destroyed during this transition, so its pause claim
++	# must move here and then to the entrance cutscene or the next room.
++	_owned_transition_pause = true
++	if not get_tree().paused:
+ 		get_tree().paused = true
+ 	await _fade_managed_transition_to(1.0, 0.18)
+ 	if not _transition_source_matches(completed_room, transition_token):
+@@ -1117,7 +1176,9 @@ func _boss_reward_is_applied_for(room: Node) -> bool:
+ 
+ func _update_hud(status_text: String) -> void:
+ 	var stage_text: String
+-	if _current_room_kind() == &"shop":
++	if _current_room_kind() == &"final_boss":
++		stage_text = "CHEFE FINAL"
++	elif _current_room_kind() == &"shop":
+ 		stage_text = "LOJA"
+ 	elif _is_boss_room():
+ 		stage_text = "CHEFE"
+@@ -1162,8 +1223,8 @@ func _show_run_summary(is_victory: bool, cause_text: String) -> void:
+ 		WorkshopSave.stage_reward(tree, _workshop_reward)
+ 		_workshop_reward_staged = true
+ 	_try_save_workshop_reward()
+-	_result_pause_owned = not tree.paused
+-	if _result_pause_owned:
++	_result_pause_owned = _result_pause_owned or not _has_other_pause_owner()
++	if not tree.paused:
+ 		tree.paused = true
+ 
+ 	var overlay: CanvasLayer = CanvasLayer.new()
+@@ -1397,6 +1458,11 @@ func _restore_failed_lobby_return(
+ 	_hide_managed_transition_fade()
+ 
+ func _show_legacy_game_over_screen(message_text: String) -> void:
++	var tree := get_tree()
++	if tree != null:
++		_result_pause_owned = _result_pause_owned or not _has_other_pause_owner()
++		if not tree.paused:
++			tree.paused = true
+ 	var overlay: CanvasLayer = CanvasLayer.new()
+ 	overlay.name = "GameOverOverlay"
+ 	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+@@ -1484,19 +1550,22 @@ func _finish_managed_transition(release_owned_pause: bool) -> void:
+ 	_transition_fade_rect = null
+ 	var tree: SceneTree = get_tree()
+ 	var owned_pause: bool = _owned_transition_pause and tree.paused
++	_owned_transition_pause = false
+ 	if release_owned_pause and not _run_ended:
+ 		var cutscene_id: StringName = _cutscene_id_for_room(current_room_instance)
+ 		if not cutscene_id.is_empty() and not _shown_run_cutscenes.has(cutscene_id):
+-			# A room entrance cutscene still runs when another UI currently owns the
+-			# pause; only transfer this controller's pause when it actually owns it.
+-			_owned_transition_pause = false
+ 			_play_run_cutscene(cutscene_id, owned_pause)
+ 			return
+ 		if owned_pause:
+-			_owned_transition_pause = false
+ 			if not _has_other_pause_owner():
+ 				tree.paused = false
+-	_owned_transition_pause = false
++	elif owned_pause and tree.paused:
++		# Failed transitions keep the pause, but transfer its owner to the error or
++		# result screen instead of leaving the SceneTree paused without a claim.
++		if _run_ended:
++			_result_pause_owned = true
++		else:
++			_technical_error_pause_owned = true
+ 
+ 
+ func _start_current_room_cutscene_if_needed(pause_already_owned: bool) -> void:
+@@ -1518,6 +1587,8 @@ func _cutscene_id_for_room(room: Node) -> StringName:
+ 	if room_kind == &"boss" and current_floor == 2 \
+ 		and room.get_node_or_null("RegenteCobre") != null:
+ 		return &"regente_intro"
++	if room_kind == &"final_boss" and room.get_node_or_null("Pendergast") != null:
++		return &"pendergast_intro"
+ 	return &""
+ 
+ 
+@@ -1648,9 +1719,12 @@ func _present_technical_error(message: String, proposal: Dictionary, source: Nod
+ 		and source == current_room_instance and source.is_inside_tree() else null
+ 	_technical_retry_kind = retry_kind
+ 	_technical_retry_proposal = proposal.duplicate(true)
+-	if not get_tree().paused:
++	var tree := get_tree()
++	if not tree.paused:
++		_technical_error_pause_owned = true
++		tree.paused = true
++	elif not _has_other_pause_owner():
+ 		_technical_error_pause_owned = true
+-		get_tree().paused = true
+ 	var overlay := CanvasLayer.new()
+ 	overlay.name = "ManagedRoomTechnicalError"
+ 	overlay.layer = 200

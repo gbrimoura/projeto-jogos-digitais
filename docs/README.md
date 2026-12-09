@@ -6,6 +6,15 @@ Correção pontual de 28/10/2026: tipo explícito de `inside_open_hatch` em Main
 Correção de transições e estudos de HUD —31/10/2026: [plano](specs/2026-10-31-transicao-recuperavel/plano.md), [registro](specs/2026-10-31-transicao-recuperavel/registro.md), [pareceres](specs/2026-10-31-transicao-recuperavel/pareceres/README.md), [Painel de Caldeira revisado](specs/2026-10-31-transicao-recuperavel/hud-conceitos/README.md). Runtime R2 integrado; Gemini/Muse sem P1/P2, Grok sem parecer, Opus quota. HUD somente conceito; sem Godot/testes/commit/push.
 ## Implementações recentes
 
+- Chefe final Pendergast. A run passa a terminar no topo da torre, depois do Regente. Entraram:
+  - a arena própria;
+  - a introdução cinematográfica e o diálogo com Ampère, Faísca e Íris;
+  - música própria, com variante mais intensa a partir da fase 3;
+  - quatro fases: rebatida, refletores, roubo da bola com rebites rebatíveis e arena interna que gira 90°;
+  - a vitória com o prefeito logo depois dele.
+
+  Arte com referência GPT Image e desenho no Aseprite. Pendergast usa o HUD genérico de chefe (o painel próprio saiu a pedido do usuário). Implementação do GPT-6 Luna xhigh. Revisão Sol/Neon avaliada e corrigida. QA com janela: 64/64 no chefe e 381/381 na regressão. Vida, tempos e geometria são valores de teste. [Plano](specs/2026-12-09-chefe-final-pendergast/plano.md), [especificação](specs/2026-12-09-chefe-final-pendergast/spec.md), [histórico](specs/2026-12-09-chefe-final-pendergast/historico/README.md) e [pareceres](specs/2026-12-09-chefe-final-pendergast/pareceres/README.md).
+
 - Supervisor, elites, time attack e cutscenes. O que entrou:
   - retrato de diálogo e música própria do Supervisor;
   - uma sala de elite por andar, com modificadores Blindado, Acelerado, Explosivo ou Robusto e sucata dobrada;
@@ -47,7 +56,7 @@ Correção de transições e estudos de HUD —31/10/2026: [plano](specs/2026-10
 
 | Plano | Estado | Pasta |
 |---|---|---|
-| Chefe final Pendergast | Em andamento. A luta fica no topo da torre, depois do Regente, com quatro fases: rebatida, refletores, roubo da bola e arena que gira. Arte (referência GPT Image e desenho no Aseprite) e música prontas; integração pendente. | [plano](specs/2026-12-09-chefe-final-pendergast/plano.md), [spec](specs/2026-12-09-chefe-final-pendergast/spec.md) |
+| Chefe final Pendergast | Concluído em 09/12/2026. Integrado, revisado (Sol/Neon) e validado com QA com janela. | [plano](specs/2026-12-09-chefe-final-pendergast/plano.md), [spec](specs/2026-12-09-chefe-final-pendergast/spec.md) |
 | Menu de pausa | Painel de Caldeira com teclas e mouse em keycaps pixeladas e mapa do caminho visitado no andar atual. Ajustes persistentes, confirmação para sair e Limpar save reservado à progressão permanente. Runtime pendente. | [plano](specs/2026-11-08-menu-pausa/plano.md), [spec](specs/2026-11-08-menu-pausa/spec.md), [histórico](specs/2026-11-08-menu-pausa/historico/r5-controles-mapa.md), [pareceres](specs/2026-11-08-menu-pausa/pareceres/README.md) |
 | Lobby: integração de fundo gerado | Implementado: fundo original sem reamostragem, piso y560, vão visual/gatilho compartilhados e letreiro realinhado. Muse conferido, Opus favorável na revisão estática e DeepSeek sem parecer por limite de saída. Textura importada no Godot 4.7.2 sem perda. Teste de embarque pendente. | [plano](specs/2026-11-08-redesenho-lobby/plano.md), [spec](specs/2026-11-08-redesenho-lobby/spec.md), [histórico](specs/2026-11-08-redesenho-lobby/historico/README.md), [pareceres](specs/2026-11-08-redesenho-lobby/pareceres/README.md) |
 | Lobby: identidade pixelada | Assets Aseprite nativos integrados; placa, chão e fluxo preservados. Importação Godot4.7.2 autorizada e concluída (exit0), com aviso UID em referência antiga; partida não testada. Gemini/Muse favoráveis, Grok sem parecer, Opus quota. | [registro](specs/2026-11-02-lobby-pixel-art/README.md), [pareceres](specs/2026-11-02-lobby-pixel-art/pareceres/README.md) |

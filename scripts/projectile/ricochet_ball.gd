@@ -10,7 +10,8 @@ enum ChargeState { INACTIVE, CHARGED, CONSUMED }
 ## preservando velocidade, ricochetes já usados e tempo de vida restante.
 
 signal finished(reason: String)
-signal bounced(bounce_index: int, impact_position: Vector2, surface_normal: Vector2)
+signal bounced(bounce_index: int, impact_position: Vector2, surface_normal: Vector2, collider: Object)
+signal parry_succeeded(swing_id: int)
 
 @export var is_parryable: bool = true
 @export_range(0.25, 8.0, 0.25) var charged_pulse_frequency_hz: float = 3.0
@@ -26,6 +27,9 @@ const FORGE_RADIUS: float = 92.0
 const MAGNET_RANGE: float = 175.0
 const BOUNCE_SPEED_BONUS_PER_BOUNCE: float = 0.1
 const MAX_BOUNCE_SPEED_MULTIPLIER: float = 1.6
+## Provisional test tuning for Pendergast's phase-one parry acceleration.
+const BOSS_PARRY_SPEED_INCREMENT: float = 0.12
+const MAX_BOSS_PARRY_SPEED_MULTIPLIER: float = 1.8
 
 var fragment_scene: PackedScene
 var _heat_points: Array[Vector2] = []
@@ -48,6 +52,9 @@ var _environmental_bounce_count: int = 0
 var _environmental_bounce_speed_multiplier: float = 1.0
 var _parry_speed_multiplier: float = 1.0
 var _parry_damage_bonus_ready: bool = false
+var _boss_parry_speed_multiplier: float = 1.0
+var _boss_reflector_charged: bool = false
+var _boss_reflector_visual: Line2D
 var _opening_impact_bonus_consumed: bool = false
 var _pending_motion: Vector2 = Vector2.ZERO
 var _pending_motion_time: float = 0.0
@@ -57,6 +64,8 @@ var _last_parry_swing_id: int = -1
 var _parry_release_pending: bool = false
 var _return_target: Node2D
 var _is_returning: bool = false
+var _boss_capture_active: bool = false
+var _boss_capture_velocity: Vector2 = Vector2.ZERO
 var _measured_return_speed: float = 0.0
 var _charge_state: ChargeState = ChargeState.INACTIVE
 var _charge_pulse_elapsed: float = 0.0
@@ -71,11 +80,31 @@ func is_primary_projectile() -> bool:
 	return _has_launched and _config != null and not _config.is_fragment
 
 func _ready() -> void:
+	add_to_group(&"ricochet_ball")
 	_charge_visual_base_color = _charge_visual.default_color
 	_charge_visual_base_width = _charge_visual.width
+	_create_boss_reflector_visual()
 	_set_charge_state(_charge_state)
 
+
+func _create_boss_reflector_visual() -> void:
+	_boss_reflector_visual = Line2D.new()
+	_boss_reflector_visual.name = "ReflectorChargeVisual"
+	_boss_reflector_visual.z_index = 2
+	_boss_reflector_visual.points = PackedVector2Array([
+		Vector2(0.0, -18.0), Vector2(12.0, -12.0), Vector2(18.0, 0.0),
+		Vector2(12.0, 12.0), Vector2(0.0, 18.0), Vector2(-12.0, 12.0),
+		Vector2(-18.0, 0.0), Vector2(-12.0, -12.0), Vector2(0.0, -18.0),
+	])
+	_boss_reflector_visual.width = 2.0
+	_boss_reflector_visual.default_color = Color(0.0, 0.925, 0.992, 0.95)
+	_boss_reflector_visual.closed = true
+	_boss_reflector_visual.visible = false
+	add_child(_boss_reflector_visual)
+
 func _process(delta: float) -> void:
+	if _boss_capture_active:
+		return
 	if _forge_flash > 0.0:
 		_forge_flash = maxf(_forge_flash - delta, 0.0)
 		queue_redraw()
@@ -98,6 +127,8 @@ func launch(direction: Vector2, config: ProjectileConfig) -> void:
 		launch_direction = Vector2.RIGHT
 	_environmental_bounce_speed_multiplier = 1.0
 	_parry_speed_multiplier = 1.0
+	_boss_parry_speed_multiplier = 1.0
+	set_boss_reflector_charge(false)
 	_parry_damage_bonus_ready = false
 	_bounce_speed_multiplier = 1.0
 	_opening_impact_bonus_consumed = false
@@ -126,12 +157,99 @@ func set_return_target(target: Node2D) -> void:
 	_return_target = target
 
 
+## Pendergast temporarily suspends the primary ball while keeping it visible.
+func capture_for_boss() -> bool:
+	if not is_primary_projectile() or _has_finished or _boss_capture_active:
+		return false
+	_boss_capture_velocity = velocity
+	_boss_capture_active = true
+	# Restart the return state when released, even if the magnet caught a returning ball.
+	_is_returning = false
+	_stop_sweep_requested = false
+	_pending_motion = Vector2.ZERO
+	_pending_motion_time = 0.0
+	velocity = Vector2.ZERO
+	set_boss_reflector_charge(false)
+	if is_instance_valid(collision_shape):
+		collision_shape.set_deferred("disabled", true)
+	return true
+
+
+func update_boss_capture_position(position: Vector2) -> void:
+	if _boss_capture_active and position.is_finite():
+		global_position = position
+
+
+## Returns the captured ball through its normal return path, or restores flight.
+func release_from_boss(return_to_player: bool = true) -> void:
+	if not _boss_capture_active:
+		return
+	_boss_capture_active = false
+	_stop_sweep_requested = false
+	if return_to_player:
+		_start_returning()
+	else:
+		velocity = _boss_capture_velocity
+		if velocity.is_zero_approx():
+			velocity = Vector2.LEFT * _current_projectile_speed()
+		if is_instance_valid(collision_shape):
+			collision_shape.set_deferred("disabled", false)
+	queue_redraw()
+
+
+func is_boss_captured() -> bool:
+	return _boss_capture_active
+
+
+## A reflector charges this projectile without changing reactive-charge state.
+func set_boss_reflector_charge(charged: bool) -> void:
+	if _has_finished and charged:
+		return
+	_boss_reflector_charged = charged
+	if is_instance_valid(_boss_reflector_visual):
+		_boss_reflector_visual.visible = charged
+
+
+func is_boss_reflector_charged() -> bool:
+	return _boss_reflector_charged
+
+
+## Called by Pendergast after a successful player parry during phase one.
+func increase_boss_parry_speed() -> float:
+	if not _has_launched or _has_finished or _is_returning or _config == null:
+		return get_ball_speed()
+	_boss_parry_speed_multiplier = minf(
+		_boss_parry_speed_multiplier + BOSS_PARRY_SPEED_INCREMENT,
+		MAX_BOSS_PARRY_SPEED_MULTIPLIER
+	)
+	var direction := velocity.normalized()
+	if direction.is_zero_approx():
+		direction = Vector2.RIGHT
+	velocity = direction * _current_projectile_speed()
+	return velocity.length()
+
+## Boss-only redirection hook used by Pendergast's racket duel.
+func deflect_from_boss(direction: Vector2, speed_multiplier: float = 1.0) -> bool:
+	if not _has_launched or _has_finished or _is_returning or _stop_sweep_requested:
+		return false
+	var outgoing := direction.normalized()
+	if outgoing.is_zero_approx():
+		outgoing = Vector2.LEFT
+	var speed := maxf(velocity.length() * maxf(speed_multiplier, 0.1), _current_projectile_speed())
+	velocity = outgoing * speed
+	_pending_motion = Vector2.ZERO
+	_pending_motion_time = 0.0
+	_parry_release_pending = true
+	return true
+
+
 func _start_returning() -> void:
 	if _has_finished or _is_returning:
 		return
 	if _config.is_fragment:
 		_finish("fragment_spent")
 		return
+	set_boss_reflector_charge(false)
 	_is_returning = true
 	_measured_return_speed = 0.0
 	_heat_points.clear()
@@ -180,6 +298,8 @@ func request_stop_sweep() -> void:
 			child.request_stop_sweep()
 
 func _physics_process(delta: float) -> void:
+	if _boss_capture_active:
+		return
 	if not _has_launched or _has_finished or _stop_sweep_requested:
 		return
 
@@ -309,7 +429,7 @@ func _physics_process(delta: float) -> void:
 			)
 			if _config.splits_on_wall and _environmental_bounce_count == 1:
 				_spawn_fragments(surface_normal)
-		bounced.emit(_bounce_count, impact_position, surface_normal)
+		bounced.emit(_bounce_count, impact_position, surface_normal, collider)
 		if _has_finished or _stop_sweep_requested:
 			return
 
@@ -344,7 +464,7 @@ func _current_projectile_speed() -> float:
 	)
 	var parry_multiplier_cap := maxf(_config.max_parry_speed_multiplier, 1.0)
 	var parry_multiplier := clampf(_parry_speed_multiplier, 1.0, parry_multiplier_cap)
-	return maxf(_config.speed, 0.0) * _bounce_speed_multiplier * environmental_multiplier * parry_multiplier
+	return maxf(_config.speed, 0.0) * _bounce_speed_multiplier * environmental_multiplier * parry_multiplier * _boss_parry_speed_multiplier
 
 func _record_bounce_speed_bonus() -> void:
 	if _config == null or _config.is_fragment:
@@ -427,6 +547,7 @@ func _notify_parry_success(swing_id: int) -> void:
 	var controller := _find_racket_controller()
 	if controller != null and controller.has_method("register_parry_success"):
 		controller.call("register_parry_success", swing_id)
+	parry_succeeded.emit(swing_id)
 
 func _apply_impact_damage(
 	collider: Object, impact_position: Vector2, feedback_scene_root: Node,
@@ -456,7 +577,16 @@ func _apply_impact_damage(
 	if _parry_damage_bonus_ready:
 		damage_amount += maxi(_config.parry_damage_bonus, 0)
 	var damage_result: Variant
-	if target.has_method("take_direct_projectile_impact"):
+	if target.has_method("take_direct_projectile_impact_with_speed"):
+		damage_result = target.call(
+			"take_direct_projectile_impact_with_speed",
+			damage_amount,
+			self,
+			incoming_direction,
+			surface_normal,
+			impact_speed
+		)
+	elif target.has_method("take_direct_projectile_impact"):
 		damage_result = target.call(
 			"take_direct_projectile_impact", damage_amount, self, incoming_direction, surface_normal
 		)
@@ -649,6 +779,7 @@ func _finish(reason: String) -> void:
 	request_stop_sweep()
 	if _charge_state == ChargeState.CHARGED:
 		_set_charge_state(ChargeState.CONSUMED)
+	set_boss_reflector_charge(false)
 	finished.emit(reason)
 	queue_free()
 

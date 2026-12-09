@@ -1,0 +1,104 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.92 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Ti
+
+=== CHEFE FINAL seed=4242 ===
+  OK   F2: arena do Regente antes da final
+  OK   F2: o Regente não é mais o chefe final
+DIAG chegada: paused=true transition=false reward=false reward_screen=false
+chegou: F2 S14 final_boss (etapas anteriores: F1S01c, F1S02c, F1S03c, F1S04s, F1S05c, F1S06c, F1S07c, F1S08c, F1S09s, F1S10c, F1S11c, F1S12c, F1S13b[supervisor_intro], F2S01c[floor2_arrival], F2S02c, F2S03c, F2S04s, F2S05c, F2S06c, F2S07c, F2S08c, F2S09s, F2S10c, F2S11c, F2S12c, F2S13b[regente_intro])
+  OK   a run chega à arena do chefe final
+  OK   final: sala sem elite
+  OK   final: run reconhece o chefe final
+  OK   final: Pendergast na arena
+  OK   final: Pendergast sem modificador de elite
+  OK   final: Pendergast no grupo boss_enemy
+  OK   final: cutscene pendergast_intro abriu
+  OK   final: jogo pausado durante a cena
+  OK   final: introdução cinematográfica começou
+  OK   final: chefe parado durante a cena
+  OK   final: 4 a 7 falas (5)
+falantes: [&"pendergast", &"ampere", &"faisca", &"iris"]
+  OK   final: Faísca e Ampère falam
+DIAG pausa: paused=true transition=false reward=false shop=false tech=false result=false reward_screen=false cut_owned=false run_ended=false pending=false
+  FAIL final: jogo despausado após a cena
+  OK   final: música própria do Pendergast (pendergast|pendergast.ogg)
+  OK   fase 1: começa no duelo de rebatida
+  OK   fase 1: aviso de rebatida (swing) aparece
+  OK   fase 1: só esperar não fere o chefe
+  OK   fase 1: só esperar não atordoa
+  FAIL fase 1: stagger expõe o núcleo
+  OK   fase 2: transição forçada
+  OK   fase 2: refletores visíveis (3)
+  OK   fase 2: núcleo blindado contra acerto direto
+  OK   fase 2: dano direto sem refletor não passa
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[float]".
+   at: Pendergast._fire_ranged_attack (res://scripts/enemy/pendergast.gd:499)
+   GDScript backtrace (most recent call first):
+       [0] _fire_ranged_attack (res://scripts/enemy/pendergast.gd:499)
+       [1] _physics_process (res://scripts/enemy/pendergast.gd:273)
+  OK   fase 3: transição forçada
+  OK   fase 3: o ímã captura a bola
+  OK   fase 3: lançamento bloqueado com a bola presa
+  OK   fase 3: no máximo uma bola presa (1)
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[float]".
+   at: Pendergast._fire_ranged_attack (res://scripts/enemy/pendergast.gd:497)
+   GDScript backtrace (most recent call first):
+       [0] _fire_ranged_attack (res://scripts/enemy/pendergast.gd:497)
+       [1] _physics_process (res://scripts/enemy/pendergast.gd:273)
+  FAIL fase 3: dispara rebites rebatíveis
+  OK   fase 3: bola devolvida
+  OK   fase 3: lançamento liberado após devolver
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[float]".
+   at: Pendergast._fire_ranged_attack (res://scripts/enemy/pendergast.gd:497)
+   GDScript backtrace (most recent call first):
+       [0] _fire_ranged_attack (res://scripts/enemy/pendergast.gd:497)
+       [1] _physics_process (res://scripts/enemy/pendergast.gd:273)
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[float]".
+   at: Pendergast._fire_ranged_attack (res://scripts/enemy/pendergast.gd:497)
+   GDScript backtrace (most recent call first):
+       [0] _fire_ranged_attack (res://scripts/enemy/pendergast.gd:497)
+       [1] _physics_process (res://scripts/enemy/pendergast.gd:273)
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[float]".
+   at: Pendergast._fire_ranged_attack (res://scripts/enemy/pendergast.gd:497)
+   GDScript backtrace (most recent call first):
+       [0] _fire_ranged_attack (res://scripts/enemy/pendergast.gd:497)
+       [1] _physics_process (res://scripts/enemy/pendergast.gd:273)
+  OK   fase 3: a bola volta sozinha no tempo máximo
+  OK   fase 4: transição forçada
+  OK   fase 4: a arena começa a girar
+  OK   fase 4: arena girou 90° (90.0°)
+  OK   fase 4: jogador vivo após o giro
+  OK   fase 4: jogador dentro da arena ((176.0, 560.0))
+  OK   fase 4: jogador restaurado após o giro
+  OK   fase 4: segundo giro
+  OK   fase 4: segundo giro muda o ângulo (90.0° → 180.0°)
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[float]".
+   at: Pendergast._fire_ranged_attack (res://scripts/enemy/pendergast.gd:499)
+   GDScript backtrace (most recent call first):
+       [0] _fire_ranged_attack (res://scripts/enemy/pendergast.gd:499)
+       [1] _physics_process (res://scripts/enemy/pendergast.gd:273)
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[float]".
+   at: Pendergast._fire_ranged_attack (res://scripts/enemy/pendergast.gd:499)
+   GDScript backtrace (most recent call first):
+       [0] _fire_ranged_attack (res://scripts/enemy/pendergast.gd:499)
+       [1] _physics_process (res://scripts/enemy/pendergast.gd:273)
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[float]".
+   at: Pendergast._fire_ranged_attack (res://scripts/enemy/pendergast.gd:499)
+   GDScript backtrace (most recent call first):
+       [0] _fire_ranged_attack (res://scripts/enemy/pendergast.gd:499)
+       [1] _physics_process (res://scripts/enemy/pendergast.gd:273)
+modos da fase 4: ["REFLECTORS", "DUEL"]
+  OK   fase 4: mecânicas anteriores alternam (["REFLECTORS", "DUEL"])
+estado: { "phase": 4, "ball_captured": false, "accurate_returns": 0, "arena_angle_degrees": 180.000005008956, "arena_rotating": false, "phase_four_mode": "DUEL" } player=(176.0, 560.0) hp_before=7
+  FAIL derrota: cutscene de vitória depois de Pendergast
+  OK   derrota: resumo só depois da cutscene
+  OK   descarte: marca de cutscene limpa ao remover a run
+QA4 RESULT checks=45 failures=4
+QA4 FAILURE: final: jogo despausado após a cena
+QA4 FAILURE: fase 1: stagger expõe o núcleo
+QA4 FAILURE: fase 3: dispara rebites rebatíveis
+QA4 FAILURE: derrota: cutscene de vitória depois de Pendergast
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

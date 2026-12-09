@@ -53,6 +53,10 @@ func cancel() -> void:
 func request_stop_sweep() -> void:
 	_stop_sweep_requested = true
 
+
+func is_friendly_projectile() -> bool:
+	return _is_friendly
+
 func _physics_process(delta: float) -> void:
 	if not _has_launched or _has_finished or _stop_sweep_requested:
 		return

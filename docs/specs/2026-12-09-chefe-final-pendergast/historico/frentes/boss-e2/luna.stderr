@@ -1,0 +1,4 @@
+2026-12-09T11:54:48.588388Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in C:\Users\danie\Documents\ChatGPT\TEC - Jogos\projeto-jogos-digitais\scenes\boss\arena_pendergast.tscn:
+[node name="InnerPlatform" type="StaticBody2D" parent="RotatingArena/RotatingArenaGeometry"]
+# Test geometry value: at 90° this post becomes the low walkable crosspiece.
+position = Vector2(0, 104)

@@ -294,6 +294,14 @@ func _update_intro_actor_frame() -> void:
 			_interlocutor.frame = 11
 		else:
 			_interlocutor.frame = int(floor((intro_elapsed - 0.82) / 0.30)) % 2
+	elif _intro_actor_key == &"pendergast":
+		var frames: Array[int] = [4, 5, 6, 7, 8, 9]
+		var frame_times: Array[float] = [0.18, 0.32, 0.43, 0.55, 0.72, 0.90]
+		var pose_index := 0
+		for index in range(frame_times.size()):
+			if intro_elapsed >= frame_times[index]:
+				pose_index = index
+		_interlocutor.frame = frames[pose_index]
 
 
 func _input(event: InputEvent) -> void:
@@ -388,6 +396,13 @@ func _configure_stage_actors() -> void:
 			_interlocutor.frame = 0
 			_interlocutor.scale = Vector2.ONE * 1.05
 			_interlocutor.position = Vector2(455.0, 176.0)
+		&"pendergast":
+			_interlocutor.texture = load("res://assets/boss/pendergast/pendergast.png") as Texture2D
+			_interlocutor.hframes = 13
+			_interlocutor.vframes = 3
+			_interlocutor.frame = 0
+			_interlocutor.scale = Vector2.ONE * 1.45
+			_interlocutor.position = Vector2(455.0, 180.0)
 		&"pecunia":
 			_interlocutor.visible = false
 			_pecunia.visible = true

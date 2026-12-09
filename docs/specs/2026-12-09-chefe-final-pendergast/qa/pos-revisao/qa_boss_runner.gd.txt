@@ -1,0 +1,443 @@
+extends Node
+
+## QA do chefe final Pendergast. Percorre uma run gerenciada até a arena final,
+## conduz a introdução, força cada fase e captura. A run é descartada durante a
+## cutscene de vitória, antes do resumo (não grava no save).
+
+const EliteModifiers = preload("res://scripts/enemy/elite_modifiers.gd")
+
+var _capture_dir: String = OS.get_environment("QA2_CAPTURE")
+var _failures: Array[String] = []
+var _checks := 0
+var _keep_alive: Player
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_main()
+
+func check(condition: bool, label: String) -> void:
+	_checks += 1
+	if condition:
+		print("  OK   ", label)
+	else:
+		print("  FAIL ", label)
+		_failures.append(label)
+
+func frames(count: int) -> void:
+	for i in count:
+		if is_instance_valid(_keep_alive) and _keep_alive.health != null and not _keep_alive.health.is_dead:
+			if _keep_alive.health.current_health < _keep_alive.health.maximum_health:
+				_keep_alive.health.heal(99)
+		await get_tree().process_frame
+
+func _capture(capture_name: String) -> void:
+	if _capture_dir == "":
+		return
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	image.save_png(_capture_dir.path_join(capture_name + ".png"))
+
+func _context() -> String:
+	var soundtrack := get_tree().root.get_node_or_null("SeleniteSoundtrack")
+	if soundtrack == null:
+		return "?"
+	return String(soundtrack.get("_last_context")) + "|" + String(soundtrack.get("_active_path")).get_file()
+
+func _finish() -> void:
+	print("QA4 RESULT checks=%d failures=%d" % [_checks, _failures.size()])
+	for failure in _failures:
+		print("QA4 FAILURE: ", failure)
+	get_tree().quit(1 if _failures.size() > 0 else 0)
+
+func _main() -> void:
+	var run_seed := int(OS.get_environment("QA4_SEED")) if OS.get_environment("QA4_SEED") != "" else 4242
+	print("=== CHEFE FINAL seed=%d ===" % run_seed)
+	var run := (load("res://run_root.tscn") as PackedScene).instantiate()
+	run.set("run_seed", run_seed)
+	run.set("randomize_run_seed", false)
+	get_tree().root.add_child(run)
+	get_tree().current_scene = run
+	var room := await _walk_to_final_boss(run)
+	check(room != null, "a run chega à arena do chefe final")
+	if room != null:
+		await _final_boss(run, room)
+	_finish()
+
+func _drive_cutscene(run: Node) -> StringName:
+	var cutscene: Node = null
+	for i in 90:
+		cutscene = run.get("_active_run_cutscene")
+		if is_instance_valid(cutscene):
+			break
+		await frames(1)
+	if not is_instance_valid(cutscene):
+		return &""
+	var id := StringName(cutscene.get("_cutscene_id"))
+	var waited := 0
+	while cutscene.has_method("is_intro_playing") and bool(cutscene.call("is_intro_playing")) and waited < 400:
+		await frames(1)
+		waited += 1
+	for step in 40:
+		if not is_instance_valid(run.get("_active_run_cutscene")):
+			break
+		cutscene.call("_advance_dialogue")
+		await frames(4)
+	await frames(10)
+	return id
+
+func _walk_to_final_boss(run: Node) -> Node:
+	var last_room: Node = null
+	var guard := 0
+	var seen := []
+	while guard < 9000:
+		guard += 1
+		await frames(1)
+		var room: Node = run.get("current_room_instance")
+		if not is_instance_valid(room) or not room.is_inside_tree() or bool(run.get("transition_pending")) or room == last_room:
+			continue
+		last_room = room
+		_keep_alive = room.get_node_or_null("Player") as Player
+		var kind := String(run.call("_current_room_kind"))
+		var floor_index := int(run.get("current_floor"))
+		var stage := int(run.get("current_stage_index"))
+		if kind == "final_boss":
+			print("DIAG chegada: paused=", get_tree().paused, " transition=", run.get("_owned_transition_pause"), " reward=", run.get("_owned_reward_pause"), " reward_screen=", is_instance_valid(run.get("_active_reward_screen")))
+			print("chegou: F%d S%02d %s (etapas anteriores: %s)" % [floor_index, stage, kind, ", ".join(seen)])
+			return room
+		var cut := await _drive_cutscene(run) if (kind == "boss" or (kind == "combat" and floor_index == 2 and stage == 1)) else &""
+		seen.append("F%dS%02d%s%s" % [floor_index, stage, kind.left(1), ("[" + String(cut) + "]") if not cut.is_empty() else ""])
+		await frames(10)
+		if floor_index == 2 and kind == "boss":
+			var regente := room.get_node_or_null("RegenteCobre")
+			check(regente != null, "F2: arena do Regente antes da final")
+			check(not bool(run.call("_is_final_boss")), "F2: o Regente não é mais o chefe final")
+		room.process_mode = Node.PROCESS_MODE_DISABLED
+		room.emit_signal("run_progression_ready", int(room.call("get_managed_transition_token")))
+	return null
+
+
+func _hud_target(run: Node) -> Node:
+	for node in run.find_children("*", "", true, false):
+		if node.get_script() != null and String(node.get_script().resource_path).ends_with("run_hud_bridge.gd"):
+			return node.get("_current_target")
+	return null
+
+func _geometry_inside(room: Node) -> bool:
+	var geometry := room.get_node_or_null("RotatingArena/RotatingArenaGeometry")
+	if geometry == null:
+		return false
+	var area := Rect2(60.0, 60.0, 1032.0, 504.0)
+	var ok := true
+	for candidate in geometry.find_children("*", "CollisionShape2D", true, false):
+		var shape := candidate as CollisionShape2D
+		var rect_shape := shape.shape as RectangleShape2D
+		if rect_shape == null:
+			continue
+		var half := rect_shape.size * 0.5
+		for corner in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
+			var world: Vector2 = shape.global_transform * corner
+			if not area.has_point(world):
+				print("DIAG fora da área: ", shape.get_path(), " ", world)
+				ok = false
+	return ok
+
+func _clear_line_to_core(room: Node, boss: Node) -> bool:
+	var core := boss.get_node_or_null("Visuals/CoreVisual") as Node2D
+	var target: Vector2 = core.global_position if core != null else (boss as Node2D).global_position + Vector2(0, -112)
+	var space := (room as Node2D).get_world_2d().direct_space_state
+	var exclude: Array[RID] = [boss.get_rid()]
+	for node in get_tree().get_nodes_in_group(&"pendergast_reflector"):
+		if node is CollisionObject2D:
+			exclude.append((node as CollisionObject2D).get_rid())
+	# Alturas de lançamento alcançáveis no lado do jogador (chão e salto).
+	for origin_y in [520.0, 480.0, 440.0, 400.0, 360.0]:
+		var query := PhysicsRayQueryParameters2D.create(Vector2(200.0, origin_y), target, 1)
+		query.exclude = exclude
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			print("DIAG linha livre a partir de y=", origin_y)
+			return true
+		print("DIAG y=", origin_y, " bloqueada por ", hit.get("collider"), " em ", hit.get("position"))
+	return false
+
+func _reflectors_collidable(room: Node) -> bool:
+	var count := 0
+	for node in get_tree().get_nodes_in_group(&"pendergast_reflector"):
+		if not room.is_ancestor_of(node):
+			continue
+		var shape := node.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if shape != null and not shape.disabled and (node as CanvasItem).is_visible_in_tree():
+			count += 1
+	return count >= 3
+
+func _boss_state(boss: Node) -> Dictionary:
+	return boss.call("get_qa_state")
+
+func _wait_phase_ready(boss: Node, frames_max: int = 150) -> void:
+	var waited := 0
+	while is_instance_valid(boss) and int(boss.get("_state")) == 4 and waited < frames_max:
+		await frames(1)
+		waited += 1
+
+func _final_boss(run: Node, room: Node) -> void:
+	var descriptor: Dictionary = room.get("_managed_room_descriptor")
+	check(not bool(descriptor.get("elite", false)), "final: sala sem elite")
+	check(bool(run.call("_is_final_boss")), "final: run reconhece o chefe final")
+	var boss := room.get_node_or_null("Pendergast")
+	check(boss != null, "final: Pendergast na arena")
+	if boss == null:
+		return
+	check(not EliteModifiers.is_elite(boss), "final: Pendergast sem modificador de elite")
+	check(boss.is_in_group(&"boss_enemy"), "final: Pendergast no grupo boss_enemy")
+	# Cutscene de introdução.
+	var cutscene: Node = null
+	for i in 90:
+		cutscene = run.get("_active_run_cutscene")
+		if is_instance_valid(cutscene):
+			break
+		await frames(1)
+	check(is_instance_valid(cutscene) and StringName(cutscene.get("_cutscene_id")) == &"pendergast_intro", "final: cutscene pendergast_intro abriu")
+	if is_instance_valid(cutscene):
+		check(get_tree().paused, "final: jogo pausado durante a cena")
+		var pos := (boss as Node2D).global_position
+		var hp := int(boss.get("health"))
+		check(cutscene.has_method("is_intro_playing") and bool(cutscene.call("is_intro_playing")), "final: introdução cinematográfica começou")
+		await frames(35)
+		await _capture("pendergast_intro1")
+		await frames(55)
+		await _capture("pendergast_intro2")
+		check(not boss.can_process() and (boss as Node2D).global_position == pos and int(boss.get("health")) == hp, "final: chefe parado durante a cena")
+		var waited := 0
+		while bool(cutscene.call("is_intro_playing")) and waited < 400:
+			await frames(1)
+			waited += 1
+		await frames(70)
+		await _capture("pendergast_dialogo_a")
+		var lines: Array = cutscene.get("_lines")
+		check(lines.size() >= 4 and lines.size() <= 7, "final: 4 a 7 falas (%d)" % lines.size())
+		var speakers := {}
+		for line: Dictionary in lines:
+			speakers[StringName(line.get("speaker_key", &""))] = true
+		print("falantes: ", speakers.keys())
+		check(speakers.has(&"faisca") and speakers.has(&"ampere"), "final: Faísca e Ampère falam")
+		var captured_b := false
+		for step in 40:
+			if not is_instance_valid(run.get("_active_run_cutscene")):
+				break
+			cutscene.call("_advance_dialogue")
+			await frames(4)
+			if not captured_b and is_instance_valid(cutscene) and int(cutscene.get("_line_index")) >= 2:
+				await frames(60)
+				await _capture("pendergast_dialogo_b")
+				captured_b = true
+		await frames(20)
+		print("DIAG pausa: paused=", get_tree().paused, " transition=", run.get("_owned_transition_pause"), " reward=", run.get("_owned_reward_pause"), " shop=", run.get("_owned_shop_pause"), " tech=", run.get("_technical_error_pause_owned"), " result=", run.get("_result_pause_owned"), " reward_screen=", is_instance_valid(run.get("_active_reward_screen")), " cut_owned=", run.get("_active_run_cutscene_pause_owned"), " run_ended=", run.get("_run_ended"), " pending=", run.get("transition_pending"))
+		check(not get_tree().paused, "final: jogo despausado após a cena")
+		if OS.get_environment("QA4_FORCE_UNPAUSE") == "1":
+			get_tree().paused = false
+	await frames(60)
+	check(_context().begins_with("pendergast|pendergast.ogg"), "final: música própria do Pendergast (%s)" % _context())
+	var player := room.get_node_or_null("Player") as Player
+	_keep_alive = player
+	var launcher := player.get_node_or_null("BallLauncher") if player != null else null
+	check(boss.get_node_or_null("BossHUD") == null, "hud: painel próprio do Pendergast removido")
+	check(_hud_target(run) == boss, "hud: HUD genérico mira o Pendergast")
+	check(boss.has_meta(&"hud_portrait"), "hud: recorte do retrato disponível")
+	await _capture("hud_generico")
+	check(_geometry_inside(room), "arena 0°: peças internas dentro da área útil")
+	check(_clear_line_to_core(room, boss), "arena 0°: linha livre do jogador ao núcleo")
+
+	# Fase 1: duelo de rebatida. Esperar não causa dano nem stagger.
+	check(int(boss.get("phase")) == 1, "fase 1: começa no duelo de rebatida")
+	var hp0 := int(boss.get("health"))
+	var saw_swing := false
+	for i in 300:
+		await frames(1)
+		if int(boss.get("_state")) == 1:
+			saw_swing = true
+			if i > 40:
+				break
+	await _capture("fase1_rebatida_aviso")
+	check(saw_swing, "fase 1: aviso de rebatida (swing) aparece")
+	for i in 240:
+		await frames(1)
+	check(int(boss.get("health")) == hp0 and int(boss.get("phase")) == 1, "fase 1: só esperar não fere o chefe")
+	check(int(boss.get("_state")) != 3, "fase 1: só esperar não atordoa")
+	if launcher != null:
+		launcher.call("try_launch", true, 1.0 / 60.0)
+	await frames(50)
+	await _capture("fase1_bola_em_jogo")
+	boss.call("_begin_stagger", "NÚCLEO EXPOSTO")
+	await frames(20)
+	await _capture("fase1_nucleo_exposto")
+	check(int(boss.get("_state")) == 3, "fase 1: stagger expõe o núcleo")
+
+	# Fase 2: refletores.
+	check(bool(boss.call("force_phase_for_qa", 2)), "fase 2: transição forçada")
+	await _wait_phase_ready(boss)
+	await frames(30)
+	var reflectors := []
+	for node in get_tree().get_nodes_in_group(&"pendergast_reflector"):
+		if room.is_ancestor_of(node) and (node as CanvasItem).is_visible_in_tree():
+			reflectors.append(node)
+	check(reflectors.size() >= 3, "fase 2: refletores visíveis (%d)" % reflectors.size())
+	check(bool(boss.call("is_shielded")), "fase 2: núcleo blindado contra acerto direto")
+	var hp2 := int(boss.get("health"))
+	boss.call("take_damage", 3, player)
+	check(int(boss.get("health")) == hp2, "fase 2: dano direto sem refletor não passa")
+	for i in 150:
+		await frames(1)
+		if not boss.get("_owned_bolts").is_empty():
+			break
+	await _capture("fase2_refletores")
+
+	# Fase 3: roubo da bola.
+	check(bool(boss.call("force_phase_for_qa", 3)), "fase 3: transição forçada")
+	await _wait_phase_ready(boss)
+	if launcher != null and not bool(launcher.call("is_launch_available")):
+		await frames(30)
+	if launcher != null:
+		launcher.call("try_launch", true, 1.0 / 60.0)
+	await frames(10)
+	var captured: bool = bool(boss.get("ball_captured")) or bool(boss.call("force_ball_capture_for_qa"))
+	check(captured, "fase 3: o ímã captura a bola")
+	await frames(30)
+	check(launcher == null or bool(launcher.call("is_boss_capture_active")), "fase 3: lançamento bloqueado com a bola presa")
+	var held := 0
+	for ball in get_tree().get_nodes_in_group(&"ricochet_ball"):
+		if (ball as RicochetBall).is_boss_captured():
+			held += 1
+	check(held <= 1, "fase 3: no máximo uma bola presa (%d)" % held)
+	await _capture("fase3_bola_capturada")
+	for i in 200:
+		await frames(1)
+		if not boss.get("_owned_bolts").is_empty():
+			break
+	await frames(15)
+	await _capture("fase3_rebites")
+	check(not boss.get("_owned_bolts").is_empty(), "fase 3: dispara rebites rebatíveis")
+	boss.call("force_ball_return_for_qa")
+	await frames(20)
+	check(not bool(boss.get("ball_captured")), "fase 3: bola devolvida")
+	check(launcher == null or not bool(launcher.call("is_boss_capture_active")), "fase 3: lançamento liberado após devolver")
+	# Tempo máximo devolve a bola sozinho.
+	if bool(boss.call("force_ball_capture_for_qa")):
+		var limit_frames := int(ceil(float(boss.get("MAGNET_CAPTURE_MAX_DURATION")) * 60.0)) + 90
+		var released := false
+		for i in limit_frames:
+			await frames(1)
+			if not bool(boss.get("ball_captured")):
+				released = true
+				break
+		check(released, "fase 3: a bola volta sozinha no tempo máximo")
+	await frames(90)
+	check(_context().begins_with("pendergast_climax|pendergast-final.ogg"), "fase 3: música muda para a variante intensa (%s)" % _context())
+	# Ímã com a bola na mão do jogador (sem bola em voo).
+	var waited_ball := 0
+	while waited_ball < 600 and launcher != null and not bool(launcher.call("is_launch_available")):
+		await frames(1)
+		waited_ball += 1
+	var in_flight := 0
+	for ball in get_tree().get_nodes_in_group(&"ricochet_ball"):
+		if (ball as RicochetBall).is_primary_projectile():
+			in_flight += 1
+	print("DIAG bolas em voo antes do ímã: ", in_flight, " lançador livre=", launcher.call("is_launch_available") if launcher != null else null)
+	if bool(boss.call("force_ball_capture_for_qa")):
+		await frames(30)
+		check(bool(boss.get("ball_captured")), "fase 3: ímã segura a bola guardada (captura lógica)")
+		check(launcher == null or bool(launcher.call("is_boss_capture_active")), "fase 3: lançador travado na captura lógica")
+		boss.call("force_ball_return_for_qa")
+		await frames(20)
+		check(not bool(boss.get("ball_captured")) and (launcher == null or not bool(launcher.call("is_boss_capture_active"))), "fase 3: captura lógica devolve a bola")
+	else:
+		check(false, "fase 3: captura com a bola guardada aceita")
+
+	# Fase 4: arena giratória.
+	var player_hp_before := player.health.current_health if player != null else 0
+	check(bool(boss.call("force_phase_for_qa", 4)), "fase 4: transição forçada")
+	var saw_rotating := false
+	for i in 200:
+		await frames(1)
+		if bool(boss.get("arena_rotating")):
+			saw_rotating = true
+			if i > 8:
+				await _capture("fase4_girando")
+				break
+	check(saw_rotating, "fase 4: a arena começa a girar")
+	for i in 200:
+		await frames(1)
+		if not bool(boss.get("arena_rotating")):
+			break
+	var angle := float(boss.get("arena_angle_degrees"))
+	check(not bool(boss.get("arena_rotating")) and is_equal_approx(fposmod(angle, 90.0), 0.0) and not is_zero_approx(fposmod(angle, 360.0)), "fase 4: arena girou 90° (%.1f°)" % angle)
+	await frames(60)
+	check(player != null and not player.health.is_dead, "fase 4: jogador vivo após o giro")
+	check(player != null and Rect2(-200, -200, 2400, 1500).has_point(player.global_position), "fase 4: jogador dentro da arena (%s)" % [player.global_position if player != null else Vector2.ZERO])
+	check(player != null and player.can_process() and player.collision_layer != 0, "fase 4: jogador restaurado após o giro")
+	await _capture("fase4_arena_girada")
+	check(_geometry_inside(room), "arena %.0f°: peças internas dentro da área útil" % angle)
+	check(_clear_line_to_core(room, boss), "arena %.0f°: linha livre do jogador ao núcleo" % angle)
+	if String(_boss_state(boss).get("phase_four_mode")) == "REFLECTORS":
+		check(_reflectors_collidable(room), "fase 4: refletores com colisão após o giro inicial")
+	else:
+		print("DIAG modo após giro: ", _boss_state(boss).get("phase_four_mode"))
+	check(bool(boss.call("force_arena_rotation_for_qa")), "fase 4: segundo giro")
+	for i in 200:
+		await frames(1)
+		if not bool(boss.get("arena_rotating")):
+			break
+	var angle2 := float(boss.get("arena_angle_degrees"))
+	check(not is_equal_approx(angle2, angle), "fase 4: segundo giro muda o ângulo (%.1f° → %.1f°)" % [angle, angle2])
+	await frames(10)
+	check(_geometry_inside(room), "arena %.0f°: peças internas dentro da área útil" % angle2)
+	check(_clear_line_to_core(room, boss), "arena %.0f°: linha livre do jogador ao núcleo" % angle2)
+	# Terceiro e quarto giros para cobrir os quatro ângulos.
+	for extra in 2:
+		for wait_i in 120:
+			if not bool(boss.get("arena_rotating")):
+				break
+			await frames(1)
+		if bool(boss.call("force_arena_rotation_for_qa")):
+			for i in 200:
+				await frames(1)
+				if not bool(boss.get("arena_rotating")):
+					break
+			await frames(10)
+			var a := float(boss.get("arena_angle_degrees"))
+			check(_geometry_inside(room), "arena %.0f°: peças internas dentro da área útil" % a)
+			check(_clear_line_to_core(room, boss), "arena %.0f°: linha livre do jogador ao núcleo" % a)
+			await _capture("fase4_arena_%d" % int(round(a)))
+	var modes := {}
+	for i in 900:
+		await frames(1)
+		modes[String(_boss_state(boss).get("phase_four_mode"))] = true
+		if modes.size() >= 3:
+			break
+	print("modos da fase 4: ", modes.keys())
+	check(modes.size() >= 2, "fase 4: mecânicas anteriores alternam (%s)" % [modes.keys()])
+	await _capture("fase4_mecanicas")
+	print("estado: ", _boss_state(boss), " player=", player.global_position if player != null else Vector2.ZERO, " hp_before=", player_hp_before)
+
+	# Derrota e vitória.
+	boss.call("_apply_health_loss", int(boss.get("health")))
+	await frames(20)
+	await _capture("pendergast_derrota")
+	var victory: Node = null
+	for i in 600:
+		await frames(1)
+		victory = run.get("_active_run_cutscene")
+		if is_instance_valid(victory):
+			break
+	check(is_instance_valid(victory) and StringName(victory.get("_cutscene_id")) == &"run_victory", "derrota: cutscene de vitória depois de Pendergast")
+	check(not is_instance_valid(run.get("_result_overlay")), "derrota: resumo só depois da cutscene")
+	check(not is_instance_valid(boss) or not boss.is_in_group(&"boss_enemy"), "derrota: Pendergast sai do HUD durante a vitória")
+	if is_instance_valid(victory):
+		await frames(90)
+		await _capture("vitoria_apos_pendergast")
+	# Descarta a run antes do resumo (não grava no save).
+	_keep_alive = null
+	get_tree().current_scene = null
+	run.queue_free()
+	await frames(5)
+	check(not get_tree().has_meta(&"run_dialogue_cutscene_active"), "descarte: marca de cutscene limpa ao remover a run")
+	get_tree().paused = false

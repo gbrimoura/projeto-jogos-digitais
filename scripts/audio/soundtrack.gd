@@ -8,6 +8,8 @@ const TRACK_PATHS: Dictionary = {
 	&"supervisor": "res://assets/audio/music/supervisor.ogg",
 	&"substation": "res://assets/floor2/audio/pulso-dos-reles.ogg",
 	&"regente": "res://assets/floor2/audio/regente-de-cobre.ogg",
+	&"pendergast": "res://assets/boss/pendergast/audio/pendergast.ogg",
+	&"pendergast_climax": "res://assets/boss/pendergast/audio/pendergast-final.ogg",
 }
 const TRACK_LEVELS_DB: Dictionary = {
 	&"main_menu": -16.0,
@@ -17,6 +19,9 @@ const TRACK_LEVELS_DB: Dictionary = {
 	# Nível provisório; o mix com os efeitos de combate segue pendente.
 	&"substation": -23.0,
 	&"regente": -25.0,
+	&"pendergast": -25.0,
+	# Test value: match the base level; intensity comes from the denser arrangement.
+	&"pendergast_climax": -25.0,
 }
 const SUBSTATION_FLOOR: int = 2
 const CROSSFADE_SECONDS: float = 1.1
@@ -97,9 +102,15 @@ func _resolve_context() -> StringName:
 	var substation := scene.has_method("get_music_floor") \
 		and int(scene.call("get_music_floor")) == SUBSTATION_FLOOR
 	if scene.has_method("is_boss_music_context") and bool(scene.call("is_boss_music_context")):
+		if scene.has_method("get_boss_music_context"):
+			var boss_context: StringName = StringName(scene.call("get_boss_music_context"))
+			if TRACK_PATHS.has(boss_context):
+				return boss_context
 		return &"regente" if substation else &"supervisor"
 	for boss in get_tree().get_nodes_in_group(&"boss_enemy"):
 		if scene.is_ancestor_of(boss) and not boss.is_queued_for_deletion():
+			if boss is Pendergast:
+				return &"pendergast_climax" if (boss as Pendergast).phase >= 3 else &"pendergast"
 			return &"regente" if substation else &"supervisor"
 	return &"substation" if substation else &"first_floor"
 

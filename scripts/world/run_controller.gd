@@ -42,6 +42,7 @@ const RUN_CUTSCENE_ACTIVE_META: StringName = &"run_dialogue_cutscene_active"
 @export_range(0.0, 10.0, 0.1) var transition_delay: float = 0.0
 @export var common_room_scene: PackedScene
 @export var boss_room_scene: PackedScene
+@export var final_boss_room_scene: PackedScene
 ## Arena de chefe por andar (índice 0 = andar 1). Andares sem entrada usam boss_room_scene.
 @export var floor_boss_room_scenes: Array[PackedScene] = []
 @export var run_seed: int = 0
@@ -108,6 +109,8 @@ var _active_run_cutscene_pause_owned: bool = false
 var _active_run_cutscene_meta_owned: bool = false
 var _active_run_cutscene_meta_value: Variant
 var _active_run_cutscene_id: StringName = &""
+var _pending_source_pause_handoff: bool = false
+var _pendergast_climax_active: bool = false
 var _workshop_reward: int = 0
 var _workshop_reward_saved: bool = false
 var _workshop_reward_staged: bool = false
@@ -161,7 +164,16 @@ func register_temporary_scrap(amount: int, apply_magnetic_bonus: bool = true) ->
 	return true
 
 func is_boss_music_context() -> bool:
-	return is_instance_valid(current_room_instance) and _current_room_kind() == &"boss"
+	return is_instance_valid(current_room_instance) and _current_room_kind() in [&"boss", &"final_boss"]
+
+func get_boss_music_context() -> StringName:
+	if _current_room_kind() == &"final_boss":
+		return &"pendergast_climax" if _pendergast_climax_active else &"pendergast"
+	return &"regente" if current_floor == 2 else &"supervisor"
+
+func _on_pendergast_phase_changed(next_phase: int) -> void:
+	if _current_room_kind() == &"final_boss":
+		_pendergast_climax_active = next_phase >= 3
 
 func get_music_floor() -> int:
 	return current_floor
@@ -461,7 +473,7 @@ func _stage_proposal(floor_index: int, stage_index: int, descriptors: Array[Dict
 	)
 	destination_descriptor["next_stage_is_boss"] = (
 		next_index < descriptors.size()
-		and StringName(descriptors[next_index].get("room_kind", &"")) == &"boss"
+		and StringName(descriptors[next_index].get("room_kind", &"")) in [&"boss", &"final_boss"]
 	)
 	var combat_room_index: int = _combat_room_index_for_stage(descriptors, stage_index)
 	return {
@@ -478,11 +490,74 @@ func _current_stage_proposal() -> Dictionary:
 	return _stage_proposal(current_floor, current_stage_index, _floor_room_descriptors, _last_room_family)
 
 func _next_stage_proposal() -> Dictionary:
+	if _is_final_boss():
+		return {
+			"valid": false,
+			"error": "ERRO: o chefe final não possui uma próxima etapa.",
+			"floor": current_floor,
+			"room": current_room + 1,
+			"stage": current_stage_index + 1,
+			"descriptors": _floor_room_descriptors.duplicate(true),
+			"last_family": _last_room_family,
+		}
 	var proposed_floor: int = current_floor
 	var proposed_stage: int = current_stage_index
 	var proposed_descriptors: Array[Dictionary] = _floor_room_descriptors.duplicate(true)
 	var proposed_last_family: StringName = _last_room_family
 	if _is_boss_room():
+		if current_floor >= floors_per_run:
+			if proposed_descriptors.is_empty():
+				return {"valid": false, "error": "ERRO: descritor do chefe final ausente.", "floor": current_floor, "room": current_room + 1, "stage": current_stage_index + 1, "descriptors": proposed_descriptors, "last_family": proposed_last_family}
+			var final_boss_descriptor: Dictionary = proposed_descriptors.back().duplicate(true)
+			var boss_exit: Vector2i = final_boss_descriptor.get("exit_dir", Vector2i.RIGHT)
+			var boss_coord: Vector2i = final_boss_descriptor.get("coord", Vector2i.ZERO)
+			var occupied_coords: Dictionary = {}
+			for descriptor: Dictionary in proposed_descriptors:
+				occupied_coords[Vector2i(descriptor.get("coord", Vector2i.ZERO))] = true
+			var candidate_directions: Array[Vector2i] = []
+			if absi(boss_exit.x) + absi(boss_exit.y) == 1:
+				candidate_directions.append(boss_exit)
+			for direction: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+				if not candidate_directions.has(direction):
+					candidate_directions.append(direction)
+			var final_boss_exit: Vector2i = Vector2i.ZERO
+			var found_free_adjacent_cell := false
+			for direction: Vector2i in candidate_directions:
+				if occupied_coords.has(boss_coord + direction):
+					continue
+				final_boss_exit = direction
+				found_free_adjacent_cell = true
+				break
+			if not found_free_adjacent_cell:
+				return {
+					"valid": false,
+					"error": "ERRO: não há célula livre adjacente ao Regente para o chefe final.",
+					"floor": current_floor,
+					"room": current_room + 1,
+					"stage": current_stage_index + 1,
+					"descriptors": proposed_descriptors,
+					"last_family": proposed_last_family,
+				}
+			var original_entry_offset: float = float(final_boss_descriptor.get("entry_offset", 496.0))
+			var original_exit_offset: float = float(final_boss_descriptor.get("exit_offset", 496.0))
+			var regente_descriptor: Dictionary = proposed_descriptors.back().duplicate(true)
+			regente_descriptor["exit_dir"] = final_boss_exit
+			proposed_descriptors[proposed_descriptors.size() - 1] = regente_descriptor
+			final_boss_descriptor["room_kind"] = &"final_boss"
+			final_boss_descriptor["elite"] = false
+			final_boss_descriptor.erase("elite_modifiers")
+			final_boss_descriptor["room_seed"] = int(hash([_resolved_run_seed, current_floor, 0x50454E44])) & 0x7FFFFFFF
+			if int(final_boss_descriptor["room_seed"]) == 0:
+				final_boss_descriptor["room_seed"] = 1
+			final_boss_descriptor["enemy_level"] = maxi(int(final_boss_descriptor.get("enemy_level", 1)), 1)
+			final_boss_descriptor["coord"] = boss_coord + final_boss_exit
+			final_boss_descriptor["entry_dir"] = Vector2i(-final_boss_exit.x, -final_boss_exit.y)
+			final_boss_descriptor["family"] = &"roof_four" if final_boss_exit.y != 0 else &"catwalk"
+			final_boss_descriptor["entry_offset"] = original_exit_offset
+			final_boss_descriptor["exit_offset"] = original_entry_offset
+			final_boss_descriptor["next_stage_is_boss"] = false
+			proposed_descriptors.append(final_boss_descriptor)
+			return _stage_proposal(current_floor, proposed_descriptors.size(), proposed_descriptors, proposed_last_family)
 		proposed_floor += 1
 		proposed_stage = 1
 		var result: Dictionary = RoomRunLayout.build_floor(
@@ -534,7 +609,7 @@ func _commit_stage_proposal(proposal: Dictionary) -> void:
 	_last_room_family = StringName(proposal.get("last_family", _last_room_family))
 
 func _is_boss_room() -> bool:
-	return current_room > common_rooms_per_floor
+	return current_room > common_rooms_per_floor or _current_room_kind() in [&"boss", &"final_boss"]
 
 func _current_room_kind() -> StringName:
 	var descriptor_index: int = current_stage_index - 1
@@ -548,7 +623,7 @@ func _is_shop_room(room: Node) -> bool:
 
 
 func _is_final_boss() -> bool:
-	return current_floor == floors_per_run and _is_boss_room()
+	return _current_room_kind() == &"final_boss"
 
 func is_active_room_instance(room: Node) -> bool:
 	return not _run_ended and is_instance_valid(current_room_instance) and room == current_room_instance
@@ -817,7 +892,9 @@ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
 		return {"valid": false, "error": String(proposal.get("error", "proposta de sala inválida"))}
 	var target_room: int = int(proposal.get("room", 0))
 	var target_floor: int = int(proposal.get("floor", current_floor))
-	var packed_scene: PackedScene = _boss_room_scene_for_floor(target_floor) if target_room > common_rooms_per_floor else common_room_scene
+	var proposal_descriptor: Dictionary = proposal.get("descriptor", {})
+	var is_final_boss: bool = StringName(proposal_descriptor.get("room_kind", &"")) == &"final_boss"
+	var packed_scene: PackedScene = final_boss_room_scene if is_final_boss else (_boss_room_scene_for_floor(target_floor) if target_room > common_rooms_per_floor else common_room_scene)
 	if packed_scene == null:
 		return {"valid": false, "error": "ERRO: cena de sala destino não definida."}
 	var next_room: Node = packed_scene.instantiate()
@@ -830,7 +907,7 @@ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
 	if not next_room.has_signal("run_progression_ready"):
 		next_room.free()
 		return {"valid": false, "error": "ERRO: a sala não oferece o sinal run_progression_ready."}
-	var descriptor: Dictionary = proposal.get("descriptor", {}).duplicate(true)
+	var descriptor: Dictionary = proposal_descriptor.duplicate(true)
 	var floor_index: int = int(proposal.get("floor", current_floor))
 	var room_index: int = int(proposal.get("room", current_room))
 	var room_ordinal: int = 1 + (floor_index - 1) * (common_rooms_per_floor + 1) + (room_index - 1)
@@ -873,6 +950,12 @@ func _commit_room_candidate(candidate: Node, candidate_player: Player, proposal:
 		_disconnect_room_player_signals(source)
 	_commit_stage_proposal(proposal)
 	current_room_instance = candidate
+	_pendergast_climax_active = false
+	var pendergast := candidate.get_node_or_null("Pendergast")
+	if pendergast != null and pendergast.has_signal("phase_changed"):
+		var phase_callback := Callable(self, "_on_pendergast_phase_changed")
+		if not pendergast.is_connected("phase_changed", phase_callback):
+			pendergast.connect("phase_changed", phase_callback)
 	var candidate_combat_room := candidate.get_node_or_null("CombatRoom") as CombatRoom
 	for label_name: String in ["CounterLabel", "StatusLabel", "RoomLabel", "BuildLabel"]:
 		var label := candidate.get_node_or_null("CombatRoom/HUD/" + label_name) as CanvasItem
@@ -885,6 +968,7 @@ func _commit_room_candidate(candidate: Node, candidate_player: Player, proposal:
 	candidate.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_connect_room_player_signals(candidate, candidate_player)
 	_connect_room_progression_signal(candidate)
+	_connect_final_boss_clear_signal(candidate)
 	_apply_run_upgrades(candidate)
 	if _current_room_kind() == &"shop":
 		_ensure_shop_visit(candidate)
@@ -932,6 +1016,31 @@ func _connect_room_progression_signal(room: Node) -> void:
 	if not room.is_connected("run_progression_ready", progression_callback):
 		room.connect("run_progression_ready", progression_callback, CONNECT_ONE_SHOT)
 
+func _connect_final_boss_clear_signal(room: Node) -> void:
+	if room == null or not is_instance_valid(room):
+		return
+	var combat_room := room.get_node_or_null("CombatRoom") as CombatRoom
+	if combat_room == null:
+		return
+	var cleared_callback := Callable(self, "_on_final_boss_room_cleared").bind(room)
+	if not combat_room.room_cleared.is_connected(cleared_callback):
+		combat_room.room_cleared.connect(cleared_callback, CONNECT_ONE_SHOT)
+
+func _on_final_boss_room_cleared(room: Node) -> void:
+	if room != current_room_instance or _current_room_kind() != &"final_boss":
+		return
+	call_deferred("_notify_final_boss_progression_ready", room)
+
+func _notify_final_boss_progression_ready(room: Node) -> void:
+	if _run_ended or transition_pending or room != current_room_instance \
+		or _current_room_kind() != &"final_boss" or not is_instance_valid(room):
+		return
+	var combat_room := room.get_node_or_null("CombatRoom") as CombatRoom
+	if combat_room == null or not combat_room.room_is_cleared:
+		return
+	if room.has_method("_notify_run_progression_ready"):
+		room.call("_notify_run_progression_ready")
+
 func _transition_source_matches(room: Node, transition_token: int, allow_detached: bool = false) -> bool:
 	if _run_ended or _restart_in_progress or room == null or not is_instance_valid(room) \
 		or room != current_room_instance or not room.has_method("get_managed_transition_token"):
@@ -975,18 +1084,23 @@ func _on_room_progression_ready(transition_token: int, room: Node) -> void:
 		return
 	if _current_room_kind() in [&"combat", &"boss"]:
 		_completed_combat_rooms[Vector2i(current_floor, current_stage_index)] = true
+	_pending_source_pause_handoff = _room_owns_transition_pause(room)
 	_close_shop_offer_for_room(room, true)
 	transition_pending = true
 	call_deferred("_advance_after_room", room, transition_token)
 
 func _advance_after_room(completed_room: Node, transition_token: int) -> void:
 	if not _transition_source_matches(completed_room, transition_token):
+		_pending_source_pause_handoff = false
 		_present_restart_only_technical_error("ERRO: a sala concluída não está mais disponível para avançar.", _next_stage_proposal())
 		return
 
 	if _is_final_boss():
+		_pending_source_pause_handoff = false
 		_run_ended = true
 		await _play_run_cutscene(&"run_victory")
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 		_show_victory_screen()
 		return
 
@@ -997,11 +1111,20 @@ func _advance_after_room(completed_room: Node, transition_token: int) -> void:
 	else:
 		_update_hud("SALA CONCLUÍDA. PREPARANDO PRÓXIMA ETAPA.")
 	if not _transition_source_matches(completed_room, transition_token):
+		_pending_source_pause_handoff = false
 		_present_restart_only_technical_error("ERRO: a sala concluída deixou de estar disponível após a preparação.", _next_stage_proposal())
 		return
-	_owned_transition_pause = not get_tree().paused
-	if _owned_transition_pause:
-		get_tree().paused = true
+	var source_pause_owned: bool = _pending_source_pause_handoff
+	_pending_source_pause_handoff = false
+	if source_pause_owned:
+		_owned_reward_pause = false
+	var tree: SceneTree = get_tree()
+	_owned_transition_pause = not tree.paused or source_pause_owned
+	if tree.paused and not _owned_transition_pause \
+		and not _has_other_pause_owner() and not _active_run_cutscene_pause_owned:
+		_owned_transition_pause = true
+	if _owned_transition_pause and not tree.paused:
+		tree.paused = true
 	await _fade_managed_transition_to(1.0, 0.18)
 	if not _transition_source_matches(completed_room, transition_token):
 		_finish_managed_transition(false)
@@ -1117,7 +1240,9 @@ func _boss_reward_is_applied_for(room: Node) -> bool:
 
 func _update_hud(status_text: String) -> void:
 	var stage_text: String
-	if _current_room_kind() == &"shop":
+	if _current_room_kind() == &"final_boss":
+		stage_text = "CHEFE FINAL"
+	elif _current_room_kind() == &"shop":
 		stage_text = "LOJA"
 	elif _is_boss_room():
 		stage_text = "CHEFE"
@@ -1162,9 +1287,11 @@ func _show_run_summary(is_victory: bool, cause_text: String) -> void:
 		WorkshopSave.stage_reward(tree, _workshop_reward)
 		_workshop_reward_staged = true
 	_try_save_workshop_reward()
-	_result_pause_owned = not tree.paused
-	if _result_pause_owned:
+	if not tree.paused:
+		_result_pause_owned = true
 		tree.paused = true
+	elif not _has_other_pause_owner():
+		_result_pause_owned = true
 
 	var overlay: CanvasLayer = CanvasLayer.new()
 	overlay.name = "RunResultOverlay"
@@ -1397,6 +1524,13 @@ func _restore_failed_lobby_return(
 	_hide_managed_transition_fade()
 
 func _show_legacy_game_over_screen(message_text: String) -> void:
+	var tree := get_tree()
+	if tree != null:
+		if not tree.paused:
+			_result_pause_owned = true
+			tree.paused = true
+		elif not _has_other_pause_owner():
+			_result_pause_owned = true
 	var overlay: CanvasLayer = CanvasLayer.new()
 	overlay.name = "GameOverOverlay"
 	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -1483,20 +1617,24 @@ func _finish_managed_transition(release_owned_pause: bool) -> void:
 	_transition_fade_layer = null
 	_transition_fade_rect = null
 	var tree: SceneTree = get_tree()
-	var owned_pause: bool = _owned_transition_pause and tree.paused
+	var transition_pause_was_owned: bool = _owned_transition_pause and tree.paused
+	_owned_transition_pause = false
+	var owned_pause: bool = transition_pause_was_owned and not _has_other_pause_owner()
 	if release_owned_pause and not _run_ended:
 		var cutscene_id: StringName = _cutscene_id_for_room(current_room_instance)
 		if not cutscene_id.is_empty() and not _shown_run_cutscenes.has(cutscene_id):
-			# A room entrance cutscene still runs when another UI currently owns the
-			# pause; only transfer this controller's pause when it actually owns it.
-			_owned_transition_pause = false
 			_play_run_cutscene(cutscene_id, owned_pause)
 			return
 		if owned_pause:
-			_owned_transition_pause = false
 			if not _has_other_pause_owner():
 				tree.paused = false
-	_owned_transition_pause = false
+	elif transition_pause_was_owned and owned_pause and tree.paused:
+		# Failed transitions keep the pause, but transfer its owner to the error or
+		# result screen instead of leaving the SceneTree paused without a claim.
+		if _run_ended:
+			_result_pause_owned = true
+		else:
+			_technical_error_pause_owned = true
 
 
 func _start_current_room_cutscene_if_needed(pause_already_owned: bool) -> void:
@@ -1518,6 +1656,8 @@ func _cutscene_id_for_room(room: Node) -> StringName:
 	if room_kind == &"boss" and current_floor == 2 \
 		and room.get_node_or_null("RegenteCobre") != null:
 		return &"regente_intro"
+	if room_kind == &"final_boss" and room.get_node_or_null("Pendergast") != null:
+		return &"pendergast_intro"
 	return &""
 
 
@@ -1619,6 +1759,16 @@ func _has_other_pause_owner() -> bool:
 	return pause_menu != null and pause_menu.has_method("is_pause_menu_open") \
 		and bool(pause_menu.call("is_pause_menu_open"))
 
+func _room_owns_transition_pause(room: Node) -> bool:
+	if _owned_reward_pause:
+		return true
+	if _owned_shop_pause and room != null and is_instance_valid(room) \
+		and room.get_instance_id() == _shop_pause_room_id:
+		return true
+	return room != null and is_instance_valid(room) \
+		and is_instance_valid(_active_reward_screen) and not _active_reward_screen.is_queued_for_deletion() \
+		and room.is_ancestor_of(_active_reward_screen)
+
 func _hide_managed_transition_fade() -> void:
 	if is_instance_valid(_transition_fade_rect):
 		_set_managed_fade_alpha(0.0)
@@ -1648,9 +1798,12 @@ func _present_technical_error(message: String, proposal: Dictionary, source: Nod
 		and source == current_room_instance and source.is_inside_tree() else null
 	_technical_retry_kind = retry_kind
 	_technical_retry_proposal = proposal.duplicate(true)
-	if not get_tree().paused:
+	var tree := get_tree()
+	if not tree.paused:
 		_technical_error_pause_owned = true
-		get_tree().paused = true
+		tree.paused = true
+	elif not _has_other_pause_owner():
+		_technical_error_pause_owned = true
 	var overlay := CanvasLayer.new()
 	overlay.name = "ManagedRoomTechnicalError"
 	overlay.layer = 200

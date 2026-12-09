@@ -128,7 +128,7 @@ class PauseRouteMap extends Control:
 			var descriptor: Dictionary = room_descriptors[index]
 			var room_kind := StringName(descriptor.get("room_kind", &"combat"))
 			var is_shop := room_kind == &"shop"
-			var is_boss := room_kind == &"boss"
+			var is_boss := room_kind in [&"boss", &"final_boss"]
 			if not is_shop:
 				combat_number += 1
 			var fill_color := Color("#397b78")
@@ -434,6 +434,8 @@ func _build_minimap(parent: Node, map_data: Dictionary) -> void:
 	var current_kind := StringName(map_data.get("current_room_kind", &"combat"))
 	if current_kind == &"shop":
 		_bitmap_line(layout, "ETAPA ATUAL: LOJA", "#d2a75c")
+	elif current_kind == &"final_boss":
+		_bitmap_line(layout, "ETAPA ATUAL: CHEFE FINAL", "#d2a75c")
 	elif current_kind == &"boss":
 		_bitmap_line(layout, "ETAPA ATUAL: CHEFE", "#d2a75c")
 	else:

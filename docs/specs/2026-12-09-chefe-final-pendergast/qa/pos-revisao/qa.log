@@ -1,0 +1,89 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.92 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Ti
+
+=== CHEFE FINAL seed=4242 ===
+  OK   F2: arena do Regente antes da final
+  OK   F2: o Regente não é mais o chefe final
+DIAG chegada: paused=true transition=true reward=false reward_screen=false
+chegou: F2 S14 final_boss (etapas anteriores: F1S01c, F1S02c, F1S03c, F1S04s, F1S05c, F1S06c, F1S07c, F1S08c, F1S09s, F1S10c, F1S11c, F1S12c, F1S13b[supervisor_intro], F2S01c[floor2_arrival], F2S02c, F2S03c, F2S04s, F2S05c, F2S06c, F2S07c, F2S08c, F2S09s, F2S10c, F2S11c, F2S12c, F2S13b[regente_intro])
+  OK   a run chega à arena do chefe final
+  OK   final: sala sem elite
+  OK   final: run reconhece o chefe final
+  OK   final: Pendergast na arena
+  OK   final: Pendergast sem modificador de elite
+  OK   final: Pendergast no grupo boss_enemy
+  OK   final: cutscene pendergast_intro abriu
+  OK   final: jogo pausado durante a cena
+  OK   final: introdução cinematográfica começou
+  OK   final: chefe parado durante a cena
+  OK   final: 4 a 7 falas (5)
+falantes: [&"pendergast", &"ampere", &"faisca", &"iris"]
+  OK   final: Faísca e Ampère falam
+DIAG pausa: paused=false transition=false reward=false shop=false tech=false result=false reward_screen=false cut_owned=false run_ended=false pending=false
+  OK   final: jogo despausado após a cena
+  OK   final: música própria do Pendergast (pendergast|pendergast.ogg)
+  OK   hud: painel próprio do Pendergast removido
+  OK   hud: HUD genérico mira o Pendergast
+  OK   hud: recorte do retrato disponível
+  OK   arena 0°: peças internas dentro da área útil
+DIAG y=520.0 bloqueada por InnerPlatform:<StaticBody2D#326568512062> em (592.6667, 482.0)
+DIAG y=480.0 bloqueada por InnerPlatform:<StaticBody2D#326568512062> em (496.0, 467.2688)
+DIAG linha livre a partir de y=440.0
+  OK   arena 0°: linha livre do jogador ao núcleo
+  OK   fase 1: começa no duelo de rebatida
+  OK   fase 1: aviso de rebatida (swing) aparece
+  OK   fase 1: só esperar não fere o chefe
+  OK   fase 1: só esperar não atordoa
+  OK   fase 1: stagger expõe o núcleo
+  OK   fase 2: transição forçada
+  OK   fase 2: refletores visíveis (3)
+  OK   fase 2: núcleo blindado contra acerto direto
+  OK   fase 2: dano direto sem refletor não passa
+  OK   fase 3: transição forçada
+  OK   fase 3: o ímã captura a bola
+  OK   fase 3: lançamento bloqueado com a bola presa
+  OK   fase 3: no máximo uma bola presa (1)
+  OK   fase 3: dispara rebites rebatíveis
+  OK   fase 3: bola devolvida
+  OK   fase 3: lançamento liberado após devolver
+  OK   fase 3: a bola volta sozinha no tempo máximo
+  OK   fase 3: música muda para a variante intensa (pendergast_climax|pendergast-final.ogg)
+DIAG bolas em voo antes do ímã: 0 lançador livre=true
+  OK   fase 3: ímã segura a bola guardada (captura lógica)
+  OK   fase 3: lançador travado na captura lógica
+  OK   fase 3: captura lógica devolve a bola
+  OK   fase 4: transição forçada
+  OK   fase 4: a arena começa a girar
+  OK   fase 4: arena girou 90° (90.0°)
+  OK   fase 4: jogador vivo após o giro
+  OK   fase 4: jogador dentro da arena ((176.0, 560.0))
+  OK   fase 4: jogador restaurado após o giro
+  OK   arena 90°: peças internas dentro da área útil
+DIAG linha livre a partir de y=520.0
+  OK   arena 90°: linha livre do jogador ao núcleo
+  OK   fase 4: refletores com colisão após o giro inicial
+  OK   fase 4: segundo giro
+  OK   fase 4: segundo giro muda o ângulo (90.0° → 180.0°)
+  OK   arena 180°: peças internas dentro da área útil
+DIAG linha livre a partir de y=520.0
+  OK   arena 180°: linha livre do jogador ao núcleo
+  OK   arena 270°: peças internas dentro da área útil
+DIAG linha livre a partir de y=520.0
+  OK   arena 270°: linha livre do jogador ao núcleo
+  OK   arena 0°: peças internas dentro da área útil
+DIAG y=520.0 bloqueada por InnerPlatform:<StaticBody2D#326568512062> em (592.6665, 482.0)
+DIAG y=480.0 bloqueada por InnerPlatform:<StaticBody2D#326568512062> em (496.0, 467.2688)
+DIAG linha livre a partir de y=440.0
+  OK   arena 0°: linha livre do jogador ao núcleo
+modos da fase 4: ["REFLECTORS", "DUEL"]
+  OK   fase 4: mecânicas anteriores alternam (["REFLECTORS", "DUEL"])
+estado: { "phase": 4, "ball_captured": false, "accurate_returns": 0, "arena_angle_degrees": 0.00001001791264, "arena_rotating": false, "phase_four_mode": "DUEL" } player=(176.0, 560.0) hp_before=7
+  OK   derrota: cutscene de vitória depois de Pendergast
+  OK   derrota: resumo só depois da cutscene
+  OK   derrota: Pendergast sai do HUD durante a vitória
+  OK   descarte: marca de cutscene limpa ao remover a run
+QA4 RESULT checks=64 failures=0
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

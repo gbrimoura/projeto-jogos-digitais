@@ -21,6 +21,7 @@ var _shot_origin: Node2D
 var _projectile_parent: Node
 var _balls: Array[RicochetBall] = []
 var _shot_cooldown_remaining: float = 0.0
+var _boss_capture_active: bool = false
 var _base_projectile_config: ProjectileConfig
 var _run_build: RunBuild
 var _run_damage_multiplier: float = 1.0
@@ -59,6 +60,15 @@ func set_run_reward_multipliers(damage: float, speed: float, radius: float) -> v
 	_run_damage_multiplier = maxf(damage, 0.01)
 	_run_speed_multiplier = maxf(speed, 0.01)
 	_run_radius_multiplier = maxf(radius, 0.01)
+
+
+## Prevents new shots while the primary ball is held by Pendergast.
+func set_boss_capture_active(active: bool) -> void:
+	_boss_capture_active = active
+
+
+func is_boss_capture_active() -> bool:
+	return _boss_capture_active
 
 func try_launch(triggered: bool, physics_delta: float) -> bool:
 	_shot_cooldown_remaining = maxf(_shot_cooldown_remaining - physics_delta, 0.0)
@@ -105,6 +115,8 @@ func try_launch(triggered: bool, physics_delta: float) -> bool:
 	return true
 
 func is_launch_available() -> bool:
+	if _boss_capture_active:
+		return false
 	if _shot_cooldown_remaining > 0.00001:
 		return false
 	if _racket_controller == null or _racket_controller.is_swing_active():
