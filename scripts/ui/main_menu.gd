@@ -2,18 +2,21 @@ extends Control
 
 const LOBBY_PATH := "res://scenes/lobby.tscn"
 const INTRO_PATH := "res://scenes/narrative/intro_cutscene.tscn"
-const SESSION_INTRO_META: StringName = &"intro_completed_this_session"
+const SaveReset = preload("res://scripts/progression/save_reset.gd")
 const BitmapText = preload("res://scripts/ui/hud/bitmap_text.gd")
 const DESIGN_SIZE := Vector2(576, 324)
 
 @onready var _stage: Control = $Stage
 var _menu: VBoxContainer
 var _exit_prompt: VBoxContainer
+var _reset_prompt: VBoxContainer
 var _play_button: Button
 var _index_button: Button
 var _settings_button: Button
+var _clear_save_button: Button
 var _exit_button: Button
 var _cancel_button: Button
+var _reset_cancel_button: Button
 var _status: Label
 var _upgrade_index: Control
 var _font_bundle: Dictionary
@@ -26,8 +29,20 @@ func _ready() -> void:
 	_play_button = _make_button(_menu, "JOGAR", _play, true)
 	_index_button = _make_button(_menu, "ÍNDICE DE UPGRADES", _open_upgrade_index)
 	_settings_button = _make_button(_menu, "CONFIGURAÇÕES", _open_settings)
+	_clear_save_button = _make_button(_menu, "LIMPAR SAVE", _show_reset_prompt)
 	_exit_button = _make_button(_menu, "SAIR", _show_exit_prompt)
-	_link_vertical([_play_button, _index_button, _settings_button, _exit_button])
+	_link_vertical([_play_button, _index_button, _settings_button, _clear_save_button, _exit_button])
+
+	_reset_prompt = _make_action_list()
+	var reset_message := _make_label(
+		"Marcas e melhorias da\noficina serão apagadas.\nAjustes de tela e áudio\nficam. Não dá para desfazer.",
+		Color("#f3dbac"), 12
+	)
+	_reset_prompt.add_child(reset_message)
+	var delete_save_button := _make_button(_reset_prompt, "APAGAR SAVE", _confirm_save_reset)
+	_reset_cancel_button = _make_button(_reset_prompt, "VOLTAR", _hide_reset_prompt, true, &"menu_back")
+	_link_vertical([delete_save_button, _reset_cancel_button])
+	_reset_prompt.hide()
 
 	_exit_prompt = _make_action_list()
 	var prompt := _make_label("Fechar o jogo?", Color("#f3dbac"), 14)
@@ -53,9 +68,9 @@ func _layout() -> void:
 
 func _make_action_list() -> VBoxContainer:
 	var list := VBoxContainer.new()
-	list.position = Vector2(36, 156)
+	list.position = Vector2(36, 151)
 	list.size.x = 200
-	list.add_theme_constant_override("separation", 6)
+	list.add_theme_constant_override("separation", 4)
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(list)
 	return list
@@ -74,7 +89,7 @@ func _make_button(
 ) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(200, 30)
+	button.custom_minimum_size = Vector2(200, 26)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_stylebox_override("normal", _plate("#aa763e" if primary else "#142a37", "#e6af63" if primary else "#47616b"))
 	button.add_theme_stylebox_override("hover", _plate("#cf9452" if primary else "#23414c", "#f5cb89"))
@@ -87,7 +102,7 @@ func _make_button(
 	var glyphs := BitmapText.new() as HudBitmapText
 	glyphs.text = text
 	glyphs.font_color = Color("#121b22") if primary else Color("#f5e5c7")
-	glyphs.position = Vector2(12, 7)
+	glyphs.position = Vector2(12, 5)
 	glyphs.size = Vector2(124, 12)
 	glyphs.scale = Vector2(1.5, 1.5)
 	glyphs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,7 +136,7 @@ func _play() -> void:
 		return
 	_starting = true
 	var tree := get_tree()
-	if not tree.has_meta(SESSION_INTRO_META) and tree.change_scene_to_file(INTRO_PATH) == OK:
+	if not tree.has_meta(SaveReset.SESSION_INTRO_META) and tree.change_scene_to_file(INTRO_PATH) == OK:
 		return
 	if tree.change_scene_to_file(LOBBY_PATH) != OK:
 		_starting = false
@@ -162,6 +177,27 @@ func _show_exit_prompt() -> void:
 	_exit_prompt.show()
 	_cancel_button.grab_focus()
 
+func _show_reset_prompt() -> void:
+	_status.text = ""
+	_menu.hide()
+	_reset_prompt.show()
+	_reset_cancel_button.grab_focus()
+
+func _hide_reset_prompt() -> void:
+	_reset_prompt.hide()
+	_menu.show()
+	_clear_save_button.grab_focus()
+
+func _confirm_save_reset() -> void:
+	var reset_succeeded: bool = SaveReset.reset_to_first_launch(get_tree())
+	_reset_prompt.hide()
+	_menu.show()
+	_status.text = "Save apagado. JOGAR começa do zero." if reset_succeeded else "Não foi possível apagar o save."
+	if reset_succeeded:
+		_play_button.grab_focus()
+	else:
+		_clear_save_button.grab_focus()
+
 func _hide_exit_prompt() -> void:
 	_exit_prompt.hide()
 	_menu.show()
@@ -176,6 +212,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		GameAudio.play_ui(&"menu_back")
 		_hide_exit_prompt()
+	elif event.is_action_pressed(&"ui_cancel") and _reset_prompt.visible:
+		get_viewport().set_input_as_handled()
+		GameAudio.play_ui(&"menu_back")
+		_hide_reset_prompt()
 
 func _quit() -> void:
 	get_tree().quit()

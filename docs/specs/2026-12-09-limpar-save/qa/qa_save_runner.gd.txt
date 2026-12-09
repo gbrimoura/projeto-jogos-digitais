@@ -1,0 +1,187 @@
+extends Node
+
+## QA do LIMPAR SAVE pelo menu real: teclado no menu principal, arquivos em user://,
+## metas de sessão, abertura, tutorial e oficina zerada. O save do usuário é
+## copiado e restaurado fora deste script.
+
+const WorkshopSave = preload("res://scripts/progression/workshop_save.gd")
+const SaveReset = preload("res://scripts/progression/save_reset.gd")
+const MENU_PATH := "res://scenes/ui/main_menu.tscn"
+
+var _failures: Array[String] = []
+var _checks := 0
+var _capture_dir: String = OS.get_environment("QA2_CAPTURE")
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_main()
+
+func check(condition: bool, label: String) -> void:
+	_checks += 1
+	if condition:
+		print("  OK   ", label)
+	else:
+		print("  FAIL ", label)
+		_failures.append(label)
+
+func frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+func _capture(capture_name: String) -> void:
+	if _capture_dir == "":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_capture_dir.path_join(capture_name + ".png"))
+
+func _key(keycode: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.physical_keycode = keycode
+		event.pressed = pressed
+		get_viewport().push_input(event)
+		await frames(2)
+
+func _write(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+func _seed_played_save() -> void:
+	var good := "[workshop]\n\nmarks=57\nhealth=1\nscrap=2\n"
+	_write("user://iris_workshop.cfg", good)
+	_write("user://iris_workshop.bak", good)
+	_write("user://iris_workshop.tmp", good)
+	_write("user://iris_workshop-danificado-20261209-1200.cfg", "lixo")
+	var tree := get_tree()
+	tree.set_meta(SaveReset.SESSION_INTRO_META, true)
+	tree.set_meta(SaveReset.SESSION_TUTORIAL_META, true)
+	tree.set_meta(WorkshopSave.PENDING_MARKS, 12)
+
+func _workshop_files() -> Array[String]:
+	var found: Array[String] = []
+	for file_name in DirAccess.get_files_at("user://"):
+		if file_name.begins_with("iris_workshop"):
+			found.append(file_name)
+	return found
+
+func _open_menu() -> Control:
+	get_tree().change_scene_to_file(MENU_PATH)
+	await frames(6)
+	return get_tree().current_scene as Control
+
+func _main() -> void:
+	print("=== LIMPAR SAVE ===")
+	var tree := get_tree()
+	var settings_md5 := FileAccess.get_md5("user://selenite_settings.cfg")
+	_seed_played_save()
+	check(WorkshopSave.read_state().get("marks") == 57, "save semeado com 57 marcas")
+
+	var menu := await _open_menu()
+	check(menu != null and menu.scene_file_path == MENU_PATH, "menu principal aberto")
+	var play: Button = menu.get("_play_button")
+	var settings: Button = menu.get("_settings_button")
+	var clear: Button = menu.get("_clear_save_button")
+	var exit_button: Button = menu.get("_exit_button")
+	var reset_prompt: Control = menu.get("_reset_prompt")
+	var reset_cancel: Button = menu.get("_reset_cancel_button")
+	var main_list: Control = menu.get("_menu")
+	var status: Label = menu.get("_status")
+	check(clear != null and clear.visible, "botão LIMPAR SAVE visível")
+	check(main_list.get_child(3) == clear and main_list.get_child(4) == exit_button, "LIMPAR SAVE entre CONFIGURAÇÕES e SAIR")
+	check(clear.get_node(clear.focus_neighbor_top) == settings and clear.get_node(clear.focus_neighbor_bottom) == exit_button, "navegação vertical passa por LIMPAR SAVE")
+	check(play.get_node(play.focus_neighbor_top) == exit_button, "navegação continua em ciclo")
+	var list_rect := main_list.get_global_rect()
+	var last_rect := exit_button.get_global_rect()
+	check(last_rect.end.y <= status.get_global_rect().position.y + 0.5, "lista não cobre a linha de status (%s / %s)" % [last_rect.end.y, status.get_global_rect().position.y])
+	await _capture("01_menu")
+
+	# Abrir pelo teclado e desistir com Esc: nada muda.
+	clear.grab_focus()
+	await _key(KEY_ENTER)
+	check(reset_prompt.visible and not main_list.visible, "Enter em LIMPAR SAVE abre a confirmação")
+	check(get_viewport().gui_get_focus_owner() == reset_cancel, "foco inicial em VOLTAR")
+	await _capture("02_confirmacao")
+	await _key(KEY_ESCAPE)
+	check(not reset_prompt.visible and main_list.visible, "Esc fecha a confirmação")
+	check(get_viewport().gui_get_focus_owner() == clear, "foco volta em LIMPAR SAVE")
+	check(WorkshopSave.read_state().get("marks") == 57 and _workshop_files().size() == 4, "Esc não apaga nada")
+	await _key(KEY_ENTER)
+	await _key(KEY_ENTER)
+	check(not reset_prompt.visible and _workshop_files().size() == 4, "Enter em VOLTAR volta sem apagar")
+
+	# Confirmar pelo teclado: VOLTAR -> seta para cima -> APAGAR SAVE.
+	clear.grab_focus()
+	await _key(KEY_ENTER)
+	await _key(KEY_UP)
+	var focused := get_viewport().gui_get_focus_owner() as Button
+	check(focused != null and focused != reset_cancel and focused.get_parent() == reset_prompt, "seta para cima chega em APAGAR SAVE")
+	await _key(KEY_ENTER)
+	check(_workshop_files().is_empty(), "arquivos da oficina apagados (sobrou: %s)" % [_workshop_files()])
+	check(FileAccess.get_md5("user://selenite_settings.cfg") == settings_md5, "ajustes de tela e áudio intactos")
+	check(not tree.has_meta(SaveReset.SESSION_INTRO_META) and not tree.has_meta(SaveReset.SESSION_TUTORIAL_META), "metas de abertura e tutorial removidas")
+	check(WorkshopSave.pending_marks(tree) == 0, "marcas pendentes zeradas")
+	check(status.text == "Save apagado. JOGAR começa do zero.", "mensagem de sucesso: " + status.text)
+	check(get_viewport().gui_get_focus_owner() == play, "foco em JOGAR depois do reset")
+	var fresh := WorkshopSave.read_state()
+	check(bool(fresh.get("valid")) and fresh.get("marks") == 0 and fresh.get("health") == 0 and fresh.get("scrap") == 0, "estado inicial válido: %s" % [fresh])
+	await _capture("03_save_apagado")
+
+	# JOGAR pelo teclado: abertura de novo.
+	await _key(KEY_ENTER)
+	await frames(10)
+	var intro := tree.current_scene
+	check(intro != null and intro.scene_file_path == "res://scenes/narrative/intro_cutscene.tscn", "JOGAR toca a abertura (%s)" % [intro.scene_file_path if intro else "null"])
+	await frames(60)
+	await _capture("04_abertura")
+	(intro.get("_skip_button") as Button).pressed.emit()
+	await frames(12)
+	var lobby := tree.current_scene
+	check(lobby != null and lobby.scene_file_path == "res://scenes/lobby.tscn", "abertura leva ao pátio")
+	check(tree.has_meta(SaveReset.SESSION_INTRO_META), "abertura marcada como vista")
+	var tutorial: Node = lobby.get("_lobby_tutorial")
+	check(is_instance_valid(tutorial) and bool(tutorial.call("has_started")), "pátio refaz o tutorial")
+	await frames(30)
+	await _capture("05_tutorial")
+	var workshop: Node = lobby.get("_workshop")
+	var lobby_player := lobby.get("_player") as CharacterBody2D
+	lobby_player.global_position = workshop.get("IRIS_POSITION") + Vector2(-40, -8)
+	await frames(40)
+	workshop.call("open_workshop")
+	await frames(10)
+	check(bool(workshop.call("is_open")), "oficina abre")
+	await _capture("06_oficina_zerada")
+	var opening := String(workshop.call("_opening_dialogue", WorkshopSave.read_state(), WorkshopSave.pending_marks(tree)))
+	print("  DIAG fala de abertura: ", opening)
+	check(WorkshopSave.read_state().get("marks") == 0, "oficina lê 0 marcas")
+	check(_workshop_files().is_empty(), "abrir a oficina não recria save")
+
+	# Save danificado sem .bak: a oficina aponta o LIMPAR SAVE e o reset destrava.
+	_write("user://iris_workshop.cfg", "[workshop]\nmarks=\"abc\"\n")
+	check(not bool(WorkshopSave.read_state().get("valid")), "save danificado lido como inválido")
+	var advice := String(workshop.call("_opening_dialogue", WorkshopSave.read_state(), 0))
+	check(advice.contains("LIMPAR SAVE"), "oficina orienta LIMPAR SAVE com save ilegível")
+	menu = await _open_menu()
+	(menu.get("_clear_save_button") as Button).pressed.emit()
+	await frames(2)
+	var delete_button := (menu.get("_reset_prompt") as Control).get_children().filter(func(n): return n is Button and n != menu.get("_reset_cancel_button"))[0] as Button
+	delete_button.pressed.emit()
+	await frames(2)
+	check(_workshop_files().is_empty() and bool(WorkshopSave.read_state().get("valid")), "reset destrava save danificado")
+	WorkshopSave.stage_reward(tree, 5)
+	check(WorkshopSave.save_pending_rewards(tree) and WorkshopSave.read_state().get("marks") == 5, "crédito volta a funcionar depois do reset")
+
+	print("QA6 RESULT checks=%d failures=%d" % [_checks, _failures.size()])
+	for failure in _failures:
+		print("QA6 FAILURE: ", failure)
+	tree.quit(1 if _failures.size() > 0 else 0)
+
+func _collect_text(node: Node) -> String:
+	var out := ""
+	for child in node.find_children("*", "", true, false):
+		if child is Label:
+			out += (child as Label).text + "\n"
+		elif child.get("text") is String:
+			out += String(child.get("text")) + "\n"
+	return out

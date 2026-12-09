@@ -1,0 +1,42 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.92 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Ti
+
+=== LIMPAR SAVE ===
+  OK   save semeado com 57 marcas
+  OK   menu principal aberto
+  OK   botão LIMPAR SAVE visível
+  OK   LIMPAR SAVE entre CONFIGURAÇÕES e SAIR
+  OK   navegação vertical passa por LIMPAR SAVE
+  OK   navegação continua em ciclo
+  OK   lista não cobre a linha de status (594.0 / 606.0)
+  OK   Enter em LIMPAR SAVE abre a confirmação
+  OK   foco inicial em VOLTAR
+  OK   Esc fecha a confirmação
+  OK   foco volta em LIMPAR SAVE
+  OK   Esc não apaga nada
+  OK   Enter em VOLTAR volta sem apagar
+  OK   seta para cima chega em APAGAR SAVE
+  OK   arquivos da oficina apagados (sobrou: [])
+  OK   ajustes de tela e áudio intactos
+  OK   metas de abertura e tutorial removidas
+  OK   marcas pendentes zeradas
+  OK   mensagem de sucesso: Save apagado. JOGAR começa do zero.
+  OK   foco em JOGAR depois do reset
+  OK   estado inicial válido: { "valid": true, "marks": 0, "health": 0, "scrap": 0 }
+  OK   JOGAR toca a abertura (res://scenes/narrative/intro_cutscene.tscn)
+  OK   abertura leva ao pátio
+  OK   abertura marcada como vista
+  OK   pátio refaz o tutorial
+  OK   oficina abre
+  DIAG fala de abertura: Oi, Ampère! Traga marcas da torre e eu preparo um reforço.
+  OK   oficina lê 0 marcas
+  OK   abrir a oficina não recria save
+  OK   save danificado lido como inválido
+  OK   oficina orienta LIMPAR SAVE com save ilegível
+  OK   reset destrava save danificado
+  OK   crédito volta a funcionar depois do reset
+QA6 RESULT checks=32 failures=0
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

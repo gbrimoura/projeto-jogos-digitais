@@ -215,7 +215,7 @@ func _rebuild(preferred_key: String = "") -> void:
 
 func _opening_dialogue(state: Dictionary, pending: int) -> String:
 	if not bool(state.get("valid", false)):
-		return "Oi, Ampère. Não consigo ler o progresso da oficina. Não posso confirmar compras agora."
+		return "Oi, Ampère. Não consigo ler o progresso da oficina. Não posso confirmar compras agora. Para recomeçar, use LIMPAR SAVE no menu principal."
 	if pending > 0:
 		return "Oi, Ampère. Há marcas pendentes nesta sessão. O saldo abaixo mostra o que já foi salvo."
 	var marks: int = int(state.get("marks", 0))

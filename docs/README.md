@@ -6,6 +6,8 @@ Correção pontual de 28/10/2026: tipo explícito de `inside_open_hatch` em Main
 Correção de transições e estudos de HUD —31/10/2026: [plano](specs/2026-10-31-transicao-recuperavel/plano.md), [registro](specs/2026-10-31-transicao-recuperavel/registro.md), [pareceres](specs/2026-10-31-transicao-recuperavel/pareceres/README.md), [Painel de Caldeira revisado](specs/2026-10-31-transicao-recuperavel/hud-conceitos/README.md). Runtime R2 integrado; Gemini/Muse sem P1/P2, Grok sem parecer, Opus quota. HUD somente conceito; sem Godot/testes/commit/push.
 ## Implementações recentes
 
+- Limpar save e começar do zero. O menu principal ganhou LIMPAR SAVE, com confirmação. O comando apaga as marcas e melhorias da oficina (`iris_workshop.cfg`, `.bak`, `.tmp` e arquivos danificados) e as metas da sessão: abertura, tutorial e marcas pendentes. Os ajustes de tela e áudio ficam. Um save ilegível tem saída. GPT-6 Luna xhigh; compilação 146/146; QA em runtime 32/32 pelo menu real; sem revisão externa (implementação curta). [Plano](specs/2026-12-09-limpar-save/plano.md), [especificação](specs/2026-12-09-limpar-save/spec.md) e [histórico](specs/2026-12-09-limpar-save/historico/README.md).
+
 - Chefe final Pendergast. A run passa a terminar no topo da torre, depois do Regente. Entraram:
   - a arena própria;
   - a introdução cinematográfica e o diálogo com Ampère, Faísca e Íris;

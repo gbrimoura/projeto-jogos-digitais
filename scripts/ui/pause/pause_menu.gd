@@ -585,9 +585,7 @@ func _build_settings() -> void:
 	_button(_body, "VSYNC: " + ("LIGADO" if _vsync else "DESLIGADO"), func(): _vsync = not _vsync; _focus_setting = 5; _change_settings())
 	_button(_body, "VOLUME GERAL: %d%%" % _volume, func(): _volume = (_volume + 10) % 110; _focus_setting = 6; _change_settings())
 	_button(_body, "ÁUDIO: " + ("MUDO" if _muted else "LIGADO"), func(): _muted = not _muted; _focus_setting = 7; _change_settings())
-	var future_save := _button(_body, "LIMPAR SAVE — INDISPONÍVEL", func(): pass)
-	future_save.disabled = true
-	_label(_body, "Progresso permanente ainda não disponível.", 14, "#a8bbc0")
+	_label(_body, "Use LIMPAR SAVE no menu principal.", 14, "#a8bbc0")
 
 func _build_confirmation() -> void:
 	_bitmap_line(_body, "SAIR DO JOGO", "#e8b765")

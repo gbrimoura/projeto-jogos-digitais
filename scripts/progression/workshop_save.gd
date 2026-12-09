@@ -112,3 +112,23 @@ static func _credit(amount: int) -> bool:
 		return false
 	state.marks = int(state.marks) + mini(amount, MAX_MARKS - int(state.marks))
 	return _write_state(state)
+
+static func clear_save_files() -> bool:
+	var dir: DirAccess = DirAccess.open("user://")
+	if dir == null:
+		return false
+	var files_to_remove: Array[String] = ["iris_workshop.bak", "iris_workshop.cfg", "iris_workshop.tmp"]
+	for file_name: String in files_to_remove:
+		if FileAccess.file_exists("user://" + file_name) and dir.remove(file_name) != OK:
+			return false
+	for file_name: String in dir.get_files():
+		if file_name.begins_with("iris_workshop-danificado-") and file_name.ends_with(".cfg"):
+			if dir.remove(file_name) != OK:
+				return false
+	for file_name: String in files_to_remove:
+		if FileAccess.file_exists("user://" + file_name):
+			return false
+	for file_name: String in dir.get_files():
+		if file_name.begins_with("iris_workshop-danificado-") and file_name.ends_with(".cfg"):
+			return false
+	return true
