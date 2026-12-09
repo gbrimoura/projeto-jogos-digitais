@@ -1,0 +1,206 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.92 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Ti
+
+=== FLUXO REAL seed=90210 ===
+  OK   F1 S01 combat: sem cutscene
+  OK   F1 S01 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S01 combat: fade da transição removido
+  OK   F1 S01 combat: sem marca de cutscene presa
+  OK   F1 S01 combat: jogo pausado na escolha da carta
+  OK   F1 S01 combat: jogo despausado após escolher a carta
+  OK   F1 S01 combat: porta de saída aberta
+  OK   F1 S02 combat: sem cutscene
+  OK   F1 S02 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S02 combat: fade da transição removido
+  OK   F1 S02 combat: sem marca de cutscene presa
+  OK   F1 S02 combat: jogo pausado na escolha da carta
+  OK   F1 S02 combat: jogo despausado após escolher a carta
+  OK   F1 S02 combat: porta de saída aberta
+  OK   F1 S03 combat: sem cutscene
+  OK   F1 S03 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S03 combat: fade da transição removido
+  OK   F1 S03 combat: sem marca de cutscene presa
+  OK   F1 S03 combat: jogo pausado na escolha da carta
+  OK   F1 S03 combat: jogo despausado após escolher a carta
+  OK   F1 S03 combat: porta de saída aberta
+  OK   F1 S04 shop: sem cutscene
+  OK   F1 S04 shop: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S04 shop: fade da transição removido
+  OK   F1 S04 shop: sem marca de cutscene presa
+  OK   F1 S04 shop: porta de saída aberta
+  OK   F1 S05 combat: sem cutscene
+  OK   F1 S05 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S05 combat: fade da transição removido
+  OK   F1 S05 combat: sem marca de cutscene presa
+  OK   F1 S05 combat: jogo pausado na escolha da carta
+  OK   F1 S05 combat: jogo despausado após escolher a carta
+  OK   F1 S05 combat: porta de saída aberta
+  OK   F1 S06 combat: sem cutscene
+  OK   F1 S06 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S06 combat: fade da transição removido
+  OK   F1 S06 combat: sem marca de cutscene presa
+  OK   F1 S06 combat: jogo pausado na escolha da carta
+  OK   F1 S06 combat: jogo despausado após escolher a carta
+  OK   F1 S06 combat: porta de saída aberta
+  OK   F1 S07 combat: sem cutscene
+  OK   F1 S07 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S07 combat: fade da transição removido
+  OK   F1 S07 combat: sem marca de cutscene presa
+  OK   F1 S07 combat: jogo pausado na escolha da carta
+  OK   F1 S07 combat: jogo despausado após escolher a carta
+  OK   F1 S07 combat: porta de saída aberta
+  OK   F1 S08 combat: sem cutscene
+  OK   F1 S08 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S08 combat: fade da transição removido
+  OK   F1 S08 combat: sem marca de cutscene presa
+  OK   F1 S08 combat: jogo pausado na escolha da carta
+  OK   F1 S08 combat: jogo despausado após escolher a carta
+  OK   F1 S08 combat: porta de saída aberta
+  OK   F1 S09 shop: sem cutscene
+  OK   F1 S09 shop: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S09 shop: fade da transição removido
+  OK   F1 S09 shop: sem marca de cutscene presa
+  OK   F1 S09 shop: porta de saída aberta
+  OK   F1 S10 combat: sem cutscene
+  OK   F1 S10 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S10 combat: fade da transição removido
+  OK   F1 S10 combat: sem marca de cutscene presa
+  OK   F1 S10 combat: jogo pausado na escolha da carta
+  OK   F1 S10 combat: jogo despausado após escolher a carta
+  OK   F1 S10 combat: porta de saída aberta
+  OK   F1 S11 combat: sem cutscene
+  OK   F1 S11 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S11 combat: fade da transição removido
+  OK   F1 S11 combat: sem marca de cutscene presa
+  OK   F1 S11 combat: jogo pausado na escolha da carta
+  OK   F1 S11 combat: jogo despausado após escolher a carta
+  OK   F1 S11 combat: porta de saída aberta
+  OK   F1 S12 combat: sem cutscene
+  OK   F1 S12 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S12 combat: fade da transição removido
+  OK   F1 S12 combat: sem marca de cutscene presa
+  OK   F1 S12 combat: jogo pausado na escolha da carta
+  OK   F1 S12 combat: jogo despausado após escolher a carta
+  OK   F1 S12 combat: porta de saída aberta
+  OK   F1 S13 boss: cutscene supervisor_intro abriu
+  OK   F1 S13 boss: pausado durante a cena
+  OK   F1 S13 boss: cena encerrada
+  OK   F1 S13 boss: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S13 boss: fade da transição removido
+  OK   F1 S13 boss: sem marca de cutscene presa
+  OK   F1 S13 boss: jogo pausado na escolha da carta
+  OK   F1 S13 boss: jogo despausado após escolher a carta
+  OK   F1 S13 boss: porta de saída aberta
+  OK   F2 S01 combat: cutscene floor2_arrival abriu
+  OK   F2 S01 combat: pausado durante a cena
+  OK   F2 S01 combat: cena encerrada
+  OK   F2 S01 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S01 combat: fade da transição removido
+  OK   F2 S01 combat: sem marca de cutscene presa
+  OK   F2 S01 combat: jogo pausado na escolha da carta
+  OK   F2 S01 combat: jogo despausado após escolher a carta
+  OK   F2 S01 combat: porta de saída aberta
+  OK   F2 S02 combat: sem cutscene
+  OK   F2 S02 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S02 combat: fade da transição removido
+  OK   F2 S02 combat: sem marca de cutscene presa
+  OK   F2 S02 combat: jogo pausado na escolha da carta
+  OK   F2 S02 combat: jogo despausado após escolher a carta
+  OK   F2 S02 combat: porta de saída aberta
+  OK   F2 S03 combat: sem cutscene
+  OK   F2 S03 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S03 combat: fade da transição removido
+  OK   F2 S03 combat: sem marca de cutscene presa
+  OK   F2 S03 combat: jogo pausado na escolha da carta
+  OK   F2 S03 combat: jogo despausado após escolher a carta
+  OK   F2 S03 combat: porta de saída aberta
+  OK   F2 S04 shop: sem cutscene
+  OK   F2 S04 shop: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S04 shop: fade da transição removido
+  OK   F2 S04 shop: sem marca de cutscene presa
+  OK   F2 S04 shop: porta de saída aberta
+  OK   F2 S05 combat: sem cutscene
+  OK   F2 S05 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S05 combat: fade da transição removido
+  OK   F2 S05 combat: sem marca de cutscene presa
+  OK   F2 S05 combat: jogo pausado na escolha da carta
+  OK   F2 S05 combat: jogo despausado após escolher a carta
+  OK   F2 S05 combat: porta de saída aberta
+  OK   F2 S06 combat: sem cutscene
+  OK   F2 S06 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S06 combat: fade da transição removido
+  OK   F2 S06 combat: sem marca de cutscene presa
+  OK   F2 S06 combat: jogo pausado na escolha da carta
+  OK   F2 S06 combat: jogo despausado após escolher a carta
+  OK   F2 S06 combat: porta de saída aberta
+  OK   F2 S07 combat: sem cutscene
+  OK   F2 S07 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S07 combat: fade da transição removido
+  OK   F2 S07 combat: sem marca de cutscene presa
+  OK   F2 S07 combat: jogo pausado na escolha da carta
+  OK   F2 S07 combat: jogo despausado após escolher a carta
+  OK   F2 S07 combat: porta de saída aberta
+  OK   F2 S08 combat: sem cutscene
+  OK   F2 S08 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S08 combat: fade da transição removido
+  OK   F2 S08 combat: sem marca de cutscene presa
+  OK   F2 S08 combat: jogo pausado na escolha da carta
+  OK   F2 S08 combat: jogo despausado após escolher a carta
+  OK   F2 S08 combat: porta de saída aberta
+  OK   F2 S09 shop: sem cutscene
+  OK   F2 S09 shop: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S09 shop: fade da transição removido
+  OK   F2 S09 shop: sem marca de cutscene presa
+  OK   F2 S09 shop: porta de saída aberta
+  OK   F2 S10 combat: sem cutscene
+  OK   F2 S10 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S10 combat: fade da transição removido
+  OK   F2 S10 combat: sem marca de cutscene presa
+  OK   F2 S10 combat: jogo pausado na escolha da carta
+  OK   F2 S10 combat: jogo despausado após escolher a carta
+  OK   F2 S10 combat: porta de saída aberta
+  OK   F2 S11 combat: sem cutscene
+  OK   F2 S11 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S11 combat: fade da transição removido
+  OK   F2 S11 combat: sem marca de cutscene presa
+  OK   F2 S11 combat: jogo pausado na escolha da carta
+  OK   F2 S11 combat: jogo despausado após escolher a carta
+  OK   F2 S11 combat: porta de saída aberta
+  OK   F2 S12 combat: sem cutscene
+  OK   F2 S12 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S12 combat: fade da transição removido
+  OK   F2 S12 combat: sem marca de cutscene presa
+  OK   F2 S12 combat: jogo pausado na escolha da carta
+  OK   F2 S12 combat: jogo despausado após escolher a carta
+  OK   F2 S12 combat: porta de saída aberta
+  OK   F2 S13 boss: cutscene regente_intro abriu
+  OK   F2 S13 boss: pausado durante a cena
+  OK   F2 S13 boss: cena encerrada
+  OK   F2 S13 boss: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S13 boss: fade da transição removido
+  OK   F2 S13 boss: sem marca de cutscene presa
+  OK   F2 S13 boss: jogo pausado na escolha da carta
+  OK   F2 S13 boss: jogo despausado após escolher a carta
+  OK   F2 S13 boss: porta de saída aberta
+  OK   F2 S14 final_boss: cutscene pendergast_intro abriu
+  OK   F2 S14 final_boss: pausado durante a cena
+  OK   F2 S14 final_boss: cena encerrada
+  OK   F2 S14 final_boss: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F2 S14 final_boss: fade da transição removido
+  OK   F2 S14 final_boss: sem marca de cutscene presa
+DIAG golpe 0 fase=1 vida=72
+DIAG golpe 1 fase=2 vida=36
+DIAG golpe 2 fase=3 vida=24
+DIAG golpe 3 fase=4 vida=12
+  OK   F2 S14 final_boss: cutscene de vitória
+  OK   F2 S14 final_boss: resumo ainda não aberto durante a cena
+  OK   F2 S14 final_boss: chefe fora do HUD na vitória
+  OK   F2 S14 final_boss: resumo de vitória aberto depois da cena
+  OK   F2 S14 final_boss: sem oferta de carta na sala final (estado=4)
+  OK   F2 S14 final_boss: resumo com pausa e dono (transition=false reward=false shop=false tech=false result=true cut=false reward_screen=false)
+DIAG portas com fallback manual: 0
+QA5 RESULT checks=192 failures=0
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

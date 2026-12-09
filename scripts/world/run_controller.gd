@@ -509,40 +509,44 @@ func _next_stage_proposal() -> Dictionary:
 			if proposed_descriptors.is_empty():
 				return {"valid": false, "error": "ERRO: descritor do chefe final ausente.", "floor": current_floor, "room": current_room + 1, "stage": current_stage_index + 1, "descriptors": proposed_descriptors, "last_family": proposed_last_family}
 			var final_boss_descriptor: Dictionary = proposed_descriptors.back().duplicate(true)
-			var boss_exit: Vector2i = final_boss_descriptor.get("exit_dir", Vector2i.RIGHT)
+			var final_boss_exit_side: Vector2i = final_boss_descriptor.get("exit_dir", Vector2i.RIGHT)
 			var boss_coord: Vector2i = final_boss_descriptor.get("coord", Vector2i.ZERO)
-			var occupied_coords: Dictionary = {}
-			for descriptor: Dictionary in proposed_descriptors:
-				occupied_coords[Vector2i(descriptor.get("coord", Vector2i.ZERO))] = true
-			var candidate_directions: Array[Vector2i] = []
-			if absi(boss_exit.x) + absi(boss_exit.y) == 1:
-				candidate_directions.append(boss_exit)
-			for direction: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
-				if not candidate_directions.has(direction):
-					candidate_directions.append(direction)
-			var final_boss_exit: Vector2i = Vector2i.ZERO
-			var found_free_adjacent_cell := false
-			for direction: Vector2i in candidate_directions:
-				if occupied_coords.has(boss_coord + direction):
-					continue
-				final_boss_exit = direction
-				found_free_adjacent_cell = true
-				break
-			if not found_free_adjacent_cell:
+			var floor_layout: Dictionary = RoomRunLayout.build_floor(
+				_resolved_run_seed,
+				current_floor,
+				common_rooms_per_floor + 1,
+				proposed_last_family
+			)
+			if not bool(floor_layout.get("valid", false)):
 				return {
 					"valid": false,
-					"error": "ERRO: não há célula livre adjacente ao Regente para o chefe final.",
+					"error": "ERRO: não foi possível recuperar a orientação horizontal do andar para o chefe final.",
 					"floor": current_floor,
 					"room": current_room + 1,
 					"stage": current_stage_index + 1,
 					"descriptors": proposed_descriptors,
 					"last_family": proposed_last_family,
 				}
-			var original_entry_offset: float = float(final_boss_descriptor.get("entry_offset", 496.0))
+			var final_boss_entry_dir := Vector2i(-final_boss_exit_side.x, -final_boss_exit_side.y)
 			var original_exit_offset: float = float(final_boss_descriptor.get("exit_offset", 496.0))
-			var regente_descriptor: Dictionary = proposed_descriptors.back().duplicate(true)
-			regente_descriptor["exit_dir"] = final_boss_exit
-			proposed_descriptors[proposed_descriptors.size() - 1] = regente_descriptor
+			var preferred_horizontal: Vector2i = floor_layout.get("horizontal_direction", Vector2i.RIGHT)
+			var terminal_candidates: Array[Vector2i] = [preferred_horizontal, Vector2i.UP, Vector2i.DOWN]
+			var final_boss_exit_dir := Vector2i.ZERO
+			for candidate: Vector2i in terminal_candidates:
+				if candidate != final_boss_entry_dir:
+					final_boss_exit_dir = candidate
+					break
+			if final_boss_exit_dir == Vector2i.ZERO:
+				final_boss_exit_dir = Vector2i.LEFT if final_boss_entry_dir != Vector2i.LEFT else Vector2i.RIGHT
+			var final_boss_exit_offset := 496.0
+			if final_boss_exit_dir.x == 0:
+				var exit_offset_rng := RandomNumberGenerator.new()
+				exit_offset_rng.seed = int(hash([_resolved_run_seed, current_floor, 0x50454E46])) & 0x7FFFFFFF
+				if exit_offset_rng.seed == 0:
+					exit_offset_rng.seed = 1
+				final_boss_exit_offset = 248.0 if exit_offset_rng.randi_range(0, 1) == 0 else 904.0
+			if final_boss_exit_dir == Vector2i.DOWN and final_boss_entry_dir.x != 0:
+				final_boss_exit_offset = 904.0 if final_boss_entry_dir == Vector2i.LEFT else 248.0
 			final_boss_descriptor["room_kind"] = &"final_boss"
 			final_boss_descriptor["elite"] = false
 			final_boss_descriptor.erase("elite_modifiers")
@@ -550,11 +554,13 @@ func _next_stage_proposal() -> Dictionary:
 			if int(final_boss_descriptor["room_seed"]) == 0:
 				final_boss_descriptor["room_seed"] = 1
 			final_boss_descriptor["enemy_level"] = maxi(int(final_boss_descriptor.get("enemy_level", 1)), 1)
-			final_boss_descriptor["coord"] = boss_coord + final_boss_exit
-			final_boss_descriptor["entry_dir"] = Vector2i(-final_boss_exit.x, -final_boss_exit.y)
-			final_boss_descriptor["family"] = &"roof_four" if final_boss_exit.y != 0 else &"catwalk"
-			final_boss_descriptor["entry_offset"] = original_exit_offset
-			final_boss_descriptor["exit_offset"] = original_entry_offset
+			# Preserve the Regente's physical exit; a map-cell overlap can affect only the minimap.
+			final_boss_descriptor["coord"] = boss_coord + final_boss_exit_side
+			final_boss_descriptor["entry_dir"] = final_boss_entry_dir
+			final_boss_descriptor["exit_dir"] = final_boss_exit_dir
+			final_boss_descriptor["family"] = &"roof_four" if final_boss_entry_dir == Vector2i.UP or final_boss_exit_dir == Vector2i.UP else &"catwalk"
+			final_boss_descriptor["entry_offset"] = 496.0 if final_boss_entry_dir.x != 0 else original_exit_offset
+			final_boss_descriptor["exit_offset"] = final_boss_exit_offset
 			final_boss_descriptor["next_stage_is_boss"] = false
 			proposed_descriptors.append(final_boss_descriptor)
 			return _stage_proposal(current_floor, proposed_descriptors.size(), proposed_descriptors, proposed_last_family)
@@ -914,7 +920,7 @@ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
 	descriptor["enemy_level"] = 1 if StringName(descriptor.get("room_kind", &"combat")) == &"shop" else maxi(room_ordinal, 1)
 	descriptor["floor"] = maxi(floor_index, 1)
 	var requested_seed: int = int(descriptor.get("room_seed", 0))
-	if not bool(next_room.call("configure_run_managed", _run_build, true, requested_seed, descriptor, enemy_level_config)):
+	if not bool(next_room.call("configure_run_managed", _run_build, not is_final_boss, requested_seed, descriptor, enemy_level_config)):
 		var layout_error := ""
 		if next_room.has_method("get_authored_layout_error"):
 			layout_error = String(next_room.call("get_authored_layout_error"))

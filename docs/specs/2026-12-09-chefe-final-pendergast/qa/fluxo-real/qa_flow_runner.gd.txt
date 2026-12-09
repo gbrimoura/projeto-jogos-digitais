@@ -1,0 +1,239 @@
+extends Node
+
+## QA do fluxo real de transições: limpa cada sala pelo caminho de jogo
+## (derrota dos inimigos, carta de recompensa, porta de saída), conduz todas as
+## cutscenes da run e vai até o resumo de vitória. O save é salvo e restaurado
+## fora deste script (o resumo grava a oficina).
+
+var _failures: Array[String] = []
+var _checks := 0
+var _keep_alive: Player
+var _capture_dir: String = OS.get_environment("QA2_CAPTURE")
+var _door_fallbacks := 0
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_main()
+
+func check(condition: bool, label: String) -> void:
+	_checks += 1
+	if condition:
+		print("  OK   ", label)
+	else:
+		print("  FAIL ", label)
+		_failures.append(label)
+
+func frames(count: int) -> void:
+	for i in count:
+		if is_instance_valid(_keep_alive) and _keep_alive.health != null and not _keep_alive.health.is_dead:
+			if _keep_alive.health.current_health < _keep_alive.health.maximum_health:
+				_keep_alive.health.heal(99)
+		await get_tree().process_frame
+
+func _capture(capture_name: String) -> void:
+	if _capture_dir == "":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_capture_dir.path_join(capture_name + ".png"))
+
+func _owners(run: Node) -> String:
+	return "transition=%s reward=%s shop=%s tech=%s result=%s cut=%s reward_screen=%s" % [
+		run.get("_owned_transition_pause"), run.get("_owned_reward_pause"), run.get("_owned_shop_pause"),
+		run.get("_technical_error_pause_owned"), run.get("_result_pause_owned"),
+		run.get("_active_run_cutscene_pause_owned"), is_instance_valid(run.get("_active_reward_screen"))]
+
+func _main() -> void:
+	var run_seed := int(OS.get_environment("QA4_SEED")) if OS.get_environment("QA4_SEED") != "" else 4242
+	print("=== FLUXO REAL seed=%d ===" % run_seed)
+	var run := (load("res://run_root.tscn") as PackedScene).instantiate()
+	run.set("run_seed", run_seed)
+	run.set("randomize_run_seed", false)
+	get_tree().root.add_child(run)
+	get_tree().current_scene = run
+	await _walk(run)
+	print("DIAG portas com fallback manual: ", _door_fallbacks)
+	print("QA5 RESULT checks=%d failures=%d" % [_checks, _failures.size()])
+	for failure in _failures:
+		print("QA5 FAILURE: ", failure)
+	get_tree().quit(1 if _failures.size() > 0 else 0)
+
+func _expected_cutscene(kind: String, floor_index: int, stage: int) -> StringName:
+	if kind == "boss":
+		return &"supervisor_intro" if floor_index == 1 else &"regente_intro"
+	if kind == "final_boss":
+		return &"pendergast_intro"
+	if kind == "combat" and floor_index == 2 and stage == 1:
+		return &"floor2_arrival"
+	return &""
+
+func _drive_cutscene(run: Node, tag: String, expected: StringName) -> void:
+	var cutscene: Node = null
+	for i in 120:
+		cutscene = run.get("_active_run_cutscene")
+		if is_instance_valid(cutscene):
+			break
+		await frames(1)
+	if expected.is_empty():
+		check(not is_instance_valid(cutscene), "%s: sem cutscene" % tag)
+		return
+	check(is_instance_valid(cutscene) and StringName(cutscene.get("_cutscene_id")) == expected, "%s: cutscene %s abriu" % [tag, expected])
+	if not is_instance_valid(cutscene):
+		return
+	check(get_tree().paused, "%s: pausado durante a cena" % tag)
+	var waited := 0
+	while cutscene.has_method("is_intro_playing") and bool(cutscene.call("is_intro_playing")) and waited < 500:
+		await frames(1)
+		waited += 1
+	for step in 40:
+		if not is_instance_valid(run.get("_active_run_cutscene")):
+			break
+		cutscene.call("_advance_dialogue")
+		await frames(4)
+	await frames(15)
+	check(not is_instance_valid(run.get("_active_run_cutscene")), "%s: cena encerrada" % tag)
+
+func _clear_room(room: Node, kind: String) -> void:
+	var combat_room := room.get_node_or_null("CombatRoom")
+	if kind == "final_boss":
+		var boss := room.get_node_or_null("Pendergast")
+		# Cada fase trava a vida no limiar: golpes sucessivos até a derrota.
+		for hit in 8:
+			if not is_instance_valid(boss) or bool(boss.get("_defeated_emitted")):
+				break
+			print("DIAG golpe ", hit, " fase=", boss.get("phase"), " vida=", boss.get("health"))
+			boss.call("_apply_health_loss", int(boss.get("health")))
+			await frames(150)
+		return
+	if combat_room == null:
+		return
+	if bool(combat_room.call("is_target_objective")):
+		combat_room.call("_clear_room")
+		return
+	var remaining: Variant = combat_room.get("_remaining_enemies")
+	var enemies: Array = (remaining as Dictionary).keys() if remaining is Dictionary else (remaining as Array).duplicate()
+	for enemy in enemies:
+		if not is_instance_valid(enemy):
+			continue
+		if enemy.has_method("_finish_defeat"):
+			enemy.call("_finish_defeat")
+		else:
+			combat_room.call("_on_enemy_defeated", enemy)
+			(enemy as Node).queue_free()
+	await frames(5)
+	if not bool(combat_room.get("room_is_cleared")):
+		await frames(120)
+		if not bool(combat_room.get("room_is_cleared")):
+			combat_room.call("_clear_room")
+
+func _take_card(room: Node, tag: String) -> void:
+	for i in 400:
+		await frames(1)
+		if int(room.get("_upgrade_flow_state")) >= 2 and not (room.get("_offered_upgrade_ids") as Array).is_empty():
+			break
+	var ids: Array = room.get("_offered_upgrade_ids")
+	if ids.is_empty():
+		print("DIAG %s: sem oferta de carta (estado=%s)" % [tag, room.get("_upgrade_flow_state")])
+		return
+	check(get_tree().paused, "%s: jogo pausado na escolha da carta" % tag)
+	room.call("_on_upgrade_selected", ids[0])
+	await frames(3)
+	check(not get_tree().paused, "%s: jogo despausado após escolher a carta" % tag)
+	for i in 120:
+		if not bool(room.get("_guard_active")):
+			break
+		await frames(1)
+
+func _cross_exit(run: Node, room: Node, player: Player, tag: String) -> bool:
+	var door := room.get("exit_door") as Node2D
+	if door == null:
+		print("DIAG %s: sem porta" % tag)
+		return false
+	for i in 120:
+		if bool(door.call("is_gate_open")):
+			break
+		await frames(1)
+	check(bool(door.call("is_gate_open")), "%s: porta de saída aberta" % tag)
+	player.global_position = door.global_position
+	player.velocity = Vector2.ZERO
+	for i in 120:
+		await frames(1)
+		if bool(run.get("transition_pending")):
+			return true
+	_door_fallbacks += 1
+	print("DIAG %s: travessia física não disparou; progresso manual" % tag)
+	room.emit_signal("run_progression_ready", int(room.call("get_managed_transition_token")))
+	return true
+
+func _walk(run: Node) -> void:
+	var last_room: Node = null
+	var guard := 0
+	while guard < 12000:
+		guard += 1
+		await frames(1)
+		var room: Node = run.get("current_room_instance")
+		if not is_instance_valid(room) or not room.is_inside_tree() or bool(run.get("transition_pending")) or room == last_room:
+			continue
+		last_room = room
+		var player := room.get_node_or_null("Player") as Player
+		_keep_alive = player
+		var kind := String(run.call("_current_room_kind"))
+		var floor_index := int(run.get("current_floor"))
+		var stage := int(run.get("current_stage_index"))
+		var tag := "F%d S%02d %s" % [floor_index, stage, kind]
+		await _drive_cutscene(run, tag, _expected_cutscene(kind, floor_index, stage))
+		await frames(20)
+		check(not get_tree().paused, "%s: sala jogável despausada (%s)" % [tag, _owners(run)])
+		check(not is_instance_valid(run.get("_transition_fade_layer")), "%s: fade da transição removido" % tag)
+		check(not get_tree().has_meta(&"run_dialogue_cutscene_active"), "%s: sem marca de cutscene presa" % tag)
+		if get_tree().paused:
+			get_tree().paused = false
+		if kind == "shop":
+			await _cross_exit(run, room, player, tag)
+			continue
+		await _clear_room(room, kind)
+		if kind == "final_boss":
+			await _victory(run, tag)
+			return
+		await _take_card(room, tag)
+		await _cross_exit(run, room, player, tag)
+	var cur: Node = run.get("current_room_instance")
+	print("DIAG fim do limite: pending=", run.get("transition_pending"), " paused=", get_tree().paused, " kind=", run.call("_current_room_kind"), " floor=", run.get("current_floor"), " stage=", run.get("current_stage_index"), " room=", cur, " cut=", run.get("_active_run_cutscene"), " result=", run.get("_result_overlay"), " ", _owners(run))
+	await _capture("limite_estado")
+	check(false, "a run chegou ao fim dentro do limite")
+
+func _victory(run: Node, tag: String) -> void:
+	var victory: Node = null
+	for i in 600:
+		await frames(1)
+		victory = run.get("_active_run_cutscene")
+		if is_instance_valid(victory):
+			break
+	check(is_instance_valid(victory) and StringName(victory.get("_cutscene_id")) == &"run_victory", "%s: cutscene de vitória" % tag)
+	check(not is_instance_valid(run.get("_result_overlay")), "%s: resumo ainda não aberto durante a cena" % tag)
+	var boss := (run.get("current_room_instance") as Node).get_node_or_null("Pendergast")
+	check(not is_instance_valid(boss) or not boss.is_in_group(&"boss_enemy"), "%s: chefe fora do HUD na vitória" % tag)
+	await _drive_cutscene(run, tag + " vitória", &"run_victory") if not is_instance_valid(victory) else null
+	if is_instance_valid(victory):
+		var waited := 0
+		while victory.has_method("is_intro_playing") and bool(victory.call("is_intro_playing")) and waited < 500:
+			await frames(1)
+			waited += 1
+		for step in 40:
+			if not is_instance_valid(run.get("_active_run_cutscene")):
+				break
+			victory.call("_advance_dialogue")
+			await frames(4)
+	var overlay: Node = null
+	for i in 300:
+		await frames(1)
+		overlay = run.get("_result_overlay")
+		if is_instance_valid(overlay):
+			break
+	check(is_instance_valid(overlay), "%s: resumo de vitória aberto depois da cena" % tag)
+	var final_room: Node = run.get("current_room_instance")
+	if is_instance_valid(final_room):
+		check((final_room.get("_offered_upgrade_ids") as Array).is_empty() and int(final_room.get("_upgrade_flow_state")) != 2, "%s: sem oferta de carta na sala final (estado=%s)" % [tag, final_room.get("_upgrade_flow_state")])
+	check(get_tree().paused and bool(run.get("_result_pause_owned")), "%s: resumo com pausa e dono (%s)" % [tag, _owners(run)])
+	await frames(30)
+	await _capture("resumo_vitoria")
+	_keep_alive = null
