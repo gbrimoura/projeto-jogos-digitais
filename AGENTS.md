@@ -20,16 +20,14 @@ As regras globais do Codex e os pedidos mais recentes do usuário têm precedên
 
 Para qualquer implementação, inclusive mudança pequena/placeholders, use um subagente `gpt-6-luna`, raciocínio `xhigh`, e Fast/priority quando a interface permitir confirmar essa opção. Se a interface não permitir, informe a limitação. Não substitua silenciosamente modelo, esforço, serviço ou ferramenta.
 
-Antes de cada tarefa de plano ou implementação, faça uma vez o preflight de autenticação, disponibilidade e identificador exato dos revisores escolhidos. Para cada implementação/incremento substantivo, inclusive placeholders, estabilize o estado e solicite revisões somente leitura de:
+Revisão externa só se aplica a implementações longas. Implementações curtas, mudanças pequenas, placeholders e planos não passam por revisão externa. Em cada implementação longa, estabilize o estado e faça uma única rodada de revisão adversarial, somente leitura, com os dois revisores:
 
-- Gemini 3.8 Flash (High), Antigravity CLI, modo `plan`;
-- Cursor Grok 4.7 XHigh Fast, identificador confirmado `grok-4.7-xhigh-fast`;
-- Muse Spark 1.3 Contributor, OpenCode `opencode-go/muse-spark-1.3-contributor`, variante `xhigh`, agente `plan`;
-- Claude Opus 5.5 High via Cursor Agent, identificador exato `claude-opus-5-5-high`.
+- GPT 6.2 Sol, raciocínio `high`;
+- Gemini 4 Neon High, identificador `gemini-4-neon-high` (o nível High já está no identificador).
 
-Planos completos também passam pelo conjunto de três revisores acima e Claude Opus 5.5 High via Antigravity, modelo `claude-opus-5-5-high` (raciocínio `high`). A rodada de plano não substitui as revisões de cada incremento de implementação. Preflight: `agy models`; `agent status` e `agent --list-models`; `opencode auth list` e `opencode models opencode-go`. Confirme o modelo exato; não repita preflight na mesma tarefa sem evidência de mudança.
+A revisão é adversarial: o revisor procura ativamente defeitos, regressões, casos de borda e violações da spec, em vez de confirmar o trabalho. Antes da rodada, faça uma vez o preflight de autenticação, disponibilidade e identificador exato dos dois modelos; não repita na mesma tarefa sem evidência de mudança. Não acrescente outros revisores nem rodadas extras de confirmação; achados P1 corrigidos podem ser conferidos pelo agente principal.
 
-Revisores não alteram o workspace e retornam conclusões pelo stdout. O agente principal preserva as saídas originais, avalia os achados e coordena correções; mudanças substantivas relevantes voltam ao revisor correspondente. Se a ferramenta bloquear leitura de arquivos em modo não interativo, forneça o conteúdo autorizado inline como entrada de revisão ou registre a limitação; não desative nem contorne controles de permissão.
+Revisores não alteram o workspace e retornam conclusões pelo stdout. O agente principal preserva as saídas originais, avalia os achados e coordena correções, sem nova rodada de revisão. Se a ferramenta bloquear leitura de arquivos em modo não interativo, forneça o conteúdo autorizado inline como entrada de revisão ou registre a limitação; não desative nem contorne controles de permissão.
 
 Use os limites padrão da orquestração global: análise/revisão, 10 min; implementação, 30 min; QA/validação, 20 min. Registre timeout e saída parcial, sem trocar automaticamente de modelo.
 
@@ -47,10 +45,6 @@ TESTS: comandos executados e resultados
 RISKS: riscos, incertezas ou pendências
 NEXT_STEP: próxima ação recomendada
 ```
-
-## Exceção explícita — upgrades básicos (10/10/2026)
-
-O usuário dispensou Claude Opus 5.5 High somente para o trabalho de upgrades básicos do teaser: revisão final do plano v0.3 e implementações das etapas A, B e C. As revisões Gemini 3.8 Flash High, Cursor Grok 4.7 XHigh Fast e Muse Spark 1.3 xhigh continuam exigidas em cada etapa. Esta exceção não altera o requisito global de Opus para outros trabalhos, e não autoriza registrar um parecer Opus inexistente.
 
 ## Procedimento de animações do protagonista — 14/10/2026
 
