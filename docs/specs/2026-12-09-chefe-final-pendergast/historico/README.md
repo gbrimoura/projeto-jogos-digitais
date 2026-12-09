@@ -28,3 +28,14 @@ Todas com `gpt-6-luna`, raciocínio `xhigh`, `service_tier="fast"` (a interface 
 ## Valores de teste
 
 Vida 72; limiares 36/24/12; velocidade de atordoamento 930; ímã 7 s, com recaptura em 7,5 s; 3 devoluções na fase 3; giro de 0,95 s; geometria interna (paredes 8×144 a ±130 px do pivô (576, 312); plataforma 160×20) e posições dos refletores; mix da variante `pendergast-final.ogg`.
+
+## Preparação para o teste aberto (09/12/2026)
+
+Pedido do usuário: validar o que faltava e gerar o build de Linux. Material em `qa/teste-aberto/`; o save do usuário foi copiado antes e restaurado depois de cada execução (hashes iguais).
+
+- Esc nas cutscenes e pausa (seed 90210, `qa_gaps_esc.log`): 157 verificações, 1 falha de montagem do teste. Em todas as cenas da run (Supervisor, chegada ao andar 2, Regente, Pendergast e vitória), o 1º Esc pula a intro para o diálogo, o 2º encerra a cena, e o menu de pausa não abre por cima. Esc durante cada transição de sala não abre o menu. Na sala jogável, Esc abre e fecha a pausa. Depois da vitória, VOLTAR AO LOBBY leva ao pátio despausado.
+- Giro por golpe forte: na fase 4, dois golpes giram a arena, o giro termina e o ângulo muda. A parada perfeita não foi exercitada: em 10 s, Pendergast não entrou em aviso de golpe com a bola em jogo (o teste não lança a bola). Fica para o teste com jogadores.
+- Morte (`qa_gaps_death_first.log` 11/11, `qa_gaps_death_final.log` 148/148): morrer na primeira sala e na luta com Pendergast abre o resumo de derrota, com pausa e dono, sem carta por cima; Esc não abre a pausa; VOLTAR AO LOBBY leva ao pátio despausado.
+- Falha ao apagar save (`qa_savefail.log`): o teste não reproduz a falha. Com `iris_workshop.cfg` somente leitura, o Godot apagou o arquivo mesmo assim e o reset deu certo. A mensagem de falha continua sem verificação em runtime.
+- Build: `export_presets.cfg` com presets Linux (x86_64) e Windows (x86_64), PCK embutido, `docs/*` e o plugin de git fora do pacote. Templates oficiais do Godot 4.7.2 (SHA-512 conferido com `SHA512-SUMS.txt` da release). Saída em `builds/` (fora do git; o `.exe` passa do limite de 100 MB do GitHub). Hashes em `qa/teste-aberto/builds.sha256`.
+- Aviso de exportação: UID duplicado entre `scenes/main.tscn` e a cópia histórica `assets/environment/factory_v1/background_floor1/baseline/main.tscn`. O `run_root.tscn` carrega a cena principal por esse UID; o cache de UIDs do projeto tem uma única entrada para ele, apontando para `res://scenes/main.tscn`. Correção definitiva (novo UID na cópia histórica) fica pendente.

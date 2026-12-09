@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.92 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Ti
+
+=== LACUNAS modo=death_first seed=90210 ===
+  OK   F1 S01 combat: sem cutscene
+  OK   F1 S01 combat: sala jogável despausada (transition=false reward=false shop=false tech=false result=false cut=false reward_screen=false)
+  OK   F1 S01 combat: jogador morreu
+  OK   F1 S01 combat: resumo de derrota abriu
+  OK   F1 S01 combat: resumo com pausa e dono (transition=false reward=false shop=false tech=false result=true cut=false reward_screen=false)
+  OK   F1 S01 combat: sem tela de carta sobre o resumo
+  OK   F1 S01 combat: Esc no resumo não abre a pausa
+  OK   F1 S01 combat: botão VOLTAR AO LOBBY
+  OK   F1 S01 combat: volta ao lobby
+  OK   F1 S01 combat: lobby despausado
+  OK   F1 S01 combat: sem marca de cutscene no lobby
+DIAG portas com fallback manual: 0
+QA7 RESULT checks=11 failures=0
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

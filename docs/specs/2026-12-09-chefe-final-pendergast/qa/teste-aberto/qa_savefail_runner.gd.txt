@@ -1,0 +1,64 @@
+extends Node
+
+## Falha real de remoção: iris_workshop.cfg somente leitura (Windows recusa apagar).
+
+const WorkshopSave = preload("res://scripts/progression/workshop_save.gd")
+const SaveReset = preload("res://scripts/progression/save_reset.gd")
+var _failures: Array[String] = []
+var _checks := 0
+var _capture_dir: String = OS.get_environment("QA2_CAPTURE")
+
+func _ready() -> void:
+	_main()
+
+func check(condition: bool, label: String) -> void:
+	_checks += 1
+	print("  OK   " if condition else "  FAIL ", label)
+	if not condition:
+		_failures.append(label)
+
+func _write(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+func _attrib(flag: String) -> void:
+	OS.execute("attrib", [flag, ProjectSettings.globalize_path("user://iris_workshop.cfg")])
+
+func _main() -> void:
+	print("=== FALHA AO APAGAR ===")
+	var tree := get_tree()
+	var good := "[workshop]\n\nmarks=57\nhealth=1\nscrap=2\n"
+	_write("user://iris_workshop.cfg", good)
+	_write("user://iris_workshop.bak", good)
+	_attrib("+R")
+	tree.set_meta(SaveReset.SESSION_INTRO_META, true)
+	tree.set_meta(SaveReset.SESSION_TUTORIAL_META, true)
+	tree.change_scene_to_file("res://scenes/ui/main_menu.tscn")
+	for i in 6:
+		await tree.process_frame
+	var menu := tree.current_scene
+	(menu.get("_clear_save_button") as Button).pressed.emit()
+	await tree.process_frame
+	var prompt := menu.get("_reset_prompt") as Control
+	var cancel := menu.get("_reset_cancel_button") as Button
+	for child in prompt.get_children():
+		if child is Button and child != cancel:
+			(child as Button).pressed.emit()
+	for i in 4:
+		await tree.process_frame
+	var status := menu.get("_status") as Label
+	check(status.text == "Não foi possível apagar o save.", "mensagem de falha: " + status.text)
+	check(get_viewport().gui_get_focus_owner() == menu.get("_clear_save_button"), "foco volta em LIMPAR SAVE")
+	check(tree.has_meta(SaveReset.SESSION_INTRO_META) and tree.has_meta(SaveReset.SESSION_TUTORIAL_META), "metas de sessão preservadas na falha")
+	check(FileAccess.file_exists("user://iris_workshop.cfg"), "arquivo principal continua")
+	var state := WorkshopSave.read_state()
+	check(bool(state.get("valid")) and state.get("marks") == 57, "save principal íntegro (%s)" % [state])
+	if _capture_dir != "":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(_capture_dir.path_join("falha_apagar.png"))
+	_attrib("-R")
+	print("QA8 RESULT checks=%d failures=%d" % [_checks, _failures.size()])
+	for failure in _failures:
+		print("QA8 FAILURE: ", failure)
+	tree.quit(1 if _failures.size() > 0 else 0)
