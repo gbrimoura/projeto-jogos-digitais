@@ -1,0 +1,13 @@
+extends SceneTree
+
+var _started := false
+
+func _process(_delta: float) -> bool:
+	if not _started:
+		_started = true
+		var runner_script := load("C:/Users/danie/AppData/Local/Temp/claude/s/819599395969/scratchpad/qa_floor2_runner.gd") as GDScript
+		var runner := Node.new()
+		runner.set_script(runner_script)
+		runner.name = "QAFloor2Runner"
+		root.add_child(runner)
+	return false

@@ -1,0 +1,472 @@
+Arquivo: scripts/narrative/intro_cutscene.gd
+@@ -31,13 +31,12 @@ const INTRO_LINES: Array[Dictionary] = [
+ @onready var _dialogue_panel: Panel = $Stage/DialoguePanel
+ @onready var _portrait: Sprite2D = $Stage/DialoguePanel/IrisPortrait
+ @onready var _speaker_label: Label = $Stage/DialoguePanel/Speaker
+ @onready var _progress_label: Label = $Stage/DialoguePanel/Progress
+ @onready var _dialogue_label: Label = $Stage/DialoguePanel/Dialogue
+-@onready var _advance_button: Button = $Stage/DialoguePanel/AdvanceButton
++@onready var _retry_button: Button = $Stage/DialoguePanel/RetryButton
+ @onready var _choice_buttons: Array[Button] = [$Stage/DialoguePanel/ChoiceFirst, $Stage/DialoguePanel/ChoiceSecond]
+-@onready var _input_hint: Label = $Stage/DialoguePanel/InputHint
+ @onready var _skip_button: Button = $Stage/SkipButton
+ @onready var _status_label: Label = $Stage/Status
+ 
+ var _line_index: int = -1
+ var _current_beat: int = -1
+@@ -47,61 +46,76 @@ var _scene_change_in_progress: bool = false
+ var _lobby_load_failed: bool = false
+ var _scene_tween: Tween
+ 
+ func _ready() -> void:
+ 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+-	_advance_button.pressed.connect(_advance_dialogue)
++	_retry_button.pressed.connect(_finish_intro)
+ 	_skip_button.pressed.connect(_finish_intro)
+ 	_dialogue_panel.gui_input.connect(_on_dialogue_panel_gui_input)
+-	_style_button(_advance_button, true)
++	_style_button(_retry_button, true)
+ 	_style_button(_skip_button, false)
+ 	for i in _choice_buttons.size():
+ 		var button := _choice_buttons[i]
+ 		_style_button(button, false)
+ 		button.pressed.connect(_choose_reply.bind(i))
+ 		var other := _choice_buttons[1 - i]
+ 		button.focus_neighbor_left = button.get_path_to(other)
+ 		button.focus_neighbor_right = button.get_path_to(other)
+ 		button.focus_previous = button.get_path_to(_skip_button if i == 0 else other)
+-		button.focus_next = button.get_path_to(_skip_button if i == 1 else other)
+-	_advance_button.disabled = true
++		button.focus_next = button.get_path_to(other if i == 0 else _skip_button)
++		button.focus_neighbor_top = button.get_path_to(_skip_button)
++	_skip_button.focus_previous = _skip_button.get_path_to(_choice_buttons[1])
++	_skip_button.focus_next = _skip_button.get_path_to(_choice_buttons[0])
++	_skip_button.focus_neighbor_bottom = _skip_button.get_path_to(_choice_buttons[0])
++	_retry_button.hide()
+ 	_skip_button.disabled = false
+ 	_status_label.visible = false
+-	_advance_button.focus_next = _advance_button.get_path_to(_skip_button)
+-	_skip_button.focus_previous = _skip_button.get_path_to(_advance_button)
+ 	_layout_stage()
+ 	resized.connect(_layout_stage)
+ 	_set_starting_composition()
+ 	_play_opening()
+ 
+ func _process(_delta: float) -> void:
+ 	var clock: float = float(Time.get_ticks_msec()) / 1000.0
+ 	_warmth.color = Color(1.0, 0.58, 0.24, 0.035 + 0.018 * (0.5 + 0.5 * sin(clock * 1.1)))
+ 
+ func _unhandled_input(event: InputEvent) -> void:
+-	if event is not InputEventKey:
+-		return
+-	var key_event: InputEventKey = event as InputEventKey
+-	if not key_event.pressed or key_event.echo:
+-		return
+-	var is_escape: bool = key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
+-	if is_escape:
++	if event is InputEventKey:
++		var key_event: InputEventKey = event as InputEventKey
++		if not key_event.pressed or key_event.echo:
++			return
++		var is_escape: bool = key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
++		if is_escape:
++			get_viewport().set_input_as_handled()
++			_finish_intro()
++			return
++	if event.is_action_pressed(&"ui_cancel"):
+ 		get_viewport().set_input_as_handled()
+ 		_finish_intro()
+ 		return
+ 	if _is_choice_line() and _line_ready:
+-		var first: bool = key_event.keycode in [KEY_1, KEY_KP_1] or key_event.physical_keycode in [KEY_1, KEY_KP_1]
+-		var second: bool = key_event.keycode in [KEY_2, KEY_KP_2] or key_event.physical_keycode in [KEY_2, KEY_KP_2]
+-		if first or second:
+-			get_viewport().set_input_as_handled()
+-			_choose_reply(0 if first else 1)
++		if event is InputEventKey:
++			var choice_key: InputEventKey = event as InputEventKey
++			var first: bool = choice_key.keycode in [KEY_1, KEY_KP_1] or choice_key.physical_keycode in [KEY_1, KEY_KP_1]
++			var second: bool = choice_key.keycode in [KEY_2, KEY_KP_2] or choice_key.physical_keycode in [KEY_2, KEY_KP_2]
++			if first or second:
++				get_viewport().set_input_as_handled()
++				_choose_reply(0 if first else 1)
++		return
++	if not _line_ready:
+ 		return
+-	var is_advance_key: bool = key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] \
+-		or key_event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+-	if is_advance_key and _line_ready:
++	var is_advance_input: bool = event.is_action_pressed(&"ui_accept")
++	if event is InputEventKey:
++		var advance_key: InputEventKey = event as InputEventKey
++		is_advance_input = is_advance_input or advance_key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] \
++			or advance_key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
++	if is_advance_input:
+ 		get_viewport().set_input_as_handled()
+-		_advance_dialogue()
++		if _lobby_load_failed:
++			_finish_intro()
++		else:
++			_advance_dialogue()
+ 
+ func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
+ 	if event is not InputEventMouseButton:
+ 		return
+ 	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+@@ -174,11 +188,11 @@ func _play_opening() -> void:
+ func _show_line(index: int) -> void:
+ 	if _scene_change_in_progress:
+ 		return
+ 	var target_beat := _set_line_content(index)
+ 	var beat_changed: bool = target_beat != _current_beat
+-	_advance_button.disabled = true
++	_retry_button.hide()
+ 	_line_ready = false
+ 	_dialogue_panel.modulate.a = 0.0
+ 
+ 	var reveal: Tween = create_tween()
+ 	_scene_tween = reveal
+@@ -207,24 +221,20 @@ func _set_line_content(index: int) -> int:
+ 		var replies: Array = line["replies"]
+ 		_dialogue_label.text = String(replies[_selected_reply])
+ 	else:
+ 		_dialogue_label.text = String(line.get("text", ""))
+ 	var choices: Array = line.get("choices", [])
+-	_advance_button.visible = choices.is_empty()
++	_retry_button.hide()
+ 	_dialogue_label.visible = choices.is_empty()
+-	_input_hint.text = "1 / 2 OU CLIQUE" if not choices.is_empty() else "ESPAÇO / ENTER"
+ 	for i in _choice_buttons.size():
+ 		var button := _choice_buttons[i]
+ 		button.visible = i < choices.size()
+ 		button.disabled = true
+ 		if button.visible:
+ 			button.text = "%d. %s" % [i + 1, choices[i]]
+-	_skip_button.focus_previous = _skip_button.get_path_to(_advance_button if choices.is_empty() else _choice_buttons[-1])
+-	_skip_button.focus_next = _skip_button.get_path_to(_advance_button if choices.is_empty() else _choice_buttons[0])
+ 	_progress_label.text = str(beat + 1, " / 5")
+ 	_set_speaker_tint(String(line["speaker"]))
+-	_advance_button.text = "ENTRAR NO PÁTIO" if _line_index == INTRO_LINES.size() - 1 else "CONTINUAR"
+ 	return beat
+ 
+ func _append_beat_action(tween: Tween, beat: int) -> void:
+ 	match beat:
+ 		1:
+@@ -262,12 +272,11 @@ func _unlock_line() -> void:
+ 	if _is_choice_line():
+ 		for button in _choice_buttons:
+ 			button.disabled = false
+ 		_choice_buttons[0].grab_focus()
+ 	else:
+-		_advance_button.disabled = false
+-		_advance_button.grab_focus()
++		get_viewport().gui_release_focus()
+ 
+ func _is_choice_line() -> bool:
+ 	return not _lobby_load_failed and _line_index >= 0 and INTRO_LINES[_line_index].has("choices")
+ 
+ func _choose_reply(index: int) -> void:
+@@ -290,11 +299,14 @@ func _advance_dialogue() -> void:
+ func _finish_intro() -> void:
+ 	if _scene_change_in_progress:
+ 		return
+ 	_scene_change_in_progress = true
+ 	_line_ready = false
+-	_advance_button.disabled = true
++	for button in _choice_buttons:
++		button.disabled = true
++	get_viewport().gui_release_focus()
++	_retry_button.disabled = true
+ 	_skip_button.disabled = true
+ 	_status_label.visible = false
+ 	if _scene_tween != null and _scene_tween.is_running():
+ 		_scene_tween.kill()
+ 	var tree: SceneTree = get_tree()
+@@ -303,23 +315,27 @@ func _finish_intro() -> void:
+ 		tree.set_meta(SESSION_INTRO_META, true)
+ 		return
+ 	_scene_change_in_progress = false
+ 	_lobby_load_failed = true
+ 	_line_ready = true
+-	_status_label.text = "Não foi possível abrir o pátio. Tente continuar."
++	_status_label.text = "Não foi possível abrir o pátio. Tente novamente."
+ 	_status_label.visible = true
+ 	_dialogue_panel.modulate.a = 1.0
+ 	for button in _choice_buttons:
+ 		button.hide()
+-	_advance_button.show()
+-	_skip_button.focus_previous = _skip_button.get_path_to(_advance_button)
+-	_skip_button.focus_next = _skip_button.get_path_to(_advance_button)
+-	_input_hint.text = "ESPAÇO / ENTER"
+-	_dialogue_label.show()
+-	_advance_button.text = "TENTAR DE NOVO"
+-	_advance_button.disabled = false
+-	_advance_button.grab_focus()
++	_retry_button.show()
++	_dialogue_label.hide()
++	_retry_button.text = "TENTAR DE NOVO"
++	_retry_button.disabled = false
++	_retry_button.focus_mode = Control.FOCUS_ALL
++	_retry_button.focus_previous = _retry_button.get_path_to(_skip_button)
++	_retry_button.focus_next = _retry_button.get_path_to(_skip_button)
++	_skip_button.focus_previous = _skip_button.get_path_to(_retry_button)
++	_skip_button.focus_next = _skip_button.get_path_to(_retry_button)
++	_retry_button.focus_neighbor_top = _retry_button.get_path_to(_skip_button)
++	_skip_button.focus_neighbor_bottom = _skip_button.get_path_to(_retry_button)
++	_retry_button.grab_focus()
+ 	_skip_button.disabled = false
+ 
+ func _style_button(button: Button, primary: bool) -> void:
+ 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+ 	button.add_theme_font_size_override("font_size", 9 if primary else 8)
+
+Arquivo: scenes/narrative/intro_cutscene.tscn
+@@ -128,59 +128,53 @@ offset_left = 14.0
+ offset_top = 7.0
+ offset_right = 300.0
+ offset_bottom = 22.0
+ theme_override_colors/font_color = Color(0.95, 0.71, 0.39, 1)
+ theme_override_font_sizes/font_size = 11
++mouse_filter = 2
+ 
+ [node name="Progress" type="Label" parent="Stage/DialoguePanel"]
+ offset_left = 420.0
+ offset_top = 7.0
+ offset_right = 514.0
+ offset_bottom = 20.0
+ theme_override_colors/font_color = Color(0.56, 0.72, 0.73, 1)
+ theme_override_font_sizes/font_size = 9
+ horizontal_alignment = 2
++mouse_filter = 2
+ 
+ [node name="Dialogue" type="Label" parent="Stage/DialoguePanel"]
+ offset_left = 76.0
+ offset_top = 23.0
+-offset_right = 374.0
++offset_right = 514.0
+ offset_bottom = 61.0
+ theme_override_colors/font_color = Color(0.96, 0.91, 0.82, 1)
+ theme_override_font_sizes/font_size = 12
+ autowrap_mode = 3
++mouse_filter = 2
+ 
+-[node name="AdvanceButton" type="Button" parent="Stage/DialoguePanel"]
++[node name="RetryButton" type="Button" parent="Stage/DialoguePanel"]
++visible = false
+ offset_left = 390.0
+ offset_top = 26.0
+ offset_right = 514.0
+ offset_bottom = 48.0
+-text = "CONTINUAR"
++text = "TENTAR DE NOVO"
+ 
+ [node name="ChoiceFirst" type="Button" parent="Stage/DialoguePanel"]
+ visible = false
+ offset_left = 14.0
+ offset_top = 25.0
+-offset_right = 187.0
++offset_right = 255.0
+ offset_bottom = 53.0
+ 
+ [node name="ChoiceSecond" type="Button" parent="Stage/DialoguePanel"]
+ visible = false
+-offset_left = 195.0
++offset_left = 263.0
+ offset_top = 25.0
+-offset_right = 375.0
+-offset_bottom = 53.0
+-
+-[node name="InputHint" type="Label" parent="Stage/DialoguePanel"]
+-offset_left = 390.0
+-offset_top = 49.0
+ offset_right = 514.0
+-offset_bottom = 61.0
+-theme_override_colors/font_color = Color(0.64, 0.75, 0.75, 1)
+-theme_override_font_sizes/font_size = 8
+-horizontal_alignment = 1
+-text = "ESPAÇO / ENTER"
++offset_bottom = 53.0
+ 
+ [node name="SkipButton" type="Button" parent="Stage"]
+ offset_left = 409.0
+ offset_top = 12.0
+ offset_right = 552.0
+
+Arquivo: scripts/narrative/lobby_tutorial.gd
+@@ -1,11 +1,10 @@
+ extends Node
+ 
+ signal completed
+ 
+ const PORTRAIT_PATH: String = "res://assets/narrative/tutorial/faisca-portrait.png"
+-const PauseGlyphs = preload("res://scripts/ui/pause/pause_menu.gd")
+ const PixelText = preload("res://scripts/ui/pixel_text.gd")
+ const STEP_COUNT: int = 5
+ const REQUIRED_MOVEMENT_DISTANCE: float = 36.0
+ 
+ var _active: bool = false
+@@ -20,12 +19,10 @@ var _racket: RacketController
+ var _panel: PanelContainer
+ var _portrait: TextureRect
+ var _speaker_label: Control
+ var _progress_label: Control
+ var _dialogue_label: Label
+-var _glyph_row: HBoxContainer
+-var _hint_label: Label
+ var _movement_distance: float = 0.0
+ var _previous_player_x: float = 0.0
+ var _jump_started: bool = false
+ var _jump_saw_ground: bool = false
+ var _dash_step_saw_inactive: bool = false
+@@ -118,11 +115,11 @@ func _build_panel(overlay: CanvasLayer) -> void:
+ 	overlay.add_child(root)
+ 
+ 	_panel = PanelContainer.new()
+ 	_panel.name = "TutorialCard"
+ 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	_panel.custom_minimum_size = Vector2(0.0, 108.0)
++	_panel.custom_minimum_size = Vector2(0.0, 84.0)
+ 	var style := StyleBoxFlat.new()
+ 	style.bg_color = Color("#0C1B29")
+ 	style.border_color = Color("#D2A75C")
+ 	style.set_border_width_all(2)
+ 	style.content_margin_left = 12.0
+@@ -175,22 +172,10 @@ func _build_panel(overlay: CanvasLayer) -> void:
+ 	_dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ 	_dialogue_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ 	_dialogue_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	copy.add_child(_dialogue_label)
+ 
+-	_glyph_row = HBoxContainer.new()
+-	_glyph_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	_glyph_row.add_theme_constant_override("separation", 5)
+-	copy.add_child(_glyph_row)
+-
+-	_hint_label = Label.new()
+-	_hint_label.add_theme_font_size_override("font_size", 11)
+-	_hint_label.add_theme_color_override("font_color", Color("#91A7A8"))
+-	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+-	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	copy.add_child(_hint_label)
+-
+ 	var viewport: Viewport = get_viewport()
+ 	if viewport != null:
+ 		viewport.size_changed.connect(_layout_panel)
+ 	_layout_panel()
+ 
+@@ -201,95 +186,36 @@ func _layout_panel() -> void:
+ 	if viewport == null:
+ 		return
+ 	var viewport_size: Vector2 = viewport.get_visible_rect().size
+ 	var panel_width: float = minf(maxf(viewport_size.x - 24.0, 1.0), 780.0)
+ 	_panel.position = Vector2((viewport_size.x - panel_width) * 0.5, 14.0)
+-	_panel.size = Vector2(panel_width, 108.0)
++	_panel.size = Vector2(panel_width, 84.0)
+ 	call_deferred("_fit_panel_height")
+ 
+ func _fit_panel_height() -> void:
+ 	if not is_instance_valid(_panel):
+ 		return
+-	_panel.size.y = maxf(108.0, _panel.get_combined_minimum_size().y)
++	_panel.size.y = maxf(84.0, _panel.get_combined_minimum_size().y)
+ 
+ func _show_step() -> void:
+ 	var instruction: String = ""
+ 	match _step_index:
+ 		0:
+-			instruction = "Sou Faísca, voz da bola. Pernas ligadas? Ande com A/D ou ←/→."
++			instruction = "Sou Faísca, voz da bola. F pula o treino. Pernas ligadas? Ande com A/D ou ←/→."
+ 		1:
+ 			instruction = "Se as juntas rangerem, culpa do chão. Pule e pouse com Espaço, W ou ↑."
+ 		2:
+ 			instruction = "Corredor apertado? Segure uma direção e aperte Shift para dar o dash."
+ 		3:
+ 			instruction = "Quer testar a mira? O boneco aguenta. Mire com o mouse e clique com o botão esquerdo."
+ 		4:
+ 			instruction = "Raquete, agora. Ensaie a rebatida com o botão direito, Ampère."
+-	_rebuild_glyph_row()
+ 	_progress_label.call("set_pixel_text", "TREINO %d / %d" % [_step_index + 1, STEP_COUNT])
+ 	_dialogue_label.text = instruction
+-	_hint_label.text = "F  PULAR TUTORIAL     •     E  OFICINA PERTO DA ÍRIS     •     ESC  PAUSA"
+ 	call_deferred("_fit_panel_height")
+ 	_panel.show()
+ 
+-func _rebuild_glyph_row() -> void:
+-	for child in _glyph_row.get_children():
+-		_glyph_row.remove_child(child)
+-		child.queue_free()
+-	match _step_index:
+-		0:
+-			_add_text_keycap("A")
+-			_add_text_keycap("D")
+-			_add_glyph_separator()
+-			_add_arrow_glyph(Vector2i.LEFT)
+-			_add_arrow_glyph(Vector2i.RIGHT)
+-		1:
+-			_add_text_keycap("ESPAÇO")
+-			_add_glyph_separator()
+-			_add_text_keycap("W")
+-			_add_glyph_separator()
+-			_add_arrow_glyph(Vector2i.UP)
+-		2:
+-			_add_text_keycap("SHIFT")
+-		3:
+-			_add_mouse_glyph(0)
+-		4:
+-			_add_mouse_glyph(1)
+-
+-func _add_text_keycap(text: String) -> void:
+-	var keycap := PanelContainer.new()
+-	keycap.custom_minimum_size = Vector2(maxf(24.0, float(text.length() * 7 + 10)), 25.0)
+-	keycap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	var style := StyleBoxFlat.new()
+-	style.bg_color = Color("#172A33")
+-	style.border_color = Color("#829397")
+-	style.set_border_width_all(1)
+-	style.content_margin_left = 4.0
+-	style.content_margin_right = 4.0
+-	style.content_margin_top = 1.0
+-	style.content_margin_bottom = 1.0
+-	keycap.add_theme_stylebox_override("panel", style)
+-	var center := CenterContainer.new()
+-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	keycap.add_child(center)
+-	center.add_child(PixelText.create_label(text, Color("#E8D8B5"), 1, true))
+-	_glyph_row.add_child(keycap)
+-
+-func _add_glyph_separator() -> void:
+-	var separator: Control = PixelText.create_label("ou", Color("#91A7A8"))
+-	separator.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+-	_glyph_row.add_child(separator)
+-
+-func _add_arrow_glyph(direction: Vector2i) -> void:
+-	var glyph := PauseGlyphs.PauseArrowKey.new()
+-	glyph.direction = direction
+-	_glyph_row.add_child(glyph)
+-
+-func _add_mouse_glyph(active_button: int) -> void:
+-	var glyph := PauseGlyphs.PauseMouseKey.new()
+-	glyph.active_button = active_button
+-	_glyph_row.add_child(glyph)
+ func _advance_step() -> void:
+ 	_step_index += 1
+ 	if _step_index == 1:
+ 		_jump_saw_ground = _player.is_on_floor()
+ 		_jump_started = false
+@@ -307,14 +233,12 @@ func _finish_tutorial(show_summary: bool) -> void:
+ 	_summary_visible = show_summary
+ 	completed.emit()
+ 	if not show_summary:
+ 		_panel.hide()
+ 		return
+-	_glyph_row.hide()
+ 	_progress_label.call("set_pixel_text", "CONCLUÍDO")
+-	_dialogue_label.text = "Pronto, Ampère. Íris está na oficina. Quando quiser subir, vá ao elevador e aperte E."
+-	_hint_label.text = "E  OFICINA DA ÍRIS     •     E  ELEVADOR     •     F  FECHAR"
++	_dialogue_label.text = "Pronto, Ampère. Íris está na oficina. Quando quiser subir, vá ao elevador e aperte E. Aperte F para fechar o resumo."
+ 	call_deferred("_fit_panel_height")
+ 
+ func _on_launch_accepted(_spawn_position: Vector2, _direction: Vector2) -> void:
+ 	if _active and _step_index == 3:
+ 		_advance_step()
+

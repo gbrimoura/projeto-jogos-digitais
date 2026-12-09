@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy/regente_cobre.gd" id="1_regente"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_regente"]
+size = Vector2(128, 148)
+
+[node name="RegenteCobre" type="CharacterBody2D" groups=["damageable", "combat_enemy", "boss_enemy"]]
+collision_layer = 8
+collision_mask = 0
+motion_mode = 1
+z_index = 2
+script = ExtResource("1_regente")
+display_name = "REGENTE DE COBRE"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -76)
+shape = SubResource("RectangleShape2D_regente")
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="BossSprite" type="AnimatedSprite2D" parent="Visuals"]
+texture_filter = 1
+position = Vector2(0, -92)
+scale = Vector2(2, 2)
+centered = true

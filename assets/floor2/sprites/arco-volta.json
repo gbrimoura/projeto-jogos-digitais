@@ -1,0 +1,23 @@
+{
+  "file": "arco-volta.png",
+  "frame_size": [
+    64,
+    64
+  ],
+  "grid": [
+    4,
+    4
+  ],
+  "row_order": [
+    "idle",
+    "walk",
+    "telegraph",
+    "hit_disabled"
+  ],
+  "origin": [
+    32,
+    62
+  ],
+  "facing": "direita; espelhar horizontalmente para esquerda",
+  "color_alpha": "binário"
+}

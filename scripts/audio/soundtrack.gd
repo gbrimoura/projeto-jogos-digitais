@@ -6,13 +6,19 @@ const TRACK_PATHS: Dictionary = {
 	&"iris_yard": "res://assets/audio/music/iris-yard.ogg",
 	&"first_floor": "res://assets/audio/music/first-floor.ogg",
 	&"supervisor": "res://assets/audio/music/supervisor.ogg",
+	&"substation": "res://assets/floor2/audio/pulso-dos-reles.ogg",
+	&"regente": "res://assets/floor2/audio/regente-de-cobre.ogg",
 }
 const TRACK_LEVELS_DB: Dictionary = {
 	&"main_menu": -16.0,
 	&"iris_yard": -18.0,
 	&"first_floor": -23.0,
 	&"supervisor": -26.0,
+	# Nível provisório; o mix com os efeitos de combate segue pendente.
+	&"substation": -23.0,
+	&"regente": -25.0,
 }
+const SUBSTATION_FLOOR: int = 2
 const CROSSFADE_SECONDS: float = 1.1
 const SILENCE_DB: float = -60.0
 const TRACK_SCAN_INTERVAL: float = 0.3
@@ -88,12 +94,14 @@ func _resolve_context() -> StringName:
 		return &"iris_yard"
 	if scene_path.ends_with("/intro_cutscene.tscn"):
 		return &"iris_yard"
+	var substation := scene.has_method("get_music_floor") \
+		and int(scene.call("get_music_floor")) == SUBSTATION_FLOOR
 	if scene.has_method("is_boss_music_context") and bool(scene.call("is_boss_music_context")):
-		return &"supervisor"
+		return &"regente" if substation else &"supervisor"
 	for boss in get_tree().get_nodes_in_group(&"boss_enemy"):
 		if scene.is_ancestor_of(boss) and not boss.is_queued_for_deletion():
-			return &"supervisor"
-	return &"first_floor"
+			return &"regente" if substation else &"supervisor"
+	return &"substation" if substation else &"first_floor"
 
 func _load_loop(path: String) -> AudioStreamOggVorbis:
 	if _stream_cache.has(path):

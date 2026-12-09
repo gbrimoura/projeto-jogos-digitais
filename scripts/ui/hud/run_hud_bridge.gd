@@ -376,6 +376,10 @@ func _update_target() -> void:
 	_hud.call("set_target", target_name, current_health, maximum_health, _portrait_for(nearest), target_level)
 
 func _portrait_for(enemy: Node) -> Texture2D:
+	if enemy.has_meta(&"hud_portrait"):
+		var portrait := enemy.get_meta(&"hud_portrait") as Texture2D
+		if portrait != null:
+			return portrait
 	if enemy is SupervisorCaldeira:
 		return SUPERVISOR_PORTRAIT
 	if enemy is TrainingTarget:

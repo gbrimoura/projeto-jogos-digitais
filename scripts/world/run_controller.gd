@@ -33,6 +33,8 @@ const FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT: int = 0x53504543
 @export_range(0.0, 10.0, 0.1) var transition_delay: float = 0.0
 @export var common_room_scene: PackedScene
 @export var boss_room_scene: PackedScene
+## Arena de chefe por andar (índice 0 = andar 1). Andares sem entrada usam boss_room_scene.
+@export var floor_boss_room_scenes: Array[PackedScene] = []
 @export var run_seed: int = 0
 @export var randomize_run_seed: bool = true
 @export var enemy_level_config: EnemyLevelConfigResource = DEFAULT_ENEMY_LEVEL_CONFIG
@@ -141,6 +143,16 @@ func register_temporary_scrap(amount: int, apply_magnetic_bonus: bool = true) ->
 
 func is_boss_music_context() -> bool:
 	return is_instance_valid(current_room_instance) and _current_room_kind() == &"boss"
+
+func get_music_floor() -> int:
+	return current_floor
+
+func _boss_room_scene_for_floor(floor_index: int) -> PackedScene:
+	var scene_index := floor_index - 1
+	if scene_index >= 0 and scene_index < floor_boss_room_scenes.size() \
+		and floor_boss_room_scenes[scene_index] != null:
+		return floor_boss_room_scenes[scene_index]
+	return boss_room_scene
 
 func get_resolved_run_seed() -> int:
 	return _resolved_run_seed
@@ -710,7 +722,8 @@ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
 	if not bool(proposal.get("valid", false)):
 		return {"valid": false, "error": String(proposal.get("error", "proposta de sala inválida"))}
 	var target_room: int = int(proposal.get("room", 0))
-	var packed_scene: PackedScene = boss_room_scene if target_room > common_rooms_per_floor else common_room_scene
+	var target_floor: int = int(proposal.get("floor", current_floor))
+	var packed_scene: PackedScene = _boss_room_scene_for_floor(target_floor) if target_room > common_rooms_per_floor else common_room_scene
 	if packed_scene == null:
 		return {"valid": false, "error": "ERRO: cena de sala destino não definida."}
 	var next_room: Node = packed_scene.instantiate()
@@ -728,6 +741,7 @@ func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
 	var room_index: int = int(proposal.get("room", current_room))
 	var room_ordinal: int = 1 + (floor_index - 1) * (common_rooms_per_floor + 1) + (room_index - 1)
 	descriptor["enemy_level"] = 1 if StringName(descriptor.get("room_kind", &"combat")) == &"shop" else maxi(room_ordinal, 1)
+	descriptor["floor"] = maxi(floor_index, 1)
 	var requested_seed: int = int(descriptor.get("room_seed", 0))
 	if not bool(next_room.call("configure_run_managed", _run_build, true, requested_seed, descriptor, enemy_level_config)):
 		var layout_error := ""

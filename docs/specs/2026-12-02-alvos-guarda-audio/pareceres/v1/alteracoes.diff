@@ -1,0 +1,225 @@
+Arquivo: scripts/feedback/combat_feedback.gd
+@@ -1,24 +1,36 @@
+ class_name CombatFeedback
+ extends RefCounted
+ 
+ enum EffectKind { PARRY, WALL_RICOCHET, ENEMY_HIT, CHARGED_HIT }
++enum SoundKind { NONE, BALL_LAUNCH, WALL_RICOCHET, RACKET_PARRY, SHIELD_BLOCK, TARGET_HIT, ENEMY_HIT }
+ 
+ const BURST_SCENE: PackedScene = preload("res://scenes/feedback/combat_feedback_burst.tscn")
+ const HitScreenShake = preload("res://scripts/feedback/hit_screen_shake.gd")
+ const MAX_ACTIVE_BURSTS_PER_SCENE: int = 20
+ const REFERENCE_SHOT_SPEED: float = 760.0
+ const PENDING_META := &"_combat_feedback_pending_dispatches"
++const WALL_SFX_FRAME_META := &"_combat_feedback_wall_sfx_frame"
++const BALL_LAUNCH_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/ball-launch.wav")
++const WALL_RICOCHET_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/wall-ricochet.wav")
++const RACKET_PARRY_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/racket-parry.wav")
++const SHIELD_BLOCK_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/shield-block.wav")
++const TARGET_HIT_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/target-hit.wav")
++const ENEMY_HIT_STREAM: AudioStream = preload("res://assets/audio/sfx/combat/enemy-hit.wav")
+ 
+ static func enqueue(
+ 	scene_root: Node, world_position: Vector2, effect_kind: int,
+-	direction: Vector2 = Vector2.ZERO, impact_speed: float = 0.0, scope: Node = null
++	direction: Vector2 = Vector2.ZERO, impact_speed: float = 0.0, scope: Node = null,
++	sound_kind_override: int = -1, sound_source: Node = null
+ ) -> void:
+ 	if not is_instance_valid(scene_root) or scene_root.is_queued_for_deletion() or not scene_root.is_inside_tree():
+ 		return
+ 	var tree := scene_root.get_tree()
+ 	if tree.current_scene != scene_root:
+ 		return
++	var sound_kind := sound_kind_override if sound_kind_override >= 0 else _sound_for_effect(effect_kind)
++	if sound_kind != SoundKind.NONE:
++		play_sfx(scene_root, world_position, sound_kind, sound_source)
+ 	var owner_id := scope.get_instance_id() if is_instance_valid(scope) else scene_root.get_instance_id()
+ 	var pending_count := int(scene_root.get_meta(PENDING_META, 0))
+ 	if _count_active_bursts(scene_root, tree) + pending_count >= MAX_ACTIVE_BURSTS_PER_SCENE:
+ 		return
+@@ -26,8 +38,66 @@ static func enqueue(
+ 	Callable(CombatFeedback, "_spawn_if_current").call_deferred(
+ 		scene_root.get_instance_id(), owner_id, tree, world_position, effect_kind, direction, impact_speed
+ 	)
+ 
++static func play_sfx(
++	scene_root: Node, world_position: Vector2, sound_kind: int, sound_source: Node = null
++) -> void:
++	if not is_instance_valid(scene_root) or scene_root.is_queued_for_deletion() \
++		or not scene_root.is_inside_tree():
++		return
++	var tree := scene_root.get_tree()
++	if tree.current_scene != scene_root:
++		return
++	if sound_kind == SoundKind.WALL_RICOCHET and not _allow_wall_sound(sound_source):
++		return
++	var stream := _stream_for_sound(sound_kind)
++	if stream == null:
++		return
++	var player := AudioStreamPlayer2D.new()
++	player.stream = stream
++	player.bus = "Master"
++	player.process_mode = Node.PROCESS_MODE_ALWAYS
++	player.finished.connect(player.queue_free, CONNECT_ONE_SHOT)
++	scene_root.add_child(player)
++	player.global_position = world_position
++	player.play()
++
++static func _sound_for_effect(effect_kind: int) -> int:
++	match effect_kind:
++		EffectKind.PARRY:
++			return SoundKind.RACKET_PARRY
++		EffectKind.WALL_RICOCHET:
++			return SoundKind.WALL_RICOCHET
++		EffectKind.ENEMY_HIT, EffectKind.CHARGED_HIT:
++			return SoundKind.ENEMY_HIT
++	return SoundKind.NONE
++
++static func _stream_for_sound(sound_kind: int) -> AudioStream:
++	match sound_kind:
++		SoundKind.BALL_LAUNCH:
++			return BALL_LAUNCH_STREAM
++		SoundKind.WALL_RICOCHET:
++			return WALL_RICOCHET_STREAM
++		SoundKind.RACKET_PARRY:
++			return RACKET_PARRY_STREAM
++		SoundKind.SHIELD_BLOCK:
++			return SHIELD_BLOCK_STREAM
++		SoundKind.TARGET_HIT:
++			return TARGET_HIT_STREAM
++		SoundKind.ENEMY_HIT:
++			return ENEMY_HIT_STREAM
++	return null
++
++static func _allow_wall_sound(sound_source: Node) -> bool:
++	if not is_instance_valid(sound_source):
++		return true
++	var frame_index := Engine.get_physics_frames()
++	if int(sound_source.get_meta(WALL_SFX_FRAME_META, -1)) == frame_index:
++		return false
++	sound_source.set_meta(WALL_SFX_FRAME_META, frame_index)
++	return true
++
+ static func _spawn_if_current(
+ 	scene_id: int, owner_id: int, tree: SceneTree, world_position: Vector2,
+ 	effect_kind: int, direction: Vector2, impact_speed: float
+ ) -> void:
+
+Arquivo: scripts/player/ball_launcher.gd
+@@ -4,8 +4,9 @@ extends Node
+ signal launch_accepted(spawn_position: Vector2, direction: Vector2)
+ 
+ const UpgradeCatalogScript = preload("res://scripts/progression/upgrade_catalog.gd")
+ const ShopItemCatalogScript = preload("res://scripts/progression/shop_item_catalog.gd")
++const CombatFeedbackScript = preload("res://scripts/feedback/combat_feedback.gd")
+ 
+ ## Dispara uma única bola por vez sem assumir responsabilidade pela locomoção.
+ 
+ @export var projectile_scene: PackedScene
+@@ -84,8 +85,14 @@ func try_launch(triggered: bool) -> bool:
+ 	ball.global_position = spawn_position
+ 	ball.launch(direction, launch_config)
+ 	if rolamento_bonus_available:
+ 		_run_build.consume_rolamento_livre_damage_pending()
++	var scene_tree := get_tree()
++	if scene_tree != null:
++		CombatFeedbackScript.play_sfx(
++			scene_tree.current_scene, spawn_position,
++			CombatFeedbackScript.SoundKind.BALL_LAUNCH, ball
++		)
+ 	launch_accepted.emit(spawn_position, direction)
+ 	return true
+ 
+ func is_launch_available() -> bool:
+
+Arquivo: scripts/projectile/ricochet_ball.gd
+@@ -301,9 +301,9 @@ func _physics_process(delta: float) -> void:
+ 			return
+ 		if is_environmental_bounce:
+ 			CombatFeedbackScript.enqueue(
+ 				impact_scene_root, impact_position, CombatFeedbackScript.EffectKind.WALL_RICOCHET,
+-				surface_normal, incoming_speed, impact_scope
++				surface_normal, incoming_speed, impact_scope, -1, self
+ 			)
+ 			if _config.splits_on_wall and _environmental_bounce_count == 1:
+ 				_spawn_fragments(surface_normal)
+ 		bounced.emit(_bounce_count, impact_position, surface_normal)
+@@ -466,10 +466,14 @@ func _apply_impact_damage(
+ 		CombatFeedbackScript.EffectKind.CHARGED_HIT
+ 		if was_charged
+ 		else CombatFeedbackScript.EffectKind.ENEMY_HIT
+ 	)
++	var sound_kind_override: int = -1
++	if target.is_in_group("practice_target") or target.is_in_group("room_objective_target"):
++		sound_kind_override = CombatFeedbackScript.SoundKind.TARGET_HIT
+ 	CombatFeedbackScript.enqueue(
+-		feedback_scene_root, impact_position, effect_kind, surface_normal, impact_speed, feedback_scope
++		feedback_scene_root, impact_position, effect_kind, surface_normal, impact_speed,
++		feedback_scope, sound_kind_override, self
+ 	)
+ 	if was_charged and _charge_state == ChargeState.CHARGED:
+ 		_set_charge_state(ChargeState.CONSUMED)
+ 	if _config.has_forge and not _forge_used and _environmental_bounce_count > 0 and not _stop_sweep_requested:
+
+Arquivo: scripts/enemy/shaft_guard.gd
+@@ -1,6 +1,8 @@
+ extends RivetWorker
+ 
++const CombatFeedbackScript = preload("res://scripts/feedback/combat_feedback.gd")
++
+ @export var shield_active_during_windup_only: bool = false
+ 
+ var _shield_plate: AnimatedSprite2D
+ var _pixel_name_label: Control
+@@ -11,15 +13,20 @@ func configure_variant(variant: StringName) -> bool:
+ 	if is_inside_tree():
+ 		return false
+ 	if variant == &"shaft_guard":
+ 		shield_active_during_windup_only = false
++		max_health = maxi(max_health, 5)
++		rivet_speed = maxf(rivet_speed, 440.0)
++		minimum_shot_interval = minf(minimum_shot_interval, 2.45)
+ 		display_name = "Guarda de Eixo"
+ 		return true
+ 	if variant == &"shaft_guard_windup":
+ 		shield_active_during_windup_only = true
++		max_health = maxi(max_health, 5)
+ 		display_name = "Guarda de Carga"
+ 		windup_duration = maxf(windup_duration, 0.82)
+-		rivet_speed = maxf(rivet_speed, 480.0)
++		rivet_speed = maxf(rivet_speed, 520.0)
++		minimum_shot_interval = minf(minimum_shot_interval, 2.35)
+ 		return true
+ 	return false
+ 
+ func _ready() -> void:
+@@ -48,8 +55,16 @@ func take_direct_projectile_impact(
+ ) -> bool:
+ 	if _shield_is_active() and _is_hit_from_shield_front(source, incoming_direction, surface_normal):
+ 		_shield_feedback_remaining = 0.18
+ 		_update_shield_visual()
++		var scene_tree := get_tree()
++		if scene_tree != null:
++			var source_node := source as Node2D
++			var impact_position := source_node.global_position if source_node != null else global_position
++			CombatFeedbackScript.play_sfx(
++				scene_tree.current_scene, impact_position,
++				CombatFeedbackScript.SoundKind.SHIELD_BLOCK, self
++			)
+ 		return false
+ 	return super.take_damage(amount, source)
+ 
+ func _shield_is_active() -> bool:
+
+Arquivo: scripts/narrative/tutorial_dummy.gd
+@@ -12,8 +12,9 @@ var health: int = MAX_HEALTH
+ var _lethal_animation_pending: bool = false
+ 
+ func _ready() -> void:
+ 	add_to_group("damageable")
++	add_to_group("practice_target")
+ 	collision_layer = 8
+ 	collision_mask = 0
+ 	health = MAX_HEALTH
+ 	_body_sprite.animation_finished.connect(_on_body_animation_finished)
+

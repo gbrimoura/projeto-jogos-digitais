@@ -1,0 +1,1458 @@
+Base: aba6d5b47b4b3667ffedb8667c2a89ca42789295 | SHA-256 do diff: 6C99CFDFD5294D3C73137B1563E7CC4568FF5078679B252BCAE84D1ACE0A69A1
+Implementação incremental em Godot. O diff a seguir contém todo o código alterado para as três entregas.
+Recorte provisório apenas para o primeiro andar. Preservar 10 slots, lojas após 3/7, chefe no fim, geração/topologia e o trabalho local fora do escopo.
+Raridade solicitada: sorteio separado por seed, cerca de 25% das runs com no máximo uma sala especial. O inimigo comum tem aparição independente.
+Aceite: inimigo comum com sinais e contrajogo pelo lançamento, ricochete e raquete. Alvos móveis pontuam somente com impacto válido e essa sala tem clear por objetivos. Combate especial tem variantes próprias e clear por derrota. Validar por leitura: contagem, geometria, colisão, entrada/saída topo/baixo/lateral, morte, recompensa, rollback, reutilização do loop e exclusão de tutorial/loja/chefe.
+O AGENTS.md veda rodar Godot e testes neste recorte. Faça revisão somente de leitura. Considere os arquivos abaixo e não busque outros arquivos ou use ferramentas.
+
+Contexto dos contratos existentes
+scripts/world/main.gd:443
+func _validate_managed_generated_route(platform_names: Array[StringName], generation: Dictionary) -> bool:
+	var platform_data: Array = generation.get("platforms", [])
+	if platform_data.size() != platform_names.size():
+		return _fail_authored_layout("descritor gerenciado e nós de plataforma divergem")
+	var family := StringName(_managed_room_descriptor.get("family", &""))
+	var entry_dir: Vector2i = _managed_room_descriptor.get("entry_dir", Vector2i.ZERO)
+	var exit_dir: Vector2i = _managed_room_descriptor.get("exit_dir", Vector2i.ZERO)
+	if entry_dir == Vector2i.ZERO or exit_dir == Vector2i.ZERO or entry_dir == exit_dir:
+		return _fail_authored_layout("direções de entrada e saída gerenciadas são inválidas")
+	var rects: Array[Rect2] = []
+	for name in platform_names:
+		if not _prepared_platform_rects.has(name):
+			return _fail_authored_layout("retângulo gerenciado ausente para %s" % String(name))
+		rects.append(_prepared_platform_rects[name])
+	for first_index in rects.size():
+		for second_index in range(first_index + 1, rects.size()):
+			if _positive_overlap_area(rects[first_index], rects[second_index]) > AUTHORED_OVERLAP_AREA_LIMIT:
+				return _fail_authored_layout("apoios gerenciados se sobrepõem")
+	var primary_index := int(generation.get("primary_index", -1))
+	if primary_index < 0 or primary_index >= rects.size():
+		return _fail_authored_layout("suporte primário gerenciado inválido")
+	var reachable := _managed_reachable_supports(rects, entry_dir, exit_dir)
+	if not reachable.has(primary_index):
+		return _fail_authored_layout("suporte primário não tem arco ou queda segura a partir do spawn")
+	if exit_dir == Vector2i(0, -1):
+		var final_index := rects.size() - 1
+		if not reachable.has(final_index):
+			return _fail_authored_layout("apoio final da saída superior não é alcançável com o gate liberado")
+		if not _managed_can_reach_top_sensor(rects[final_index], float(_managed_room_descriptor.get("exit_offset", -1.0))):
+			return _fail_authored_layout("último arco não cruza o sensor superior dentro da abertura")
+	elif exit_dir == Vector2i(0, 1):
+		var down_floor_rect := Rect2(Vector2(0.0, 560.0), Vector2(1152.0, 88.0))
+		var down_reaches_floor := false
+		for support_index in reachable:
+			if _managed_can_drop_between(rects[support_index], down_floor_rect, rects, support_index):
+				down_reaches_floor = true
+				break
+		if not down_reaches_floor:
+			return _fail_authored_layout("saída inferior não tem rota segura até o piso")
+		var offset := float(_managed_room_descriptor.get("exit_offset", -1.0))
+		if offset != 248.0 and offset != 904.0:
+			return _fail_authored_layout("saída inferior fora do slot canônico")
+		if not _managed_can_reach_bottom_sensor(offset):
+			return _fail_authored_layout("queda inferior não cruza o sensor dentro da abertura")
+	elif exit_dir.x != 0:
+		if float(_managed_room_descriptor.get("exit_offset", -1.0)) != 496.0:
+			return _fail_authored_layout("saída lateral fora do centro vertical canônico")
+	if entry_dir == Vector2i(0, -1):
+		var entry_floor_rect := Rect2(Vector2(0.0, 560.0), Vector2(1152.0, 88.0))
+		var entry_reaches_floor := false
+		for support_index in reachable:
+			if _managed_can_drop_between(rects[support_index], entry_floor_rect, rects, support_index):
+				entry_reaches_floor = true
+				break
+		if not entry_reaches_floor:
+			return _fail_authored_layout("spawn superior não tem rota de descida segura ao piso")
+	return true
+
+scripts/world/main.gd:1749
+func _on_room_cleared() -> void:
+	if authored_layout_enabled and not is_authored_layout_valid():
+		return
+	if _upgrade_flow_state != UpgradeFlowState.INACTIVE:
+		return
+	_upgrade_flow_state = UpgradeFlowState.VICTORY_PENDING
+	if player != null and is_instance_valid(player):
+		player.ball_launcher.request_stop_active_sweep()
+	_queue_post_flush_resolution()
+
+scripts/world/main.gd:1773
+func _resolve_after_physics_flush() -> void:
+	if not is_inside_tree() or (_transition_in_progress and not _death_pending):
+		_post_flush_resolution_queued = false
+		return
+	if authored_layout_enabled and not is_authored_layout_valid():
+		_post_flush_resolution_queued = false
+		return
+	_post_flush_resolution_queued = false
+	if player != null and is_instance_valid(player):
+		player.ball_launcher.cleanup_active_ball_after_flush()
+	combat_room.cleanup_hostile_projectiles_after_flush()
+	combat_room.refresh_status_after_physics()
+
+	if _death_pending or player == null or not is_instance_valid(player) or player.is_dead:
+		_death_pending = true
+		_upgrade_flow_state = UpgradeFlowState.CANCELLED
+		_transition_in_progress = false
+		run_build.clear()
+		RoomTransition.clear_pending_snapshot()
+		_offered_upgrade_ids.clear()
+		if _upgrade_offer != null and is_instance_valid(_upgrade_offer):
+			_upgrade_offer.close_offer()
+		if exit_door != null:
+			exit_door.call("set_room_cleared", false)
+		_close_owned_offer_pause()
+		_end_input_guard()
+		_update_build_status()
+		if player != null and is_instance_valid(player):
+			player.finish_death_after_physics()
+		return
+
+	if _upgrade_flow_state != UpgradeFlowState.VICTORY_PENDING or not combat_room.room_is_cleared:
+		return
+	if reward_enabled:
+		_open_upgrade_offer()
+	else:
+		_release_exit_or_complete()
+
+scripts/world/main.gd:1889
+func _release_exit_door_if_ready() -> void:
+	if not _door_unlock_pending or _guard_active or _upgrade_flow_state != UpgradeFlowState.EXIT_RELEASED:
+		return
+	if not combat_room.room_is_cleared or player == null or not is_instance_valid(player) or player.is_dead:
+		return
+	_door_unlock_pending = false
+	if not _run_controller_managed and next_room_scene_path.strip_edges().is_empty():
+		_upgrade_flow_state = UpgradeFlowState.COMPLETED
+		exit_door.call("set_terminal_complete")
+		return
+	exit_door.call("set_room_cleared", true)
+	if _run_controller_managed and _managed_topology != null:
+		_managed_topology.call("set_exit_open", true)
+
+scripts/world/main.gd:2008
+func recover_managed_transition_failure(expected_token: int, message: String) -> bool:
+	if not _run_controller_managed or expected_token != _transition_token \
+		or not is_inside_tree() or not _is_current_room_source():
+		return false
+	if player == null or not is_instance_valid(player) or player.is_dead \
+		or _transition_player != player or exit_door == null or not is_instance_valid(exit_door):
+		return false
+
+	_transition_token += 1
+	_door_request_pending = false
+	_transition_in_progress = false
+	_run_progression_notified = false
+	_restore_player_after_transition_failure()
+	player.reset_to_spawn(_managed_recovery_spawn())
+	player.velocity = Vector2.ZERO
+	exit_door.call("report_transition_failure", message)
+	_transition_player = null
+	_transition_source_scene = null
+	return true
+
+scripts/world/main.gd:2043
+func _exit_crossing_validation_error(requested_player: Player) -> String:
+	if _transition_in_progress or _upgrade_flow_state != UpgradeFlowState.EXIT_RELEASED:
+		return "SAÍDA INDISPONÍVEL"
+	if _guard_active or not _local_reward_resolved or not combat_room.room_is_cleared:
+		return "SAÍDA INDISPONÍVEL"
+	if requested_player == null or not is_instance_valid(requested_player) \
+		or requested_player != player or requested_player.is_dead:
+		return "JOGADOR INDISPONÍVEL"
+	if not _is_current_room_source():
+		return "SALA INDISPONÍVEL"
+	if exit_door == null or not is_instance_valid(exit_door) \
+		or not bool(exit_door.call("has_latched_crossing", requested_player)) \
+		or not bool(exit_door.call("is_player_inside_exit_opening", requested_player)) \
+		or not bool(exit_door.call("is_gate_open")):
+		return "ATRAVESSE A SAÍDA"
+	return ""
+
+scripts/world/run_controller.gd:302
+func _stage_proposal(floor_index: int, stage_index: int, descriptors: Array[Dictionary], last_family: StringName) -> Dictionary:
+	var descriptor_index := stage_index - 1
+	if descriptor_index < 0 or descriptor_index >= descriptors.size():
+		return {
+			"valid": false,
+			"error": "ERRO: descritor da etapa %d do andar %d ausente." % [stage_index, floor_index],
+			"floor": floor_index,
+			"room": _combat_room_index_for_stage(descriptors, stage_index),
+			"stage": stage_index,
+			"descriptors": descriptors.duplicate(true),
+			"last_family": last_family,
+		}
+	var destination_descriptor: Dictionary = descriptors[descriptor_index].duplicate(true)
+	var next_index := descriptor_index + 1
+	destination_descriptor["next_stage_is_shop"] = (
+		next_index < descriptors.size() and descriptors[next_index].get("room_kind") == &"shop"
+	)
+	var combat_room_index: int = _combat_room_index_for_stage(descriptors, stage_index)
+	return {
+		"valid": true,
+		"floor": floor_index,
+		"room": combat_room_index,
+		"stage": stage_index,
+		"descriptors": descriptors.duplicate(true),
+		"last_family": last_family,
+		"descriptor": destination_descriptor,
+	}
+
+scripts/world/run_controller.gd:663
+func _prepare_room_candidate(proposal: Dictionary) -> Dictionary:
+	if not bool(proposal.get("valid", false)):
+		return {"valid": false, "error": String(proposal.get("error", "proposta de sala inválida"))}
+	var target_room: int = int(proposal.get("room", 0))
+	var packed_scene: PackedScene = boss_room_scene if target_room > common_rooms_per_floor else common_room_scene
+	if packed_scene == null:
+		return {"valid": false, "error": "ERRO: cena de sala destino não definida."}
+	var next_room: Node = packed_scene.instantiate()
+	if next_room == null:
+		return {"valid": false, "error": "ERRO: não foi possível instanciar a cena destino."}
+	next_room.process_mode = Node.PROCESS_MODE_DISABLED
+	if not next_room.has_method("configure_run_managed"):
+		next_room.free()
+		return {"valid": false, "error": "ERRO: a cena de sala não oferece integração gerenciada."}
+	if not next_room.has_signal("run_progression_ready"):
+		next_room.free()
+		return {"valid": false, "error": "ERRO: a sala não oferece o sinal run_progression_ready."}
+	var descriptor: Dictionary = proposal.get("descriptor", {}).duplicate(true)
+	var floor_index: int = int(proposal.get("floor", current_floor))
+	var room_index: int = int(proposal.get("room", current_room))
+	var room_ordinal: int = 1 + (floor_index - 1) * (common_rooms_per_floor + 1) + (room_index - 1)
+	descriptor["enemy_level"] = 1 if StringName(descriptor.get("room_kind", &"combat")) == &"shop" else maxi(room_ordinal, 1)
+	var requested_seed: int = int(descriptor.get("room_seed", 0))
+	if not bool(next_room.call("configure_run_managed", _run_build, true, requested_seed, descriptor, enemy_level_config)):
+		var layout_error := ""
+		if next_room.has_method("get_authored_layout_error"):
+			layout_error = String(next_room.call("get_authored_layout_error"))
+		next_room.free()
+		var failure := "ERRO: não foi possível configurar a sala para esta run."
+		if not layout_error.is_empty():
+			failure += " Layout: " + layout_error
+		return {"valid": false, "error": failure}
+	return {"valid": true, "room": next_room}
+
+scripts/world/run_controller.gd:813
+func _on_room_progression_ready(transition_token: int, room: Node) -> void:
+	if _run_ended or transition_pending or room != current_room_instance:
+		return
+	if not _transition_source_matches(room, transition_token):
+		return
+	if _current_room_kind() in [&"combat", &"boss"]:
+		_completed_combat_rooms[Vector2i(current_floor, current_stage_index)] = true
+	_close_shop_offer_for_room(room, true)
+	transition_pending = true
+	call_deferred("_advance_after_room", room, transition_token)
+
+scripts/world/managed_room_topology.gd:93
+func set_exit_open(value: bool) -> void:
+	_is_open = value
+	if _exit_gate != null and is_instance_valid(_exit_gate):
+		_exit_gate.set_deferred("disabled", value)
+	if _floor_exit:
+		if value:
+			_floor_shape.set_deferred("disabled", true)
+			for segment in _floor_segments:
+				if is_instance_valid(segment):
+					segment.set_deferred("disabled", false)
+		else:
+			for segment in _floor_segments:
+				if is_instance_valid(segment):
+					segment.set_deferred("disabled", true)
+			_floor_shape.set_deferred("disabled", false)
+	_set_visual_open(value)
+
+scripts/projectile/ricochet_ball.gd:500
+func _apply_heat_damage(target_ref: WeakRef) -> void:
+	if _has_finished or _stop_sweep_requested or _is_returning:
+		return
+	var enemy := target_ref.get_ref() as Node2D
+	if not _can_affect_enemy(enemy) or _damaged_targets_this_tick.has(enemy):
+		return
+	var id := enemy.get_instance_id()
+	if _heat_targets.has(id):
+		return
+	var accepted: Variant = enemy.call("take_damage", _config.heat_trail_damage, self)
+	if accepted is bool and accepted:
+		_heat_targets[id] = true
+
+scripts/projectile/ricochet_ball.gd:537
+func _trigger_forge(center: Vector2, direct_target: Node) -> void:
+	_forge_used = true
+	_forge_flash = 0.24
+	_forge_center = center
+	queue_redraw()
+	for node in get_tree().get_nodes_in_group(&"combat_enemy"):
+		var enemy := node as Node2D
+		if enemy == direct_target or not _can_affect_enemy(enemy):
+			continue
+		var target_center := _enemy_center(enemy)
+		if center.distance_squared_to(target_center) <= FORGE_RADIUS * FORGE_RADIUS and _has_clear_path(center, target_center):
+			enemy.call("take_damage", 2, self)
+		if _stop_sweep_requested:
+			return
+
+scripts/enemy/rivet_worker.gd:86
+	if is_inside_tree() or level < 1 or level_config == null:
+		return false
+	if not _level_base_captured:
+		_base_max_health = maxi(max_health, 1)
+		_base_rivet_damage = maxi(rivet_damage, 0)
+		_base_minimum_shot_interval = maxf(minimum_shot_interval, 0.1)
+		_level_base_captured = true
+	enemy_level = level
+	max_health = level_config.health_for_level(_base_max_health, level)
+	rivet_damage = level_config.damage_for_level(_base_rivet_damage, level)
+	minimum_shot_interval = maxf(
+		_base_minimum_shot_interval * level_config.cooldown_multiplier_for_level(level),
+		0.1
+	)
+	return true
+
+func _ready() -> void:
+	health = maxi(max_health, 1)
+	_name_label.text = display_name
+	add_to_group("damageable")
+	add_to_group("combat_enemy")
+	var room := get_parent()
+	if room != null and room.has_method("is_authored_layout_valid") and not bool(room.call("is_authored_layout_valid")):
+		process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	_configure_patrol_bounds()
+	_player = _find_room_player()
+	_query = PhysicsRayQueryParameters2D.new()
+	_query.collision_mask = WORLD_MASK
+	_query.collide_with_bodies = true
+	_query.collide_with_areas = false
+	_ground_query = PhysicsRayQueryParameters2D.new()
+	_ground_query.collision_mask = WORLD_MASK
+	_ground_query.collide_with_bodies = true
+	_ground_query.collide_with_areas = false
+	_rivet_shape = CircleShape2D.new()
+	_rivet_shape.radius = 6.0
+	_rivet_query = PhysicsShapeQueryParameters2D.new()
+	_rivet_query.shape = _rivet_shape
+	_rivet_query.collision_mask = WORLD_MASK
+	_rivet_query.collide_with_bodies = true
+	_rivet_query.collide_with_areas = false
+	_rivet_query.margin = 0.08
+	_prepare_warning_sound()
+	_setup_warning_visual()
+	_update_visuals()
+	_apply_facing_direction()
+	_set_warning_visible(false)
+
+func take_damage(amount: int, _source: Node = null) -> bool:
+	if _defeated_emitted or health <= 0 or amount <= 0:
+		return false
+
+	health = maxi(health - amount, 0)
+	_flash_remaining = maxf(flash_duration, 0.0)
+	_update_visuals()
+	if health == 0:
+		_defeated_emitted = true
+		_set_warning_visible(false)
+		defeated.emit()
+		queue_free()
+	return true
+
+func _process(delta: float) -> void:
+	if _shot_visual_remaining > 0.0:
+scripts/enemy/rivet_worker.gd:328
+func _process_windup(delta: float) -> void:
+	_windup_remaining = maxf(_windup_remaining - delta, 0.0)
+	_update_warning_line()
+	if _windup_remaining <= 0.0:
+		_fire_locked_rivet()
+		_state = AttackState.RECOVERY
+		_recovery_remaining = maxf(recovery_duration, 0.0)
+		_shot_cooldown_remaining = maxf(minimum_shot_interval, 0.0)
+		_retreat_used_this_cycle = false
+
+func _process_recovery(delta: float) -> void:
+	_recovery_remaining = maxf(_recovery_remaining - delta, 0.0)
+	if _recovery_remaining <= 0.0:
+		_state = AttackState.APPROACH
+
+func _decide_ready_state(delta: float) -> void:
+	if _patrol_area_usable:
+		var bounds := _get_safe_center_bounds()
+		if global_position.x < bounds.x or global_position.x > bounds.y:
+			return
+	var target := _get_player_aim_point()
+	var desired_facing := _get_facing_for_target(target)
+	var muzzle := _get_muzzle_position_at(global_position.x, desired_facing)
+	var distance := muzzle.distance_to(target)
+	if distance < minimum_attack_range:
+		if not _retreat_used_this_cycle:
+			_patrol_for_angle = false
+			_begin_close_range_retreat(delta)
+		return
+
+	if _shot_cooldown_remaining > 0.0:
+		return
+	if distance > maximum_attack_range:
+		return
+	if not _has_line_of_sight(muzzle, target) or _another_worker_is_aiming():
+		return
+
+	var moving_player := _player as CharacterBody2D
+	if moving_player != null:
+		var lead := clampf(moving_player.velocity.x * PLAYER_LEAD_SECONDS, -MAX_PLAYER_LEAD, MAX_PLAYER_LEAD)
+		var predicted := target + Vector2(lead, 0.0)
+		var predicted_range := muzzle.distance_to(predicted)
+		if not is_zero_approx(lead) and predicted_range >= minimum_attack_range \
+			and predicted_range <= maximum_attack_range and _has_line_of_sight(muzzle, predicted):
+			target = predicted
+	_patrol_for_angle = false
+	_locked_direction = (target - muzzle).normalized()
+	if _locked_direction.is_zero_approx():
+		_locked_direction = Vector2.LEFT
+	_facing_direction = desired_facing
+	_apply_facing_direction()
+	_locked_muzzle_position = muzzle
+	velocity.x = 0.0
+	_windup_remaining = maxf(windup_duration, 0.0)
+	_state = AttackState.WINDUP
+	_set_warning_visible(true)
+	_warning_sound.play()
+	_update_warning_line()
+
+scripts/projectile/hostile_rivet.gd:143
+func _apply_impact(collider: Object, impact_position: Vector2) -> void:
+	if _damage <= 0 or not collider is Node:
+		return
+	var target := collider as Node
+	var target_id := target.get_instance_id()
+	if target_id == _source_instance_id or _damaged_targets.has(target_id):
+		return
+	if _is_friendly:
+		if not target.is_in_group("damageable") or not target.has_method("take_damage"):
+			return
+	elif not target.is_in_group("player") or not target.has_method("take_damage"):
+		return
+	_damaged_targets[target_id] = true
+	var valid_source: Node = _source if is_instance_valid(_source) else null
+	var feedback_scene_root := get_tree().current_scene
+	var damage_result: Variant = target.call("take_damage", _damage, valid_source)
+	if _is_friendly and typeof(damage_result) == TYPE_BOOL and bool(damage_result):
+		CombatFeedbackScript.enqueue(
+			feedback_scene_root,
+			impact_position,
+			CombatFeedbackScript.EffectKind.ENEMY_HIT
+		)
+
+func _find_racket_controller() -> Node:
+
+scripts/world/room_layout_generator.gd:105
+		var rise_sum := 0
+		for rise in rises:
+			rise_sum += rise
+		if rises.size() != count - 1 or rise_sum != 288:
+			rises.clear()
+			rises.resize(count - 1)
+			for index in rises.size():
+				rises[index] = 72 if family == &"roof_five" else 96
+		tops[0] = 448.0
+		for index in count - 1:
+			tops[index + 1] = tops[index] - float(rises[index])
+		for index in count:
+			widths[index] = 104.0 + float(rng.randi_range(0, 3) * 8) if family == &"roof_five" else 144.0 + float(rng.randi_range(0, 4) * 8)
+		centers[count - 1] = portal_x
+		for index in range(count - 1, 0, -1):
+			var gap := float(40 + rng.randi_range(0, 5) * 8)
+			var center_step := widths[index] * 0.5 + widths[index - 1] * 0.5 + gap
+			centers[index - 1] = centers[index] - horizontal_sign * center_step
+	else:
+		var base_tops: Array[float]
+		if family == &"catwalk":
+			base_tops = [448.0, 400.0, 448.0]
+		elif family == &"ridge":
+			base_tops = [448.0, 384.0, 352.0, 416.0]
+		else:
+			base_tops = [400.0, 448.0, 448.0, 400.0]
+		for index in count:
+			var offset_steps := rng.randi_range(-2, 2)
+			if index == 0:
+				offset_steps = rng.randi_range(-2, 0) if family != &"valley" else rng.randi_range(-1, 1)
+			var sampled_top := clampf(base_tops[index] + float(offset_steps * 8), 376.0, 448.0)
+			tops[index] = sampled_top
+			if family == &"valley" and (index == 1 or index == 2):
+				tops[index] = 448.0
+			widths[index] = float(144 + rng.randi_range(0, 5) * 8)
+		var spawn_x := 160.0 if entry_dir == Vector2i(-1, 0) else (992.0 if entry_dir == Vector2i(1, 0) else entry_offset)
+		var horizontal_sign := -1.0 if entry_dir == Vector2i(1, 0) or (entry_dir.y != 0 and spawn_x > 576.0) else 1.0
+		var center_min := 240.0
+		var center_max := 304.0
+		if horizontal_sign < 0.0:
+			center_min = 848.0
+			center_max = 912.0
+		if entry_dir.y != 0:
+			center_min = spawn_x - 24.0
+
+scripts/world/room_layout_generator.gd:174
+	var widths: Array[float] = []
+	if family == &"roof_four":
+		centers = [256.0, 472.0, 688.0, 904.0]
+		tops = [448.0, 352.0, 256.0, 160.0]
+		widths = [160.0, 160.0, 160.0, 160.0]
+		var portal_x := entry_offset if entry_dir == Vector2i(0, -1) else exit_offset
+		if portal_x == 248.0:
+			for index in centers.size():
+				centers[index] = 1152.0 - centers[index]
+	elif family == &"roof_five":
+		centers = [328.0, 472.0, 616.0, 760.0, 904.0]
+		tops = [448.0, 376.0, 304.0, 232.0, 160.0]
+		widths = [104.0, 104.0, 104.0, 104.0, 104.0]
+		var portal_x := entry_offset if entry_dir == Vector2i(0, -1) else exit_offset
+		if portal_x == 248.0:
+			for index in centers.size():
+				centers[index] = 1152.0 - centers[index]
+	elif family == &"catwalk":
+		centers = [256.0, 472.0, 688.0]
+		tops = [448.0, 400.0, 448.0]
+		widths = [160.0, 176.0, 160.0]
+	elif family == &"ridge":
+		centers = [256.0, 472.0, 688.0, 904.0]
+		tops = [448.0, 384.0, 352.0, 416.0]
+		widths = [160.0, 160.0, 160.0, 160.0]
+	elif family == &"valley":
+		centers = [216.0, 456.0, 696.0, 936.0]
+		tops = [400.0, 448.0, 448.0, 400.0]
+		widths = [160.0, 160.0, 160.0, 160.0]
+
+scenes/player.tscn:19
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player"]
+radius = 14.0
+height = 76.0
+
+[node name="Player" type="CharacterBody2D" groups=["player"]]
+collision_layer = 2
+collision_mask = 9
+floor_snap_length = 6.0
+floor_stop_on_slope = true
+floor_constant_speed = true
+script = ExtResource("1_player")
+movement_config = ExtResource("2_movement_config")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0.0, -38.0)
+shape = SubResource("CapsuleShape2D_player")
+
+scenes/player.tscn:141
+[node name="ShotOrigin" type="Marker2D" parent="."]
+position = Vector2(0.0, -38.0)
+
+project.godot:76
+2d_physics/layer_1="World"
+2d_physics/layer_2="Player"
+2d_physics/layer_3="Projectile"
+2d_physics/layer_4="Damageable"
+2d_physics/layer_5="HostileProjectile"
+2d_physics/layer_6="Destructible"
+
+
+scripts/projectile/ricochet_ball.gd:180
+func _physics_process(delta: float) -> void:
+	if not _has_launched or _has_finished or _stop_sweep_requested:
+		return
+
+	if _is_returning:
+		_return_to_player(delta)
+		return
+	_damaged_targets_this_tick.clear()
+	_update_parry_release_lock()
+	_update_upgrade_effects(delta)
+	if _has_finished or _stop_sweep_requested:
+		return
+
+	var motion_delta := minf(delta, maxf(_lifetime_remaining, 0.0))
+	var expires_after_motion := _lifetime_remaining <= delta
+	_lifetime_remaining = maxf(_lifetime_remaining - delta, 0.0)
+
+	var pending_motion_time := _pending_motion_time
+	var motion_time_budget := pending_motion_time + motion_delta
+	var remaining_motion := _pending_motion + velocity * motion_delta
+	_pending_motion = Vector2.ZERO
+	_pending_motion_time = 0.0
+	var collisions_this_tick := 0
+	var frame_elapsed: float = 0.0
+	var collision_limit := maxi(_config.max_collisions_per_tick, 1)
+	if expires_after_motion:
+		collision_limit = maxi(collision_limit, _config.max_bounces + 4)
+	var safe_margin := maxf(_config.collision_safe_margin, 0.01)
+
+scripts/projectile/ricochet_ball.gd:615
+func _is_damageable_collider(collider: Object) -> bool:
+	return collider is Node and (collider as Node).is_in_group("damageable")
+
+
+scripts/world/main.gd:1059
+func _find_world_layer_overlap(bounds: Rect2, allowed_support: CollisionObject2D = null) -> String:
+	for obstacle_data: Dictionary in _authored_world_obstacles:
+		var owner: CollisionObject2D = obstacle_data.get("owner") as CollisionObject2D
+		if owner == null or owner == allowed_support:
+			continue
+		var obstacle_bounds: Rect2 = obstacle_data.get("rect", Rect2())
+		if _positive_overlap_area(bounds, obstacle_bounds) > AUTHORED_OVERLAP_AREA_LIMIT:
+			return String(owner.name)
+	return ""
+
+func _positive_overlap_area(first: Rect2, second: Rect2) -> float:
+	var overlap_width := minf(first.end.x, second.end.x) - maxf(first.position.x, second.position.x)
+	var overlap_height := minf(first.end.y, second.end.y) - maxf(first.position.y, second.position.y)
+	if overlap_width <= 0.0 or overlap_height <= 0.0:
+		return 0.0
+	return overlap_width * overlap_height
+
+func _body_aabb(body: CollisionObject2D, relative_to_body: bool) -> Dictionary:
+	var found_shape := false
+
+resources/projectile_config.tres
+[gd_resource type="Resource" script_class="ProjectileConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/projectile/projectile_config.gd" id="1_projectile_config"]
+
+[resource]
+script = ExtResource("1_projectile_config")
+speed = 760.0
+lifetime = 5.0
+collision_radius = 8.0
+spawn_offset = 48.0
+max_bounces = 3
+damage = 1
+collision_mask = 41
+collision_skin = 1.0
+collision_safe_margin = 0.08
+max_collisions_per_tick = 2
+A validação de layout gerenciado exige espessura 16 nos apoios e os topos das famílias gerenciadas não excedem y=448. As configurações admissíveis ocupam até y=464. O projétil tem dois contatos por tick por padrão e eleva o limite somente no trecho final do tempo de vida.
+
+scenes/main.tscn:389 (base)
+
+[node name="RivetWorker" parent="." unique_id=950643860 instance=ExtResource("6_rivet_worker")]
+position = Vector2(650, 560)
+patrol_area_path = NodePath("../WorkerPatrolArea")
+
+
+scripts/world/run_controller.gd:101 (base)
+	add_to_group("run_controller")
+	var workshop_state: Dictionary = WorkshopSave.read_state()
+	_permanent_health_rank = int(workshop_state.get("health", 0))
+	temporary_scrap = int(workshop_state.get("scrap", 0)) * 2
+	RoomTransition.clear_pending_snapshot()
+	_resolved_run_seed = RoomRunLayout.resolve_seed(run_seed, randomize_run_seed)
+	if common_room_scene == null:
+		_present_technical_error("ERRO: cena de sala comum não definida.", {}, null, &"initial_load", true)
+		return
+	if boss_room_scene == null:
+		_present_technical_error("ERRO: cena de chefe não definida.", {}, null, &"initial_load", true)
+		return
+	if not _prepare_current_floor_plan():
+		_present_technical_error(_initial_floor_plan_error, {}, null, &"floor_plan", true)
+		return
+	_load_current_encounter()
+
+func _process(_delta: float) -> void:
+	_fallback_hud.visible = not get_tree().paused
+	if not _fallback_hud.visible:
+
+scripts/ui/hud/run_hud_bridge.gd:370 (base)
+func _hide_room_legacy_labels(room: Node) -> void:
+	for path: String in [
+		"CombatRoom/HUD/CounterLabel",
+		"CombatRoom/HUD/StatusLabel",
+		"CombatRoom/HUD/RoomLabel",
+		"CombatRoom/HUD/HealthLabel",
+		"CombatRoom/HUD/BuildLabel",
+	]:
+		_hide_canvas_item(room.get_node_or_null(path))
+
+func _hide_enemy_legacy_nodes(enemy: Node) -> void:
+	_hide_canvas_item(enemy.get_node_or_null("Visuals/HealthFrame"))
+	_hide_canvas_item(enemy.get_node_or_null("Visuals/HealthFill"))
+	_hide_canvas_item(enemy.get_node_or_null("Visuals/NameLabel"))
+	_hide_canvas_item(enemy.get_node_or_null("NameLabel"))
+
+func _hide_canvas_item(node: Node) -> void:
+	var canvas_item: CanvasItem = node as CanvasItem
+	if canvas_item == null or not canvas_item.visible:
+		return
+	if not _visibility_before.has(canvas_item):
+		_visibility_before[canvas_item] = true
+	canvas_item.visible = false
+
+scripts/enemy/rivet_worker.gd:18 (base)
+@export var patrol_area_path: NodePath
+@export_range(40.0, 800.0, 1.0) var minimum_attack_range: float = 220.0
+@export_range(40.0, 1000.0, 1.0) var maximum_attack_range: float = 360.0
+@export_range(0.05, 3.0, 0.01) var windup_duration: float = 0.65
+@export_range(0.1, 1200.0, 1.0) var rivet_speed: float = 400.0
+@export_range(1, 100, 1) var rivet_damage: int = 1
+@export_range(0.05, 5.0, 0.01) var recovery_duration: float = 0.8
+@export_range(0.1, 10.0, 0.01) var minimum_shot_interval: float = 2.6
+@export_range(0.0, 96.0, 1.0) var close_range_retreat_step: float = 64.0
+@export_range(0.0, 2.0, 0.01) var rivet_lifetime: float = 2.0
+@export var player_aim_offset: Vector2 = Vector2(0.0, -60.0)
+@export var rivet_scene: PackedScene
+@export_range(-40.0, 0.0, 0.5) var warning_volume_db: float = -20.0
+
+const WORLD_MASK: int = 1
+const RIVET_SPAWN_OFFSET: float = 26.0
+O único call site de _apply_impact_damage está em _physics_process. O default atual de máscara efetiva da bola é 41, incluindo bit 32. Antes do sweep, a rotina retorna cedo se a bola estiver em retorno.
+
+
+Diff integral
+diff --git a/scripts/projectile/ricochet_ball.gd b/scripts/projectile/ricochet_ball.gd
+index 713b3c0..e752fef 100644
+--- a/scripts/projectile/ricochet_ball.gd
++++ b/scripts/projectile/ricochet_ball.gd
+@@ -64,10 +64,13 @@ var _charge_visual_base_width: float = 2.5
+ 
+ var bounce_count: int:
+ 	get:
+ 		return _bounce_count
+ 
++func is_primary_projectile() -> bool:
++	return _has_launched and _config != null and not _config.is_fragment
++
+ func _ready() -> void:
+ 	_charge_visual_base_color = _charge_visual.default_color
+ 	_charge_visual_base_width = _charge_visual.width
+ 	_set_charge_state(_charge_state)
+ 
+@@ -277,21 +280,25 @@ func _physics_process(delta: float) -> void:
+ 			_start_returning()
+ 			return
+ 
+ 		_bounce_count = next_bounce_index
+ 		var incoming_speed := _impact_feedback_speed()
++		var incoming_direction := velocity.normalized()
+ 		_record_bounce_speed_bonus()
+ 		var impact_position := collision.get_position()
+ 		var impact_scene_root := get_tree().current_scene
+ 		var impact_scope := _feedback_scope(impact_scene_root)
+ 		var collider := collision.get_collider()
+ 		var is_environmental_bounce := not _is_damageable_collider(collider)
+ 		if is_environmental_bounce:
+ 			_record_environmental_bounce()
+ 		velocity = BounceResolver.reflect_velocity(velocity, surface_normal, _current_projectile_speed())
+ 		global_position += surface_normal * _config.collision_skin
+-		_apply_impact_damage(collider, impact_position, impact_scene_root, impact_scope, surface_normal, incoming_speed)
++		_apply_impact_damage(
++			collider, impact_position, impact_scene_root, impact_scope,
++			surface_normal, incoming_speed, incoming_direction
++		)
+ 		if _has_finished or _stop_sweep_requested:
+ 			return
+ 		if is_environmental_bounce:
+ 			CombatFeedbackScript.enqueue(
+ 				impact_scene_root, impact_position, CombatFeedbackScript.EffectKind.WALL_RICOCHET,
+@@ -418,11 +425,11 @@ func _notify_parry_success(swing_id: int) -> void:
+ 	if controller != null and controller.has_method("register_parry_success"):
+ 		controller.call("register_parry_success", swing_id)
+ 
+ func _apply_impact_damage(
+ 	collider: Object, impact_position: Vector2, feedback_scene_root: Node,
+-	feedback_scope: Node, surface_normal: Vector2, impact_speed: float
++	feedback_scope: Node, surface_normal: Vector2, impact_speed: float, incoming_direction: Vector2
+ ) -> void:
+ 	if _config == null or _config.damage <= 0 or not collider is Node:
+ 		return
+ 
+ 	var target := collider as Node
+@@ -441,11 +448,17 @@ func _apply_impact_damage(
+ 		_config.charge_rank,
+ 		was_charged and _config.reactive_charge_enabled,
+ 		_config.pressure_rank,
+ 		_environmental_bounce_count
+ 	)
+-	var damage_result: Variant = target.call("take_damage", damage_amount, self)
++	var damage_result: Variant
++	if target.has_method("take_direct_projectile_impact"):
++		damage_result = target.call(
++			"take_direct_projectile_impact", damage_amount, self, incoming_direction, surface_normal
++		)
++	else:
++		damage_result = target.call("take_damage", damage_amount, self)
+ 	var damage_was_accepted := typeof(damage_result) == TYPE_BOOL and bool(damage_result)
+ 	if not damage_was_accepted:
+ 		return
+ 	if can_apply_opening_impact_bonus and _config.impact_rank > 0:
+ 		_opening_impact_bonus_consumed = true
+diff --git a/scripts/ui/hud/run_hud_bridge.gd b/scripts/ui/hud/run_hud_bridge.gd
+index 3cbb927..ca841f8 100644
+--- a/scripts/ui/hud/run_hud_bridge.gd
++++ b/scripts/ui/hud/run_hud_bridge.gd
+@@ -314,11 +314,19 @@ func _update_presentation() -> void:
+ 	_hud.call("set_currency", int(_controller.get("temporary_scrap")))
+ 	_update_target()
+ 
+ func _read_status_text() -> String:
+ 	var run_status := _controller.get_node_or_null("HUD/StatusLabel") as Label
+-	return run_status.text if run_status != null else ""
++	var status_text := run_status.text if run_status != null else ""
++	if status_text.begins_with("ERRO") or status_text.begins_with("FALHA") \
++		or status_text.contains("TENTAR DE NOVO"):
++		return status_text
++	var combat_room := _bound_room.get_node_or_null("CombatRoom") as CombatRoom \
++		if _is_live_node(_bound_room) else null
++	if combat_room != null and combat_room.is_target_objective():
++		return combat_room.get_objective_status_text()
++	return status_text
+ 
+ func _update_target() -> void:
+ 	var aim_position: Vector2 = _player.call("get_aim_target_position")
+ 	var nearest: Node2D
+ 	var nearest_distance_squared: float = INF
+diff --git a/scripts/world/combat_room.gd b/scripts/world/combat_room.gd
+index e7f8b76..d164c3b 100644
+--- a/scripts/world/combat_room.gd
++++ b/scripts/world/combat_room.gd
+@@ -5,21 +5,26 @@ extends Node
+ ## que a sala possa ser reutilizada com outros inimigos e HUDs.
+ 
+ signal room_cleared
+ signal enemy_defeated(enemy: Node2D)
+ 
++enum ClearMode { COMBAT, TARGETS }
++
+ @export var enemy_group: StringName = &"combat_enemy"
+ @export var counter_label_path: NodePath = NodePath("")
+ @export var status_label_path: NodePath = NodePath("")
+ @export var health_label_path: NodePath = NodePath("")
+ @export var player_path: NodePath = NodePath("../Player")
++@export var clear_mode: ClearMode = ClearMode.COMBAT
+ 
+ var _counter_label: Label
+ var _status_label: Label
+ var _health_label: Label
+ var _player: Player
+ var _remaining_enemies: Dictionary = {}
++var _remaining_targets: Dictionary = {}
++var _required_targets: int = 0
+ var _room_was_cleared: bool = false
+ var _player_was_defeated: bool = false
+ 
+ var room_is_cleared: bool:
+ 	get:
+@@ -40,13 +45,55 @@ func _ready() -> void:
+ 	_player = get_node_or_null(player_path) as Player
+ 	if _player != null:
+ 		_player.health_changed.connect(_on_player_health_changed)
+ 		_player.died.connect(_on_player_died)
+ 		_on_player_health_changed(_player.current_health, _player.maximum_health)
+-	_register_enemies()
++	if clear_mode == ClearMode.TARGETS:
++		_register_targets()
++	else:
++		_register_enemies()
+ 	_update_hud()
+-	if _remaining_enemies.is_empty():
++	if clear_mode == ClearMode.COMBAT and _remaining_enemies.is_empty():
++		_clear_room()
++	elif clear_mode == ClearMode.TARGETS and _required_targets == 0:
++		push_warning("CombatRoom: objetivo de alvos sem alvos registrados; progressão permanece bloqueada.")
++
++func is_target_objective() -> bool:
++	return clear_mode == ClearMode.TARGETS
++
++func get_objective_status_text() -> String:
++	if clear_mode != ClearMode.TARGETS:
++		return ""
++	var completed := _required_targets - _remaining_targets.size()
++	if _room_was_cleared:
++		return "ALVOS %d/%d CONCLUÍDOS" % [completed, _required_targets]
++	if _player_was_defeated:
++		return "ALVOS %d/%d" % [completed, _required_targets]
++	return "ALVOS %d/%d. ACERTE COM A BOLA" % [completed, _required_targets]
++
++func _register_targets() -> void:
++	var room := get_parent()
++	if room == null:
++		return
++	for target in get_tree().get_nodes_in_group(&"room_objective_target"):
++		if not is_instance_valid(target) or not room.is_ancestor_of(target):
++			continue
++		if not target.has_signal("objective_hit"):
++			push_warning("CombatRoom: ignorando alvo sem o sinal 'objective_hit'.")
++			continue
++		_remaining_targets[target] = true
++		if not target.is_connected("objective_hit", _on_target_hit):
++			target.connect("objective_hit", _on_target_hit, CONNECT_ONE_SHOT)
++	_required_targets = _remaining_targets.size()
++
++func _on_target_hit(target: Node) -> void:
++	if clear_mode != ClearMode.TARGETS or _player_was_defeated or _room_was_cleared \
++		or not _remaining_targets.has(target):
++		return
++	_remaining_targets.erase(target)
++	_update_hud()
++	if _required_targets > 0 and _remaining_targets.is_empty():
+ 		_clear_room()
+ 
+ func _register_enemies() -> void:
+ 	var room := get_parent()
+ 	if room == null:
+@@ -63,11 +110,11 @@ func _register_enemies() -> void:
+ 
+ 		register_enemy(enemy)
+ 
+ ## Register a scripted reinforcement while the room is active.
+ func register_enemy(enemy: Node) -> bool:
+-	if _room_was_cleared or _player_was_defeated or not is_instance_valid(enemy):
++	if clear_mode != ClearMode.COMBAT or _room_was_cleared or _player_was_defeated or not is_instance_valid(enemy):
+ 		return false
+ 	var room := get_parent()
+ 	if room == null or not room.is_ancestor_of(enemy) or not enemy.is_in_group(enemy_group):
+ 		return false
+ 	if _remaining_enemies.has(enemy) or not enemy.has_signal("defeated"):
+@@ -77,11 +124,11 @@ func register_enemy(enemy: Node) -> bool:
+ 	_update_hud()
+ 	return true
+ 
+ ## Remove a boss-owned reinforcement before the boss signals its defeat.
+ func unregister_enemy(enemy: Node) -> bool:
+-	if not _remaining_enemies.has(enemy):
++	if clear_mode != ClearMode.COMBAT or not _remaining_enemies.has(enemy):
+ 		return false
+ 	_remaining_enemies.erase(enemy)
+ 	var callback := _on_enemy_defeated.bind(enemy)
+ 	if is_instance_valid(enemy) and enemy.is_connected("defeated", callback):
+ 		enemy.disconnect("defeated", callback)
+@@ -89,11 +136,11 @@ func unregister_enemy(enemy: Node) -> bool:
+ 	if _remaining_enemies.is_empty():
+ 		_clear_room()
+ 	return true
+ 
+ func _on_enemy_defeated(enemy: Node) -> void:
+-	if _player_was_defeated or _room_was_cleared or not _remaining_enemies.has(enemy):
++	if clear_mode != ClearMode.COMBAT or _player_was_defeated or _room_was_cleared or not _remaining_enemies.has(enemy):
+ 		return
+ 
+ 	_remaining_enemies.erase(enemy)
+ 	enemy_defeated.emit(enemy as Node2D)
+ 	_update_hud()
+@@ -132,10 +179,22 @@ func cleanup_hostile_projectiles_after_flush() -> void:
+ 
+ func refresh_status_after_physics() -> void:
+ 	_update_hud()
+ 
+ func _update_hud() -> void:
++	if clear_mode == ClearMode.TARGETS:
++		var completed := _required_targets - _remaining_targets.size()
++		if _counter_label != null:
++			_counter_label.text = "ALVOS %d/%d" % [completed, _required_targets]
++		if _status_label != null:
++			if _player_was_defeated:
++				_status_label.text = "DERROTA — PRESSIONE R PARA REINICIAR"
++			elif _room_was_cleared:
++				_status_label.text = "ALVOS CONCLUÍDOS"
++			else:
++				_status_label.text = "ALVO MÓVEL — SÓ A BOLA LANÇADA CONTA"
++		return
+ 	var remaining := _remaining_enemies.size()
+ 	if _counter_label != null:
+ 		_counter_label.text = "INIMIGOS RESTANTES: %d" % remaining
+ 	if _status_label == null:
+ 		return
+diff --git a/scripts/world/main.gd b/scripts/world/main.gd
+index 4b4511b..9737027 100644
+--- a/scripts/world/main.gd
++++ b/scripts/world/main.gd
+@@ -20,10 +20,14 @@ const KNOWN_AUTHORED_PLATFORM_NAMES: Array[StringName] = [
+ ]
+ const RoomLayoutGenerator = preload("res://scripts/world/room_layout_generator.gd")
+ const ManagedRoomTopologyScript = preload("res://scripts/world/managed_room_topology.gd")
+ const ManagedPlatformScene: PackedScene = preload("res://scenes/solid_platform.tscn")
+ const EXTRA_WORKER_SCENE: PackedScene = preload("res://scenes/rivet_worker.tscn")
++const SHAFT_GUARD_SCENE: PackedScene = preload("res://scenes/shaft_guard.tscn")
++const MOVING_ROOM_TARGET_SCENE: PackedScene = preload("res://scenes/moving_target.tscn")
++const ShaftGuardScript = preload("res://scripts/enemy/shaft_guard.gd")
++const MovingRoomTargetScript = preload("res://scripts/world/moving_target.gd")
+ const ScrapPickupScene: PackedScene = preload("res://scenes/pickups/scrap_pickup.tscn")
+ const DestructiblePropScene: PackedScene = preload("res://scenes/environment/destructible_prop.tscn")
+ const ShopVendorScene: PackedScene = preload("res://scenes/shop/shop_vendor.tscn")
+ const ShopOfferScene: PackedScene = preload("res://scenes/shop/shop_offer.tscn")
+ const DESTRUCTIBLE_SEED_SALT: int = 0x5F3759DF
+@@ -84,10 +88,11 @@ var _owned_offer_pause: bool = false
+ var _guard_active: bool = false
+ var _guard_waiting_for_release: bool = false
+ var _guard_quiet_remaining: float = 0.0
+ var run_build: RunBuild = RunBuild.new()
+ var _run_controller_managed: bool = false
++var _target_objective_active: bool = false
+ var _managed_room_descriptor: Dictionary = {}
+ var _managed_enemy_level_config: EnemyLevelConfigResource
+ var _managed_topology: RefCounted
+ var _managed_transition_direction := Vector2i.RIGHT
+ var _managed_run_build: RunBuild
+@@ -1264,11 +1269,122 @@ func configure_run_managed(
+ 		return false
+ 	if _is_shop_stage():
+ 		if not _remove_shop_enemies_before_tree():
+ 			return _fail_authored_layout("inimigos da loja não puderam ser removidos após validar o layout")
+ 	elif authored_layout_enabled and StringName(room_descriptor.get("room_kind", &"combat")) == &"combat":
+-		_configure_combat_group(enemy_level_config)
++		var target_requested := StringName(room_descriptor.get("room_objective", &"")) == &"moving_targets"
++		_target_objective_active = target_requested and _configure_target_objective()
++		if target_requested and not _target_objective_active:
++			push_warning(
++				"Main: objetivo de alvos indisponível para a seed %d; usando combate padrão."
++				% room_layout_seed
++			)
++		if not _target_objective_active:
++			_configure_ranged_enemy_variant(StringName(room_descriptor.get("ranged_enemy_variant", &"")))
++			_configure_combat_group(enemy_level_config)
++	return true
++
++func _configure_ranged_enemy_variant(variant: StringName) -> void:
++	if variant == &"":
++		return
++	var ranged := get_node_or_null("RivetWorker") as RivetWorker
++	if ranged == null:
++		push_warning("Main: variante de inimigo ignorada; Cospe-Rebite autoral ausente.")
++		return
++	var guard := SHAFT_GUARD_SCENE.instantiate() as RivetWorker
++	if guard == null or guard.get_script() != ShaftGuardScript \
++		or not bool(guard.call("configure_variant", variant)) \
++		or not guard.configure_level(int(_managed_room_descriptor.get("enemy_level", 1)), _managed_enemy_level_config):
++		if guard != null:
++			guard.free()
++		push_warning("Main: variante de Guarda de Eixo indisponível; mantendo Cospe-Rebite padrão.")
++		return
++	var child_index := ranged.get_index()
++	guard.name = ranged.name
++	guard.position = ranged.position
++	guard.patrol_area_path = ranged.patrol_area_path
++	guard.patrol_half_width = ranged.patrol_half_width
++	guard.patrol_speed = ranged.patrol_speed
++	guard.move_speed = ranged.move_speed
++	remove_child(ranged)
++	ranged.free()
++	add_child(guard)
++	move_child(guard, child_index)
++
++func _configure_target_objective() -> bool:
++	var encounter := get_node_or_null("CombatRoom") as CombatRoom
++	var original_target := get_node_or_null("TrainingTarget")
++	var original_worker := get_node_or_null("RivetWorker")
++	var spawn_marker := get_node_or_null("PlayerSpawnMarker") as Marker2D
++	var player_body := get_node_or_null("Player") as CollisionObject2D
++	if encounter == null or original_target == null or original_worker == null \
++		or spawn_marker == null or player_body == null:
++		return false
++
++	var lane_specs: Array[Dictionary] = [
++		{"x": 344.0, "half": 36.0, "speed": 38.0, "right": true},
++		{"x": 576.0, "half": 44.0, "speed": 48.0, "right": false},
++		{"x": 808.0, "half": 36.0, "speed": 42.0, "right": true},
++	]
++	var player_bounds_result := _body_aabb(player_body, false)
++	if not bool(player_bounds_result.get("valid", false)):
++		return false
++	var player_bounds: Rect2 = player_bounds_result.get("rect", Rect2())
++	player_bounds.position += spawn_marker.position - player_body.position
++	var target_y := 494.0
++	var target_radius := float(MovingRoomTargetScript.TARGET_RADIUS)
++	var target_lanes: Array[Rect2] = []
++	for spec in lane_specs:
++		var center_x := float(spec.get("x", 0.0))
++		var half_width := float(spec.get("half", 0.0))
++		var lane := Rect2(
++			Vector2(center_x - half_width - target_radius, target_y - target_radius),
++			Vector2((half_width + target_radius) * 2.0, target_radius * 2.0)
++		)
++		if lane.position.x < 64.0 or lane.end.x > 1088.0 \
++			or lane.position.y <= 464.0 or lane.end.y >= 560.0 \
++			or _positive_overlap_area(lane, player_bounds) > AUTHORED_OVERLAP_AREA_LIMIT \
++			or not _find_world_layer_overlap(lane).is_empty():
++			return false
++		for prior_lane in target_lanes:
++			if _positive_overlap_area(lane, prior_lane) > AUTHORED_OVERLAP_AREA_LIMIT:
++				return false
++		target_lanes.append(lane)
++
++	var prepared_targets: Array[AnimatableBody2D] = []
++	for index in range(lane_specs.size()):
++		var spec: Dictionary = lane_specs[index]
++		var target := MOVING_ROOM_TARGET_SCENE.instantiate() as AnimatableBody2D
++		if target == null or target.get_script() != MovingRoomTargetScript \
++			or not bool(target.call(
++				"configure_track", float(spec.get("x", 0.0)), target_y,
++				float(spec.get("half", 0.0)), float(spec.get("speed", 0.0)),
++				bool(spec.get("right", false)), "ALVO %02d" % (index + 1)
++			)):
++			if target != null:
++				target.free()
++			for prepared in prepared_targets:
++				prepared.free()
++			return false
++		prepared_targets.append(target)
++
++	remove_child(original_target)
++	original_target.free()
++	remove_child(original_worker)
++	original_worker.free()
++	_authored_target_node = null
++	_authored_target_support = null
++	_authored_target_support_path = NodePath("")
++	_authored_target_patrol_enabled = false
++	encounter.clear_mode = CombatRoom.ClearMode.TARGETS
++	var insert_index := encounter.get_index()
++	for target in prepared_targets:
++		target.add_to_group(&"room_objective_target")
++		target.add_to_group(&"damageable")
++		add_child(target)
++		move_child(target, insert_index)
++		insert_index += 1
+ 	return true
+ 
+ func _configure_combat_group(level_config: EnemyLevelConfigResource) -> void:
+ 	var melee := get_node_or_null("TrainingTarget") as TrainingTarget
+ 	var ranged := get_node_or_null("RivetWorker") as RivetWorker
+@@ -1403,11 +1519,12 @@ func _configure_factory_surface_variations() -> void:
+ 		var visual := platforms[index].get_node_or_null("Visuals/FactorySurfaceVisual")
+ 		if visual != null and visual.has_method("set_distribution"):
+ 			visual.call("set_distribution", variation_seed, index + 1)
+ 
+ func _spawn_managed_destructibles() -> void:
+-	if fixed_boss_arena or not _run_controller_managed or _managed_room_descriptor.is_empty() or _is_shop_stage():
++	if fixed_boss_arena or not _run_controller_managed or _managed_room_descriptor.is_empty() \
++		or _is_shop_stage() or _target_objective_active:
+ 		return
+ 	var room_seed: int = int(_managed_room_descriptor.get("room_seed", room_layout_seed))
+ 	if room_seed == 0:
+ 		return
+ 
+diff --git a/scripts/world/run_controller.gd b/scripts/world/run_controller.gd
+index 74d6568..77cd396 100644
+--- a/scripts/world/run_controller.gd
++++ b/scripts/world/run_controller.gd
+@@ -11,10 +11,12 @@ const ShopItemCatalogScript = preload("res://scripts/progression/shop_item_catal
+ const DEFAULT_ENEMY_LEVEL_CONFIG: EnemyLevelConfigResource = preload("res://resources/progression/enemy_levels.tres")
+ const HudBitmapTextScript = preload("res://scripts/ui/hud/bitmap_text.gd")
+ const SHOP_REFRESH_LIMIT: int = 3
+ const SHOP_REFRESH_PRICE_STEP: int = 2
+ const LOBBY_SCENE_PATH: String = "res://scenes/lobby.tscn"
++const FIRST_FLOOR_SPECIAL_ROOM_CHANCE: float = 0.25
++const FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT: int = 0x53504543
+ 
+ @export_range(1, 20) var floors_per_run: int = 8
+ @export_range(1, 10) var common_rooms_per_floor: int = 10
+ ## Frequência de loja provisória e configurável; o GDD deixa o ritmo final pendente.
+ @export var shop_after_combat_rooms: Array[int] = [3, 7]
+@@ -167,17 +169,54 @@ func _prepare_current_floor_plan() -> bool:
+ 	var combat_and_boss_descriptors: Array = result.get("rooms", [])
+ 	for index in range(combat_and_boss_descriptors.size()):
+ 		var descriptor: Dictionary = combat_and_boss_descriptors[index].duplicate(true)
+ 		descriptor["room_kind"] = &"boss" if index >= common_rooms_per_floor else &"combat"
+ 		_floor_room_descriptors.append(descriptor)
++	_assign_first_floor_encounter_profiles(_floor_room_descriptors, current_floor)
+ 	if not _insert_shop_descriptors(_floor_room_descriptors, current_floor):
+ 		_initial_floor_plan_error = "ERRO: não foi possível inserir a loja na rota gerada."
+ 		return false
+ 	_last_room_family = StringName(result.get("last_family", _last_room_family))
+ 	_initial_floor_plan_error = ""
+ 	return true
+ 
++func _assign_first_floor_encounter_profiles(descriptors: Array[Dictionary], floor_index: int) -> void:
++	if floor_index != 1:
++		return
++	var common_nine := _find_combat_descriptor_index(descriptors, 9)
++	if common_nine >= 0:
++		descriptors[common_nine]["ranged_enemy_variant"] = &"shaft_guard"
++
++	var special_rng := RandomNumberGenerator.new()
++	special_rng.seed = int(hash([_resolved_run_seed, floor_index, FIRST_FLOOR_SPECIAL_ROOM_SEED_SALT]))
++	if special_rng.seed == 0:
++		special_rng.seed = 1
++	if special_rng.randf() >= FIRST_FLOOR_SPECIAL_ROOM_CHANCE:
++		return
++
++	if special_rng.randi_range(0, 1) == 0:
++		var target_room_index := _find_combat_descriptor_index(descriptors, 5)
++		if target_room_index >= 0:
++			descriptors[target_room_index]["room_objective"] = &"moving_targets"
++	else:
++		var special_combat_index := _find_combat_descriptor_index(descriptors, 8)
++		if special_combat_index >= 0:
++			descriptors[special_combat_index]["ranged_enemy_variant"] = &"shaft_guard_windup"
++
++func _find_combat_descriptor_index(descriptors: Array[Dictionary], combat_ordinal: int) -> int:
++	if combat_ordinal < 1:
++		return -1
++	var current_ordinal := 0
++	for index in range(descriptors.size()):
++		var room_kind := StringName(descriptors[index].get("room_kind", &"combat"))
++		if room_kind == &"shop" or room_kind == &"boss":
++			continue
++		current_ordinal += 1
++		if current_ordinal == combat_ordinal:
++			return index
++	return -1
++
+ func _insert_shop_descriptors(descriptors: Array[Dictionary], floor_index: int) -> bool:
+ 	if descriptors.size() != common_rooms_per_floor + 1:
+ 		return false
+ 	var positions: Array[int] = shop_after_combat_rooms.duplicate()
+ 	positions.sort()
+@@ -717,13 +756,17 @@ func _commit_room_candidate(candidate: Node, candidate_player: Player, proposal:
+ 	if source != null:
+ 		_close_shop_offer_for_room(source, false)
+ 		_disconnect_room_player_signals(source)
+ 	_commit_stage_proposal(proposal)
+ 	current_room_instance = candidate
++	var candidate_combat_room := candidate.get_node_or_null("CombatRoom") as CombatRoom
+ 	for label_name: String in ["CounterLabel", "StatusLabel", "RoomLabel", "BuildLabel"]:
+ 		var label := candidate.get_node_or_null("CombatRoom/HUD/" + label_name) as CanvasItem
+ 		if label != null:
++			if label_name in ["CounterLabel", "StatusLabel"] and candidate_combat_room != null \
++				and candidate_combat_room.is_target_objective():
++				continue
+ 			label.hide()
+ 	_kit_healed_room_id = 0
+ 	candidate.process_mode = Node.PROCESS_MODE_PAUSABLE
+ 	_connect_room_player_signals(candidate, candidate_player)
+ 	_connect_room_progression_signal(candidate)
+diff --git a/scenes/moving_target.tscn b/scenes/moving_target.tscn
+new file mode 100644
+index 0000000..48d59e3
+--- /dev/null
++++ b/scenes/moving_target.tscn
+@@ -0,0 +1,27 @@
++[gd_scene load_steps=3 format=3]
++
++[ext_resource type="Script" path="res://scripts/world/moving_target.gd" id="1_target"]
++
++[sub_resource type="CircleShape2D" id="CircleShape2D_moving_target"]
++radius = 14.0
++
++[node name="MovingTarget" type="AnimatableBody2D" groups=["room_objective_target", "damageable"]]
++collision_layer = 32
++collision_mask = 0
++z_index = 2
++script = ExtResource("1_target")
++
++[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
++shape = SubResource("CircleShape2D_moving_target")
++
++[node name="NameLabel" type="Label" parent="."]
++offset_left = -36.0
++offset_top = -42.0
++offset_right = 36.0
++offset_bottom = -24.0
++theme_override_colors/font_color = Color(0.32549, 0.835294, 0.698039, 1)
++theme_override_colors/font_outline_color = Color(0.0627451, 0.0901961, 0.133333, 1)
++theme_override_constants/outline_size = 3
++text = "ALVO"
++horizontal_alignment = 1
++vertical_alignment = 1
+diff --git a/scenes/shaft_guard.tscn b/scenes/shaft_guard.tscn
+new file mode 100644
+index 0000000..8beb094
+--- /dev/null
++++ b/scenes/shaft_guard.tscn
+@@ -0,0 +1,14 @@
++[gd_scene load_steps=3 format=3]
++
++[ext_resource type="PackedScene" path="res://scenes/rivet_worker.tscn" id="1_worker"]
++[ext_resource type="Script" path="res://scripts/enemy/shaft_guard.gd" id="2_guard"]
++
++[node name="ShaftGuard" instance=ExtResource("1_worker")]
++script = ExtResource("2_guard")
++display_name = "Guarda de Eixo"
++
++[node name="ShieldPlate" type="Polygon2D" parent="."]
++visible = false
++z_index = 2
++polygon = PackedVector2Array(0, -20, 12, -16, 18, -8, 18, 8, 12, 16, 0, 20, -4, 15)
++color = Color(0.909804, 0.760784, 0.305882, 1)
+diff --git a/scripts/enemy/shaft_guard.gd b/scripts/enemy/shaft_guard.gd
+new file mode 100644
+index 0000000..381abc3
+--- /dev/null
++++ b/scripts/enemy/shaft_guard.gd
+@@ -0,0 +1,81 @@
++extends RivetWorker
++
++@export var shield_active_during_windup_only: bool = false
++
++var _shield_plate: Polygon2D
++var _shield_feedback_remaining: float = 0.0
++
++func configure_variant(variant: StringName) -> bool:
++	if is_inside_tree():
++		return false
++	if variant == &"shaft_guard":
++		shield_active_during_windup_only = false
++		display_name = "Guarda de Eixo"
++		return true
++	if variant == &"shaft_guard_windup":
++		shield_active_during_windup_only = true
++		display_name = "Guarda de Carga"
++		windup_duration = maxf(windup_duration, 0.82)
++		rivet_speed = maxf(rivet_speed, 480.0)
++		return true
++	return false
++
++func _ready() -> void:
++	super._ready()
++	_shield_plate = get_node_or_null("ShieldPlate") as Polygon2D
++	_update_shield_visual()
++
++func _process(delta: float) -> void:
++	super._process(delta)
++	_shield_feedback_remaining = maxf(_shield_feedback_remaining - delta, 0.0)
++	_update_shield_visual()
++
++func take_direct_projectile_impact(
++	amount: int, source: Node, incoming_direction: Vector2, surface_normal: Vector2
++) -> bool:
++	if _shield_is_active() and _is_hit_from_shield_front(source, incoming_direction, surface_normal):
++		_shield_feedback_remaining = 0.18
++		_update_shield_visual()
++		return false
++	return super.take_damage(amount, source)
++
++func _shield_is_active() -> bool:
++	if _defeated_emitted or health <= 0:
++		return false
++	if shield_active_during_windup_only:
++		return _state == AttackState.WINDUP
++	return _state != AttackState.RECOVERY
++
++func _is_hit_from_shield_front(
++	source: Node, incoming_direction: Vector2, surface_normal: Vector2
++) -> bool:
++	if not source is RicochetBall or incoming_direction.is_zero_approx() or surface_normal.is_zero_approx():
++		return false
++	var facing := _get_shield_facing()
++	var incoming := incoming_direction.normalized()
++	var normal := surface_normal.normalized()
++	var front_face_alignment := normal.x * float(facing)
++	return incoming.x * float(facing) < -0.35 and absf(incoming.x) > 0.35 \
++		and front_face_alignment >= 0.7 and absf(normal.x) >= absf(normal.y)
++
++func _get_shield_facing() -> int:
++	if _state == AttackState.WINDUP:
++		return _facing_direction
++	if is_instance_valid(_player) and _player.get_parent() == get_parent():
++		return _get_facing_for_target(_player.global_position)
++	return _facing_direction
++
++func _update_shield_visual() -> void:
++	if not is_instance_valid(_shield_plate):
++		return
++	var active := _shield_is_active()
++	var facing := _get_shield_facing()
++	_shield_plate.position = Vector2(float(facing) * 22.0, -30.0)
++	_shield_plate.scale.x = float(facing)
++	_shield_plate.visible = active
++	if _shield_feedback_remaining > 0.0:
++		_shield_plate.color = Color("#A5F3E4")
++	elif shield_active_during_windup_only:
++		_shield_plate.color = Color("#F2A23A")
++	else:
++		_shield_plate.color = Color("#E8C24E")
+diff --git a/scripts/world/moving_target.gd b/scripts/world/moving_target.gd
+new file mode 100644
+index 0000000..09b4f99
+--- /dev/null
++++ b/scripts/world/moving_target.gd
+@@ -0,0 +1,95 @@
++extends AnimatableBody2D
++
++signal objective_hit(target: Node)
++
++const TARGET_RADIUS: float = 14.0
++
++@export var track_center_x: float = 300.0
++@export_range(0.0, 120.0, 1.0) var track_half_width: float = 40.0
++@export_range(1.0, 180.0, 1.0) var movement_speed: float = 36.0
++@export var starts_moving_right: bool = true
++@export var target_label: String = "ALVO"
++
++var _resolved: bool = false
++var _hit_flash_remaining: float = 0.0
++var _track_direction: float = 1.0
++
++func _ready() -> void:
++	add_to_group(&"room_objective_target")
++	_track_direction = 1.0 if starts_moving_right else -1.0
++	var label := get_node_or_null("NameLabel") as Label
++	if label != null:
++		label.text = target_label
++	queue_redraw()
++
++func _physics_process(delta: float) -> void:
++	if _resolved:
++		return
++	position.x += _track_direction * movement_speed * delta
++	var left_edge := track_center_x - track_half_width
++	var right_edge := track_center_x + track_half_width
++	if position.x >= right_edge:
++		position.x = right_edge
++		_track_direction = -1.0
++	elif position.x <= left_edge:
++		position.x = left_edge
++		_track_direction = 1.0
++
++func _process(delta: float) -> void:
++	if _hit_flash_remaining <= 0.0:
++		return
++	_hit_flash_remaining = maxf(_hit_flash_remaining - delta, 0.0)
++	queue_redraw()
++
++func take_damage(_amount: int, _source: Node = null) -> bool:
++	return false
++
++func take_direct_projectile_impact(
++	amount: int, source: Node, _incoming_direction: Vector2, _surface_normal: Vector2
++) -> bool:
++	if _resolved or amount <= 0:
++		return false
++	var ball := source as RicochetBall
++	if ball == null or not ball.is_primary_projectile():
++		return false
++	_resolved = true
++	_hit_flash_remaining = 0.2
++	set_physics_process(false)
++	var label := get_node_or_null("NameLabel") as Label
++	if label != null:
++		label.text = "ACERTO"
++	var collision := get_node_or_null("CollisionShape2D") as CollisionShape2D
++	if collision != null:
++		collision.set_deferred("disabled", true)
++	objective_hit.emit(self)
++	queue_redraw()
++	return true
++
++func _draw() -> void:
++	var ring_color := Color("#53D5B2") if not _resolved else Color("#7B8990")
++	var fill_color := Color("#173F3D") if not _resolved else Color("#303A40")
++	if _hit_flash_remaining > 0.0:
++		ring_color = Color("#D7FFF2")
++	draw_circle(Vector2.ZERO, TARGET_RADIUS, fill_color)
++	draw_arc(Vector2.ZERO, TARGET_RADIUS, 0.0, TAU, 24, ring_color, 3.0, true)
++	draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 16, ring_color, 2.0, true)
++	draw_line(Vector2(-4.0, 0.0), Vector2(4.0, 0.0), ring_color, 2.0, true)
++	draw_line(Vector2(0.0, -4.0), Vector2(0.0, 4.0), ring_color, 2.0, true)
++	if not _resolved:
++		draw_colored_polygon(PackedVector2Array([Vector2(-TARGET_RADIUS - 5.0, -5.0), Vector2(-TARGET_RADIUS - 1.0, 0.0), Vector2(-TARGET_RADIUS - 5.0, 5.0)]), ring_color)
++		draw_colored_polygon(PackedVector2Array([Vector2(TARGET_RADIUS + 5.0, -5.0), Vector2(TARGET_RADIUS + 1.0, 0.0), Vector2(TARGET_RADIUS + 5.0, 5.0)]), ring_color)
++
++func configure_track(
++	center_x: float, center_y: float, half_width: float, speed: float,
++	moving_right: bool, label: String
++) -> bool:
++	if is_inside_tree() or half_width < 0.0 or speed <= 0.0:
++		return false
++	track_center_x = center_x
++	track_half_width = half_width
++	movement_speed = speed
++	starts_moving_right = moving_right
++	target_label = label
++	position = Vector2(center_x, center_y)
++	_track_direction = 1.0 if moving_right else -1.0
++	return true

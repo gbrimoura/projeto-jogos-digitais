@@ -1,0 +1,300 @@
+extends Node
+
+## QA headless do segundo andar. Parte A percorre a run (seed fixa) emitindo a progressão
+## de cada sala, sem vitória/derrota (evita gravar recompensa no save). Parte B faz um
+## duelo controlado com o Regente numa arena avulsa.
+
+const SUBSTATION_BG := "res://assets/floor2/environment/subestacao.png"
+const SEEDS: Array[int] = [4242, 90210]
+var _capture_dir: String = OS.get_environment("QA2_CAPTURE")
+
+var _started := false
+var _failures: Array[String] = []
+var _checks := 0
+var _keep_alive: Player
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_main()
+
+func check(condition: bool, label: String) -> void:
+	_checks += 1
+	if condition:
+		print("  OK   ", label)
+	else:
+		print("  FAIL ", label)
+		_failures.append(label)
+
+func frames(count: int) -> void:
+	for i in count:
+		if is_instance_valid(_keep_alive) and _keep_alive.health != null and not _keep_alive.health.is_dead:
+			if _keep_alive.health.current_health < _keep_alive.health.maximum_health:
+				_keep_alive.health.heal(99)
+		await get_tree().process_frame
+
+func _main() -> void:
+	var seeds: Array[int] = SEEDS.duplicate() if _capture_dir == "" else ([4242] as Array[int])
+	for run_seed in seeds:
+		await _walk_run(run_seed)
+	await _duel()
+	print("QA2 RESULT checks=%d failures=%d" % [_checks, _failures.size()])
+	for failure in _failures:
+		print("QA2 FAILURE: ", failure)
+	get_tree().quit(1 if _failures.size() > 0 else 0)
+
+func _context() -> String:
+	var soundtrack := get_tree().root.get_node_or_null("SeleniteSoundtrack")
+	if soundtrack == null:
+		return "?"
+	return String(soundtrack.get("_last_context")) + " | " + String(soundtrack.get("_active_path")).get_file()
+
+func _walk_run(run_seed: int) -> void:
+	print("=== RUN seed=%d ===" % run_seed)
+	var packed := load("res://run_root.tscn") as PackedScene
+	var run := packed.instantiate()
+	run.set("run_seed", run_seed)
+	run.set("randomize_run_seed", false)
+	get_tree().root.add_child(run)
+	get_tree().current_scene = run
+	var last_room: Node = null
+	var visited := 0
+	var guard := 0
+	while guard < 6000:
+		guard += 1
+		await frames(1)
+		var room: Node = run.get("current_room_instance")
+		if not is_instance_valid(room) or not room.is_inside_tree() or bool(run.get("transition_pending")) or room == last_room:
+			continue
+		if get_tree().paused:
+			continue
+		last_room = room
+		visited += 1
+		_keep_alive = room.get_node_or_null("Player") as Player
+		await frames(45)
+		var floor_index: int = int(run.get("current_floor"))
+		var room_index: int = int(run.get("current_room"))
+		var kind := String(run.call("_current_room_kind"))
+		var tag := "F%d S%02d %s" % [floor_index, int(run.get("current_stage_index")), kind]
+		var scene_name := room.scene_file_path.get_file()
+		var enemies: Array[String] = []
+		var all_variant := true
+		var none_variant := true
+		for enemy in get_tree().get_nodes_in_group("combat_enemy"):
+			if not room.is_ancestor_of(enemy):
+				continue
+			var variant := String(enemy.get_meta(&"floor2_variant", &""))
+			enemies.append("%s[L%d%s]" % [String(enemy.get("display_name")), int(enemy.get("enemy_level")), ("/" + variant) if variant != "" else ""])
+			if enemy is TrainingTarget or enemy is RivetWorker:
+				if variant == "":
+					all_variant = false
+				else:
+					none_variant = false
+		var bg := room.get_node_or_null("SandboxVisual/FactoryFloorBackground") as Sprite2D
+		var bg_path := bg.texture.resource_path if bg != null and bg.texture != null else "-"
+		var floor_visual := room.get_node_or_null("Floor/Visuals/FactorySurfaceVisual")
+		var surface_theme := bool(floor_visual.get("substation_theme")) if floor_visual != null else false
+		var music := _context()
+		if _capture_dir != "" and (int(run.get("current_stage_index")) == 1 or kind == "boss"):
+			await _capture("run_F%d_S%02d_%s" % [floor_index, int(run.get("current_stage_index")), kind])
+		print("%s scene=%s room_floor=%d bg=%s substation_surface=%s music=%s enemies=%s" % [
+			tag, scene_name, int(room.call("get_floor_index")) if room.has_method("get_floor_index") else -1,
+			bg_path.get_file(), surface_theme, music, ", ".join(enemies)])
+		if floor_index == 2:
+			check(int(room.call("get_floor_index")) == 2, tag + ": sala reporta andar 2")
+			if kind == "boss":
+				check(scene_name == "arena_regente.tscn", tag + ": arena do Regente")
+				check(music.begins_with("regente"), tag + ": música do Regente")
+				check(bool(run.call("_is_final_boss")), tag + ": chefe final da run")
+				var regente := room.get_node_or_null("RegenteCobre")
+				check(regente != null, tag + ": Regente presente")
+				var relay_count := 0
+				for relay in get_tree().get_nodes_in_group("substation_relay"):
+					if room.is_ancestor_of(relay):
+						relay_count += 1
+				check(relay_count == 3, tag + ": 3 relés")
+				check(regente != null and int(regente.get("enemy_level")) == 22, tag + ": nível 22 do Regente")
+			else:
+				check(bg_path == SUBSTATION_BG, tag + ": fundo da Subestação")
+				check(surface_theme, tag + ": superfícies da Subestação")
+				check(music.begins_with("substation"), tag + ": música Pulso dos Relés")
+				if kind == "combat":
+					check(all_variant, tag + ": todos os inimigos base viraram variantes")
+		else:
+			if kind == "boss":
+				check(scene_name == "arena_supervisor.tscn", tag + ": arena do Supervisor no andar 1")
+				check(not bool(run.call("_is_final_boss")), tag + ": Supervisor não encerra a run")
+				check(music.begins_with("supervisor"), tag + ": música do Supervisor")
+			else:
+				check(bg_path != SUBSTATION_BG and not surface_theme, tag + ": tema do andar 1 preservado")
+				check(none_variant, tag + ": sem variantes no andar 1")
+				check(music.begins_with("first_floor"), tag + ": música do andar 1")
+		if floor_index == 2 and kind == "boss":
+			break
+		room.process_mode = Node.PROCESS_MODE_DISABLED
+		room.emit_signal("run_progression_ready", int(room.call("get_managed_transition_token")))
+	check(visited == 26, "seed %d: 26 etapas visitadas (2×(10 combates + 2 lojas + chefe)) — visitou %d" % [run_seed, visited])
+	_keep_alive = null
+	get_tree().paused = false
+	get_tree().current_scene = null
+	run.queue_free()
+	await frames(3)
+
+func _duel() -> void:
+	print("=== DUELO controlado com o Regente ===")
+	var arena := (load("res://scenes/boss/arena_regente.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(arena)
+	get_tree().current_scene = arena
+	await frames(60)
+	_keep_alive = arena.get_node_or_null("Player") as Player
+	var regente := arena.get_node_or_null("RegenteCobre") as RegenteCobre
+	check(regente != null, "duelo: Regente instanciado")
+	if regente == null:
+		return
+	check(_context().begins_with("regente"), "duelo: música do Regente na arena avulsa (%s)" % _context())
+	var relays: Array[SubstationRelay] = []
+	for relay in get_tree().get_nodes_in_group("substation_relay"):
+		relays.append(relay as SubstationRelay)
+	check(relays.size() == 3, "duelo: 3 relés")
+	for relay_index in relays.size():
+		relays[relay_index].tripped.connect(func(_r: Node) -> void:
+			var movers: Array[String] = []
+			for node in get_tree().root.find_children("*", "", true, false):
+				if node is RicochetBall or node is HostileRivet:
+					movers.append("%s@%s friendly=%s" % [node.get_class() if not node.get_script() else node.get_script().resource_path.get_file(), (node as Node2D).global_position.round(), node.get("_is_friendly")])
+			print("  [diag] relé %d desarmou; projéteis: %s" % [relay_index, movers]))
+	# Congela a bola real do jogador: o duelo controla quem desarma os relés.
+	for live_ball in arena.find_children("*", "", true, false):
+		if live_ball is RicochetBall:
+			live_ball.process_mode = Node.PROCESS_MODE_DISABLED
+	var ball := (load("res://scenes/ricochet_ball.tscn") as PackedScene).instantiate()
+	ball.process_mode = Node.PROCESS_MODE_DISABLED
+	arena.add_child(ball)
+	(ball as Node2D).global_position = Vector2(-500, -500)
+	var spark_owner := Node2D.new()
+	spark_owner.add_to_group("player")
+	arena.add_child(spark_owner)
+	var defeated := [false]
+	var overload_balance := [0]
+	regente.overload_started.connect(func(_d: float) -> void: overload_balance[0] += 1)
+	regente.overload_ended.connect(func() -> void: overload_balance[0] -= 1)
+	regente.defeated.connect(func() -> void: defeated[0] = true)
+	var states_seen := {}
+	var sample := func() -> void:
+		if is_instance_valid(regente):
+			states_seen[RegenteCobre.State.keys()[regente._state]] = true
+
+	var saved_start := regente._beam_start
+	var saved_end := regente._beam_end
+	regente._beam_start = Vector2(0, 0)
+	regente._beam_end = Vector2(100, 0)
+	check(regente._beam_overlaps_rect(Rect2(45, -5, 10, 10)), "feixe: acerta retângulo sobre a faixa")
+	check(regente._beam_overlaps_rect(Rect2(40, 8, 10, 10)), "feixe: acerta borda dentro da meia-largura")
+	check(not regente._beam_overlaps_rect(Rect2(40, 9.5, 10, 10)), "feixe: não acerta fora da meia-largura")
+	check(not regente._beam_overlaps_rect(Rect2(101, 1, 10, 10)), "feixe: não acerta além da ponta reta (achado R1)")
+	regente._beam_start = Vector2(0, 0)
+	regente._beam_end = Vector2(100, 100)
+	check(not regente._beam_overlaps_rect(Rect2(60, 20, 10, 10)), "feixe diagonal: canto fora da faixa")
+	check(regente._beam_overlaps_rect(Rect2(45, 45, 10, 10)), "feixe diagonal: centro na faixa")
+	regente._beam_start = saved_start
+	regente._beam_end = saved_end
+	check(not regente.take_damage(1, ball), "escudo: bola não causa dano com relés energizados")
+	check(regente.health == 72, "escudo: vida segue 72")
+	check(not regente.take_damage(5, null), "escudo: dano sem fonte é recusado")
+
+	var cycle := 0
+	while is_instance_valid(regente) and not defeated[0] and cycle < 8:
+		cycle += 1
+		# Espera os relés energizarem, observando ataques no meio-tempo.
+		var waited := 0
+		while waited < 900:
+			var ready := true
+			for relay in relays:
+				if not relay.is_energized():
+					ready = false
+			if ready and regente._state != RegenteCobre.State.PHASE_TRANSITION:
+				break
+			await frames(1)
+			sample.call()
+			waited += 1
+		await _observe(regente, sample, 150)
+		if _capture_dir != "" and cycle <= 2:
+			await _capture("duel_cycle%d_pre" % cycle)
+		var hp_before := regente.health
+		var phase_two_before := regente._phase_two
+		if phase_two_before and cycle == 4:
+			check(relays[0].take_damage(1, ball), "fase 2: relé desarma")
+			await _observe(regente, sample, 60 * 7 - 6)
+			check(not relays[0].is_energized(), "fase 2: relé ainda desligado aos 6,9 s")
+			await _observe(regente, sample, 12)
+			check(relays[0].is_energized(), "fase 2: relé rearma sozinho em 7,0 s com aviso incluído (achado R1)")
+		for index in relays.size():
+			var source: Node = spark_owner if index == 1 and cycle == 2 else ball
+			check(relays[index].take_damage(1, source), "ciclo %d: relé %d desarma (%s)" % [cycle, index, "faísca devolvida" if source == spark_owner else "bola"])
+			if index == 0:
+				check(not relays[index].take_damage(1, ball), "ciclo %d: relé desarmado ignora novo acerto" % cycle)
+		check(regente._state == RegenteCobre.State.OVERLOAD, "ciclo %d: sobrecarga com 3 relés" % cycle)
+		if _capture_dir != "" and cycle == 1:
+			await _capture("duel_overload")
+		var accepted := 0
+		var hits := 0
+		while is_instance_valid(regente) and regente._state == RegenteCobre.State.OVERLOAD and hits < 12:
+			sample.call()
+			if regente.take_damage(3, ball):
+				accepted += 1
+			hits += 1
+			await frames(9)
+		if not is_instance_valid(regente) or defeated[0]:
+			check(hp_before <= 12, "derrota: só cai na última sobrecarga")
+			break
+		var lost := hp_before - regente.health
+		print("  ciclo %d: vida %d -> %d, fase2=%s, estado=%s" % [cycle, hp_before, regente.health, regente._phase_two, RegenteCobre.State.keys()[regente._state]])
+		check(lost == 12, "ciclo %d: teto de 12 de dano por sobrecarga (perdeu %d)" % [cycle, lost])
+		if not phase_two_before and regente._phase_two:
+			check(regente.health == 36, "fase 2: vida travada em 36")
+			check(regente._state == RegenteCobre.State.PHASE_TRANSITION, "fase 2: transição de 1 s")
+			check(not regente.take_damage(3, ball), "fase 2: imune durante a transição")
+			await _observe(regente, sample, 40)
+			check(regente._state == RegenteCobre.State.PHASE_TRANSITION, "fase 2: ainda em transição aos ~0,82 s")
+			check(not relays[0].take_damage(1, ball), "fase 2: relé não aceita desarme durante a transição (achado R1)")
+		else:
+			var overload_wait := 0
+			while is_instance_valid(regente) and regente._state == RegenteCobre.State.OVERLOAD and overload_wait < 400:
+				await frames(1)
+				overload_wait += 1
+			var expected := 2.6 if regente._phase_two else 3.2
+			var elapsed := float(hits * 9 + overload_wait) / 60.0
+			check(absf(elapsed - expected) < 0.1, "ciclo %d: sobrecarga dura %.1f s (medido %.2f)" % [cycle, expected, elapsed])
+			var arming := true
+			for relay in relays:
+				if relay.state != SubstationRelay.RelayState.ARMING:
+					arming = false
+			check(arming, "ciclo %d: relés em aviso de rearme após a sobrecarga" % cycle)
+			check(not relays[0].take_damage(1, ball), "ciclo %d: relé em aviso não aceita acerto" % cycle)
+	await frames(5)
+	check(defeated[0], "derrota: sinal defeated emitido")
+	check(overload_balance[0] == 0, "derrota: overload_started e overload_ended equilibrados (saldo %d)" % overload_balance[0])
+	check(not is_instance_valid(regente), "derrota: Regente removido")
+	var offline := true
+	for relay in relays:
+		if is_instance_valid(relay) and relay.state != SubstationRelay.RelayState.OFFLINE:
+			offline = false
+	check(offline, "derrota: relés desligados")
+	var combat_room := arena.get_node_or_null("CombatRoom") as CombatRoom
+	await frames(10)
+	check(combat_room != null and combat_room.room_is_cleared, "derrota: sala marcada como concluída")
+	print("  estados observados: ", states_seen.keys())
+	for state_name in ["BEAM_WARNING", "BEAM_ACTIVE", "CLAW_WARNING", "SPARK_WARNING", "RECOVERY", "OVERLOAD", "PHASE_TRANSITION"]:
+		check(states_seen.has(state_name), "ataques: estado %s ocorreu" % state_name)
+	_keep_alive = null
+
+func _observe(regente: RegenteCobre, sample: Callable, count: int) -> void:
+	for i in count:
+		await frames(1)
+		sample.call()
+
+func _capture(file_name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	if image != null:
+		image.save_png(_capture_dir.path_join(file_name + ".png"))
+		print("  CAPTURA ", file_name)

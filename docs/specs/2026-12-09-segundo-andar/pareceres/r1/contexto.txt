@@ -1,0 +1,770 @@
+===== CONTEXTO: docs/specs/2026-12-09-segundo-andar/spec.md =====
+# Segundo andar — Subestação de Relés · especificação
+
+9 de dezembro de 2026. Estado: **em implementação**.
+
+## Origem
+
+- Arte, música e demonstrações: pacote da Subestação de Relés (`Documents/Codex/2026-12-06/selenite-tower-artes-segundo-andar`), revisão mais recente em `work/opus-preview/assets/floor2/`. O handoff `outputs/Selenite-Tower-Handoff-Claude.md` registra que a integração jogável e o balanceamento estavam pendentes.
+- O GDD jogável cobre somente o primeiro andar. Tema, elenco e regras abaixo são **decisões do usuário em 09/12/2026** ou **propostas desta implementação**, marcadas como tal. Nada aqui vira regra geral do jogo sem nova confirmação.
+
+## Decisões confirmadas pelo usuário (09/12/2026)
+
+| Tema | Decisão |
+| --- | --- |
+| Estrutura da run | Dois andares com a mesma estrutura: 10 combates, lojas após os combates 3 e 7 e chefe. A vitória da run passa a ser derrotar o chefe do segundo andar. |
+| Sentinela de Relé e Arco-Volta | Variantes dos inimigos atuais. A Sentinela usa a IA corpo a corpo do Tranca-Lata. O Arco-Volta usa a IA de tiro do Cospe-Rebite e se apresenta suspenso. |
+| Regente de Cobre | Chefe com mecânica própria, proposta nesta spec. |
+
+## Tema do andar (proposta de implementação)
+
+- O descritor de sala ganha `floor`. `Main` aplica o tema do andar 2 quando `floor == 2`: fundo `subestacao.png` (576×324, escala 2×), paredes, teto e superfícies desenhados com `estrutura.png` (grade 7×4: linha 0 borda superior, linhas 1–2 face, linha 3 acabamento inferior; coluna 0 e 6 são tampas, 1–5 miolos).
+- Geometria, colisão, famílias de sala, portas e validações de rota permanecem as do andar 1.
+- Música: `pulso-dos-reles.ogg` nas salas e lojas do andar 2; `regente-de-cobre.ogg` na arena do Regente. O andar 1 mantém seu roteamento.
+
+## Inimigos comuns do andar 2
+
+Os dois são reskins dos nós autorais da sala (`TrainingTarget` e `RivetWorker`) e dos reforços, aplicados antes de `configure_level`. Escalonamento por nível continua o do jogo (o andar 2 começa no nível 12).
+
+| Inimigo | Base | Mudanças (proposta) |
+| --- | --- | --- |
+| Sentinela de Relé | Tranca-Lata | Nome, sprite (`idle`, `walk`, `telegraph`→preparação/ativo, `hit_disabled`→impacto/recuperação/desativado; pulos reutilizam `idle`/`walk`), raio do ataque 150 (140 no andar 1). |
+| Arco-Volta | Cospe-Rebite | Nome, sprite (`telegraph`→mira/disparo, `hit_disabled`→recuperação), oscilação vertical de 3 px no visual, rebite a 460 px/s (400) e preparação 0,58 s (0,65). O corpo físico continua apoiado na plataforma para reaproveitar a patrulha; o drone é desenhado suspenso pela origem da arte. |
+
+A variante Guarda de Eixo e o objetivo de alvos móveis continuam exclusivos do andar 1.
+
+## Regente de Cobre (proposta de mecânica)
+
+Comutador de quadro de força que se protege com a corrente de três relés da arena.
+
+### Relés
+
+- Três relés fixos na arena: esquerda alta, centro alto e direita alta. São alvos `damageable` sem pertencer a `combat_enemy`.
+- Um acerto da bola ou de uma faísca devolvida pela raquete **desarma** o relé.
+- Enquanto houver relé energizado, o Regente está **blindado**: a bola ricocheteia sem dano, com o som de escudo.
+- Quando os três estão desarmados, o Regente entra em **sobrecarga**: fica parado com a carcaça aberta (`hit_disabled`) por 3,2 s (2,6 s na fase 2). Nesse período aceita dano da bola e de faíscas devolvidas, até 12 pontos por sobrecarga, com intervalo de 0,13 s entre acertos.
+- Ao fim da sobrecarga os relés reenergizam após 0,8 s de aviso.
+- Fase 2: um relé desarmado se reenergiza sozinho após 7 s se a sobrecarga não começar.
+
+### Ataques (telegrafados)
+
+| Ataque | Fase | Aviso | Efeito |
+| --- | --- | --- | --- |
+| Arco de comutação | 1 e 2 | 0,9 s (0,7 s na fase 2) de linha fina entre a coroa e o relé energizado mais próximo do jogador; sem relé energizado, a linha mira o jogador | Feixe de 0,3 s com 1 de dano a quem tocar o segmento |
+| Garra no chão | 1 e 2 | 0,7 s de pose de preparação e faixa no piso | Duas ondas partem dos pés para os dois lados a 420 px/s, 40 px de altura, 1 de dano; pular evita |
+| Faíscas de cobre | 2 | 0,6 s de mira | Três faíscas (rebites hostis) em leque; podem ser rebatidas. Faísca devolvida desarma relé ou fere o Regente em sobrecarga |
+
+- Vida 72; fase 2 a partir de 36 (o acerto que cruza o limiar para em 36 e dispara a transição de 1 s, sem dano durante a transição).
+- Movimento: caminha devagar no piso entre x 420 e 732 quando ocioso.
+- Sem reforços.
+- Derrota: `defeated`, limpeza de faíscas e ondas, `queue_free()` — mesmo contrato do Supervisor para `CombatRoom`, HUD e música.
+
+## Fora do escopo
+
+- Balanceamento por playtest humano, mix final das faixas com os efeitos, retrato definitivo para o HUD (usa recorte do primeiro quadro), detalhes de `detalhes.png` no cenário, consequência narrativa da derrota do Regente.
+
+===== CONTEXTO: scripts/projectile/hostile_rivet.gd (linhas 1-60 e 110-175) =====
+class_name HostileRivet
+extends CharacterBody2D
+
+const CombatFeedbackScript = preload("res://scripts/feedback/combat_feedback.gd")
+
+signal finished(reason: String)
+
+@export var is_parryable: bool = true
+
+@onready var _visuals: Node2D = $Visuals
+@onready var _collision_shape: CollisionShape2D = $CollisionShape2D
+
+var _source: Node
+var _source_instance_id: int = 0
+var _damage: int = 1
+var _lifetime_remaining: float = 2.0
+var _launch_speed: float = 0.0
+var _has_launched: bool = false
+var _has_finished: bool = false
+var _stop_sweep_requested: bool = false
+var _is_friendly: bool = false
+var _damaged_targets: Dictionary = {}
+var _racket_controller: Node
+var _last_parry_swing_id: int = -1
+var _parry_release_pending: bool = false
+
+func _ready() -> void:
+	if not is_parryable:
+		_visuals.modulate = Color("#c9a1e8")
+
+func launch(direction: Vector2, source: Node, speed: float, damage: int, lifetime: float) -> void:
+	if _has_launched or _has_finished:
+		return
+	var normalized_direction := direction.normalized()
+	if normalized_direction.is_zero_approx():
+		normalized_direction = Vector2.LEFT
+	_source = source
+	_source_instance_id = source.get_instance_id() if is_instance_valid(source) else 0
+	_damage = maxi(damage, 0)
+	_lifetime_remaining = maxf(lifetime, 0.01)
+	_launch_speed = maxf(speed, 0.0)
+	velocity = normalized_direction * _launch_speed
+	_has_launched = true
+	_stop_sweep_requested = false
+	_visuals.rotation = normalized_direction.angle()
+	if is_instance_valid(source) and not source.is_in_group("player"):
+		GameAudio.play_world(&"enemy_fire", global_position, 1200.0, 0.0, self)
+
+func cancel() -> void:
+	_finish("cancelled")
+
+## Synchronous and callback-safe; final removal belongs to post-flush cleanup.
+func request_stop_sweep() -> void:
+	_stop_sweep_requested = true
+
+func _physics_process(delta: float) -> void:
+	if not _has_launched or _has_finished or _stop_sweep_requested:
+		return
+	_update_parry_release_lock()
+	var motion_time := minf(delta, _lifetime_remaining)
+[...]
+		global_position,
+		motion,
+		_projectile_radius(),
+		0.0,
+		segment_duration,
+		_last_parry_swing_id,
+		_parry_release_pending
+	)
+	return hit if hit is Dictionary else {}
+
+func _apply_parry(parry_hit: Dictionary) -> void:
+	var parry_position := global_position
+	var parry_scene_root := get_tree().current_scene
+	var direction := Vector2(parry_hit.get("direction", Vector2.ZERO)).normalized()
+	if direction.is_zero_approx():
+		direction = Vector2.LEFT
+	_is_friendly = true
+	var controller := _find_racket_controller()
+	var player: Node = controller.get_parent() if controller != null else null
+	if player != null:
+		_source = player
+		_source_instance_id = player.get_instance_id()
+	_last_parry_swing_id = int(parry_hit.get("swing_id", -1))
+	_parry_release_pending = true
+	velocity = direction * _launch_speed
+	_visuals.rotation = direction.angle()
+	_visuals.modulate = Color("#77e7bd")
+	collision_mask = 9 # World (1) + Damageable (8); deliberately excludes Player (2).
+	CombatFeedbackScript.enqueue(
+		parry_scene_root,
+		parry_position,
+		CombatFeedbackScript.EffectKind.PARRY,
+		Vector2.ZERO,
+		0.0,
+		null,
+		-1,
+		self
+	)
+	_notify_parry_success(_last_parry_swing_id)
+
+func _apply_impact(collider: Object, impact_position: Vector2) -> void:
+	if _damage <= 0 or not collider is Node:
+		return
+	var target := collider as Node
+	var target_id := target.get_instance_id()
+	if target_id == _source_instance_id or _damaged_targets.has(target_id):
+		return
+	if _is_friendly:
+		if not target.is_in_group("damageable") or not target.has_method("take_damage"):
+			return
+	elif not target.is_in_group("player") or not target.has_method("take_damage"):
+		return
+	_damaged_targets[target_id] = true
+	var valid_source: Node = _source if is_instance_valid(_source) else null
+	var feedback_scene_root := get_tree().current_scene
+	var damage_result: Variant = target.call("take_damage", _damage, valid_source)
+	if _is_friendly and typeof(damage_result) == TYPE_BOOL and bool(damage_result):
+		CombatFeedbackScript.enqueue(
+			feedback_scene_root,
+			impact_position,
+			CombatFeedbackScript.EffectKind.ENEMY_HIT,
+			Vector2.ZERO,
+			0.0,
+			null,
+			CombatFeedbackScript.accepted_hit_sound_kind(target),
+			self
+
+===== CONTEXTO: scripts/world/main.gd (configure_run_managed, linhas 1225-1300) =====
+func configure_run_managed(
+	shared_build: RunBuild,
+	offer_build_upgrade: bool,
+	requested_seed: int = 0,
+	room_descriptor: Dictionary = {},
+	enemy_level_config: EnemyLevelConfigResource = DEFAULT_ENEMY_LEVEL_CONFIG
+) -> bool:
+	if is_inside_tree() or shared_build == null:
+		return false
+	if _run_controller_managed:
+		var same_request := _managed_room_descriptor == room_descriptor and _managed_run_build == shared_build \
+			and reward_enabled == (offer_build_upgrade and StringName(room_descriptor.get("room_kind", &"combat")) != &"shop") and room_layout_seed == requested_seed \
+			and _managed_enemy_level_config == enemy_level_config
+		return same_request and (not authored_layout_enabled or is_authored_layout_valid())
+	if _authored_layout_prepared:
+		return false
+	var managed_exit_door := get_node_or_null("ExitDoor")
+	if managed_exit_door == null or not managed_exit_door.has_signal("transition_requested"):
+		return false
+	if room_descriptor.is_empty():
+		return _fail_authored_layout("descritor gerenciado ausente")
+	if enemy_level_config == null:
+		return _fail_authored_layout("configuração de nível de inimigos ausente")
+	var descriptor_error := _managed_descriptor_error(requested_seed, room_descriptor)
+	if not descriptor_error.is_empty():
+		return _fail_authored_layout(descriptor_error)
+	if _floor_from_descriptor(room_descriptor) == SUBSTATION_FLOOR:
+		# Antes de configure_level, para que o nível escale a base da variante.
+		Floor2Variants.apply_to_room(self)
+	if not _configure_managed_enemy_levels(room_descriptor, enemy_level_config):
+		return false
+	_run_controller_managed = true
+	_managed_room_descriptor = room_descriptor.duplicate(true)
+	_managed_run_build = shared_build
+	_managed_enemy_level_config = enemy_level_config
+	reward_enabled = offer_build_upgrade and StringName(room_descriptor.get("room_kind", &"combat")) != &"shop"
+	room_layout_seed = requested_seed
+	if fixed_boss_arena:
+		var fixed_exit := get_node_or_null("ExitDoor")
+		if fixed_exit != null and fixed_exit.has_method("configure_managed_orientation"):
+			fixed_exit.call("configure_managed_orientation", Vector2i.RIGHT, 496.0, true)
+	if authored_layout_enabled and not prepare_authored_layout():
+		return false
+	if _is_shop_stage():
+		if not _remove_shop_enemies_before_tree():
+			return _fail_authored_layout("inimigos da loja não puderam ser removidos após validar o layout")
+	elif authored_layout_enabled and StringName(room_descriptor.get("room_kind", &"combat")) == &"combat":
+		var target_requested := StringName(room_descriptor.get("room_objective", &"")) == &"moving_targets"
+		_target_objective_active = target_requested and _configure_target_objective()
+		if target_requested and not _target_objective_active:
+			push_warning(
+				"Main: objetivo de alvos indisponível para a seed %d; usando combate padrão."
+				% room_layout_seed
+			)
+		if not _target_objective_active:
+			_configure_ranged_enemy_variant(StringName(room_descriptor.get("ranged_enemy_variant", &"")))
+			_configure_combat_group(enemy_level_config)
+	return true
+
+func _configure_ranged_enemy_variant(variant: StringName) -> void:
+	if variant == &"":
+		return
+	var ranged := get_node_or_null("RivetWorker") as RivetWorker
+	if ranged == null:
+		push_warning("Main: variante de inimigo ignorada; Cospe-Rebite autoral ausente.")
+		return
+	var guard := SHAFT_GUARD_SCENE.instantiate() as RivetWorker
+	if guard == null or guard.get_script() != ShaftGuardScript \
+		or not bool(guard.call("configure_variant", variant)) \
+		or not guard.configure_level(int(_managed_room_descriptor.get("enemy_level", 1)), _managed_enemy_level_config):
+		if guard != null:
+			guard.free()
+		push_warning("Main: variante de Guarda de Eixo indisponível; mantendo Cospe-Rebite padrão.")
+		return
+	var child_index := ranged.get_index()
+	guard.name = ranged.name
+
+===== CONTEXTO: scripts/world/main.gd (_add_worker_on_safe_platform) =====
+func _add_worker_on_safe_platform(
+	rng: RandomNumberGenerator,
+	level_config: EnemyLevelConfigResource,
+	level: int,
+	player_spawn: Vector2,
+	occupied: Array[Vector2],
+	index: int
+) -> RivetWorker:
+	var encounter := get_node_or_null("CombatRoom") as CombatRoom
+	var extra := EXTRA_WORKER_SCENE.instantiate() as RivetWorker
+	if extra == null:
+		return null
+	if get_floor_index() == SUBSTATION_FLOOR:
+		Floor2Variants.apply_arco_volta(extra)
+	if not extra.configure_level(level, level_config):
+		extra.free()
+		return null
+	extra.name = "RivetWorkerReinforcement%d" % (index + 1)
+	add_child(extra)
+	var footprint := _body_aabb(extra, true)
+	if not bool(footprint.get("valid", false)):
+		extra.free()
+		return null
+	var body_rect: Rect2 = footprint["rect"]
+	var patrol_half_width := 64.0
+	var candidates: Array[Vector2] = []
+	var platforms: Array = _prepared_platform_rects.keys()
+	platforms.sort()
+	for platform_name in platforms:
+		var support := get_node_or_null(NodePath(String(platform_name))) as SolidPlatform
+		if support == null:
+			continue
+		var rect: Rect2 = _prepared_platform_rects[platform_name]
+		if rect.size.x < patrol_half_width * 2.0 + 16.0:
+			continue
+		for shift: float in [-16.0, 0.0, 16.0]:
+			var point := Vector2(rect.get_center().x + shift, rect.position.y - body_rect.end.y)
+			if point.x - patrol_half_width < 64.0 or point.x + patrol_half_width > 1088.0:
+				continue
+			if point.x - patrol_half_width < rect.position.x or point.x + patrol_half_width > rect.end.x:
+				continue
+
+===== CONTEXTO: scripts/world/training_target.gd (exports e configure_level) =====
+const JUMP_MAX_FLIGHT_TIME: float = 2.0
+const JUMP_GRAVITY: float = 1400.0
+const JUMP_MAX_SEGMENT: float = 8.0
+const JUMP_SAFE_MARGIN: float = 0.08
+const PLAYER_ESCAPE_SPEED: float = 48.0
+const PURSUIT_REPLAN_INTERVAL: float = 0.30
+const MELEE_LEAD_TIME: float = 0.22
+const MELEE_LEAD_LIMIT: float = 48.0
+
+const PURSUIT_DIRECTION_DEADZONE: float = 5.0
+const PURSUIT_EDGE_CLEARANCE: float = 96.0
+const PURSUIT_STUCK_TIMEOUT: float = 0.65
+const PURSUIT_EDGE_BLOCK_TIME: float = 1.5
+const SHOCKWAVE_VISUAL_DURATION: float = 0.175
+const SHOCKWAVE_RECOVERY_TAIL: float = 0.035
+
+@export var display_name: String = "Tranca-Lata"
+@export_range(1, 100, 1) var max_health: int = 6
+@export_range(0.0, 1.0, 0.01) var flash_duration: float = 0.12
+@export_range(16.0, 400.0, 1.0) var attack_radius: float = 140.0
+@export var attack_center_offset: Vector2 = Vector2.ZERO
+@export_range(0.05, 3.0, 0.01) var windup_duration: float = 0.65
+@export_range(0.05, 1.0, 0.01) var active_window: float = 0.14
+@export_range(1, 100, 1) var attack_damage: int = 1
+@export_range(0.05, 5.0, 0.01) var recovery_duration: float = 1.4
+@export_range(0.0, 0.5, 0.01) var recovery_fade_duration: float = 0.18
+
+@export_group("Spawn")
+## Posiciona o inimigo automaticamente em cima de uma plataforma da sala.
+@export var spawn_on_platform: bool = true
+## Distância mínima entre o inimigo e as bordas da plataforma.
+@export var edge_margin: float = 16.0
+@export var authored_support_enabled: bool = false
+@export var fixed_support_path: NodePath = NodePath("")
+@export var fallback_support_path: NodePath = NodePath("")
+
+@onready var _body_sprite: AnimatedSprite2D = $Visuals/BodySprite
+@onready var _health_fill: Polygon2D = $Visuals/HealthFill
+@onready var _name_label: Label = $Visuals/NameLabel
+@onready var _attack_visual: Node2D = $AttackAreaVisual
+@onready var _attack_dust: Node2D = $TrancaLataDust
+func configure_level(level: int, level_config: EnemyLevelConfigResource) -> bool:
+	if is_inside_tree() or level < 1 or level_config == null:
+		return false
+	if not _level_base_captured:
+		_base_max_health = maxi(max_health, 1)
+		_base_attack_damage = maxi(attack_damage, 0)
+		_base_recovery_duration = maxf(recovery_duration, 0.05)
+		_level_base_captured = true
+	enemy_level = level
+	max_health = level_config.health_for_level(_base_max_health, level)
+	attack_damage = level_config.damage_for_level(_base_attack_damage, level)
+	recovery_duration = maxf(
+		_base_recovery_duration * level_config.cooldown_multiplier_for_level(level),
+		0.05
+	)
+	return true
+
+func _ready() -> void:
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	collision_mask = PATROL_MASK
+	safe_margin = JUMP_SAFE_MARGIN
+	health = maxi(max_health, 1)
+	add_to_group("damageable")
+	add_to_group("combat_enemy")
+	_known_player = get_tree().get_first_node_in_group("player") as PhysicsBody2D
+	_name_label.text = display_name
+	if not _parent_room_allows_enemy_activation():
+		process_mode = Node.PROCESS_MODE_DISABLED
+		return
+
+	_configure_physics_queries()
+
+===== CONTEXTO: scripts/enemy/rivet_worker.gd (configure_level/_ready) =====
+func configure_level(level: int, level_config: EnemyLevelConfigResource) -> bool:
+	if is_inside_tree() or level < 1 or level_config == null:
+		return false
+	if not _level_base_captured:
+		_base_max_health = maxi(max_health, 1)
+		_base_rivet_damage = maxi(rivet_damage, 0)
+		_base_minimum_shot_interval = maxf(minimum_shot_interval, 0.1)
+		_level_base_captured = true
+	enemy_level = level
+	max_health = level_config.health_for_level(_base_max_health, level)
+	rivet_damage = level_config.damage_for_level(_base_rivet_damage, level)
+	minimum_shot_interval = maxf(
+		_base_minimum_shot_interval * level_config.cooldown_multiplier_for_level(level),
+		0.1
+	)
+	return true
+
+func _ready() -> void:
+	health = maxi(max_health, 1)
+	_name_label.text = display_name
+	add_to_group("damageable")
+	add_to_group("combat_enemy")
+	var room := get_parent()
+	if room != null and room.has_method("is_authored_layout_valid") and not bool(room.call("is_authored_layout_valid")):
+		process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	_configure_patrol_bounds()
+	_player = _find_room_player()
+	_query = PhysicsRayQueryParameters2D.new()
+	_query.collision_mask = WORLD_MASK
+	_query.collide_with_bodies = true
+	_query.collide_with_areas = false
+	_ground_query = PhysicsRayQueryParameters2D.new()
+	_ground_query.collision_mask = WORLD_MASK
+	_ground_query.collide_with_bodies = true
+	_ground_query.collide_with_areas = false
+	_rivet_shape = CircleShape2D.new()
+	_rivet_shape.radius = 6.0
+	_rivet_query = PhysicsShapeQueryParameters2D.new()
+	_rivet_query.shape = _rivet_shape
+	_rivet_query.collision_mask = WORLD_MASK
+
+===== CONTEXTO: scripts/world/run_controller.gd (_next_stage_proposal, _is_final_boss, _advance_after_room início) =====
+func _next_stage_proposal() -> Dictionary:
+	var proposed_floor: int = current_floor
+	var proposed_stage: int = current_stage_index
+	var proposed_descriptors: Array[Dictionary] = _floor_room_descriptors.duplicate(true)
+	var proposed_last_family: StringName = _last_room_family
+	if _is_boss_room():
+		proposed_floor += 1
+		proposed_stage = 1
+		var result: Dictionary = RoomRunLayout.build_floor(
+			_resolved_run_seed,
+			proposed_floor,
+			common_rooms_per_floor + 1,
+			proposed_last_family
+		)
+		if not bool(result.get("valid", false)):
+			return {
+				"valid": false,
+				"error": "ERRO: não foi possível planejar o andar %d: %s" % [proposed_floor, String(result.get("error", "topologia inválida"))],
+				"floor": proposed_floor,
+				"room": 1,
+				"stage": proposed_stage,
+				"descriptors": [],
+				"last_family": proposed_last_family,
+			}
+		proposed_descriptors.clear()
+		var combat_and_boss_descriptors: Array = result.get("rooms", [])
+		for index in range(combat_and_boss_descriptors.size()):
+			var descriptor: Dictionary = combat_and_boss_descriptors[index].duplicate(true)
+			descriptor["room_kind"] = &"boss" if index >= common_rooms_per_floor else &"combat"
+			proposed_descriptors.append(descriptor)
+		if not _insert_shop_descriptors(proposed_descriptors, proposed_floor):
+			return {
+				"valid": false,
+				"error": "ERRO: não foi possível inserir a loja na rota do próximo andar.",
+				"floor": proposed_floor,
+				"room": 1,
+				"stage": proposed_stage,
+				"descriptors": [],
+				"last_family": proposed_last_family,
+			}
+		proposed_last_family = StringName(result.get("last_family", proposed_last_family))
+	else:
+		proposed_stage += 1
+	return _stage_proposal(proposed_floor, proposed_stage, proposed_descriptors, proposed_last_family)
+
+func _commit_stage_proposal(proposal: Dictionary) -> void:
+	current_floor = int(proposal.get("floor", current_floor))
+	current_room = int(proposal.get("room", current_room))
+	current_stage_index = int(proposal.get("stage", current_stage_index))
+	_floor_room_descriptors.clear()
+	for descriptor: Dictionary in proposal.get("descriptors", []):
+		_floor_room_descriptors.append(descriptor.duplicate(true))
+	_last_room_family = StringName(proposal.get("last_family", _last_room_family))
+
+func _is_boss_room() -> bool:
+	return current_room > common_rooms_per_floor
+
+func _current_room_kind() -> StringName:
+	var descriptor_index: int = current_stage_index - 1
+	if descriptor_index < 0 or descriptor_index >= _floor_room_descriptors.size():
+		return &"combat"
+	return StringName(_floor_room_descriptors[descriptor_index].get("room_kind", &"combat"))
+
+func _is_shop_room(room: Node) -> bool:
+	return is_instance_valid(room) and room == current_room_instance and room.is_inside_tree() \
+		and _current_room_kind() == &"shop"
+
+
+func _is_final_boss() -> bool:
+	return current_floor == floors_per_run and _is_boss_room()
+
+func is_active_room_instance(room: Node) -> bool:
+func _advance_after_room(completed_room: Node, transition_token: int) -> void:
+	if not _transition_source_matches(completed_room, transition_token):
+		_present_restart_only_technical_error("ERRO: a sala concluída não está mais disponível para avançar.", _next_stage_proposal())
+		return
+
+	if _is_final_boss():
+		_run_ended = true
+		_show_victory_screen()
+		return
+
+	if transition_delay > 0.0:
+		_update_hud("SALA CONCLUÍDA. PRÓXIMA ETAPA EM %.1f s." % transition_delay)
+		var delay_timer: SceneTreeTimer = get_tree().create_timer(transition_delay)
+
+===== CONTEXTO: scripts/audio/soundtrack.gd (completo) =====
+extends Node
+
+const FALLBACK_TRACK_PATH: String = "res://assets/audio/music/first-floor-loop.ogg"
+const TRACK_PATHS: Dictionary = {
+	&"main_menu": "res://assets/audio/music/main-menu.ogg",
+	&"iris_yard": "res://assets/audio/music/iris-yard.ogg",
+	&"first_floor": "res://assets/audio/music/first-floor.ogg",
+	&"supervisor": "res://assets/audio/music/supervisor.ogg",
+	&"substation": "res://assets/floor2/audio/pulso-dos-reles.ogg",
+	&"regente": "res://assets/floor2/audio/regente-de-cobre.ogg",
+}
+const TRACK_LEVELS_DB: Dictionary = {
+	&"main_menu": -16.0,
+	&"iris_yard": -18.0,
+	&"first_floor": -23.0,
+	&"supervisor": -26.0,
+	# Nível provisório; o mix com os efeitos de combate segue pendente.
+	&"substation": -23.0,
+	&"regente": -25.0,
+}
+const SUBSTATION_FLOOR: int = 2
+const CROSSFADE_SECONDS: float = 1.1
+const SILENCE_DB: float = -60.0
+const TRACK_SCAN_INTERVAL: float = 0.3
+const FALLBACK_GAIN_OFFSET_DB: float = 4.0
+
+var _players: Array[AudioStreamPlayer] = []
+var _active_index: int = -1
+var _active_path: String = ""
+var _active_target_db: float = -23.0
+var _last_context: StringName = &""
+var _scan_elapsed: float = 0.0
+var _crossfade: Tween
+var _stream_cache: Dictionary = {}
+var _warned_missing_fallback: bool = false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for index in 2:
+		var player := AudioStreamPlayer.new()
+		player.name = "MusicPlayer%d" % index
+		player.bus = &"Master"
+		player.volume_db = SILENCE_DB
+		player.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(player)
+		_players.append(player)
+	get_tree().scene_changed.connect(_on_scene_changed)
+	_request_context_track()
+
+func _process(delta: float) -> void:
+	_scan_elapsed += delta
+	if _scan_elapsed < TRACK_SCAN_INTERVAL:
+		return
+	_scan_elapsed = 0.0
+	_request_context_track()
+
+func _on_scene_changed() -> void:
+	_request_context_track()
+
+func _request_context_track() -> void:
+	var context := _resolve_context()
+	if context.is_empty():
+		return
+	if context == _last_context:
+		return
+	_last_context = context
+	var preferred_path: String = String(TRACK_PATHS.get(context, FALLBACK_TRACK_PATH))
+	var resolved_path := preferred_path
+	var stream := _load_loop(resolved_path)
+	if stream == null and preferred_path != FALLBACK_TRACK_PATH:
+		resolved_path = FALLBACK_TRACK_PATH
+		stream = _load_loop(resolved_path)
+	if stream == null:
+		if not _warned_missing_fallback:
+			_warned_missing_fallback = true
+			push_warning("Trilha ausente ou inválida; mantendo a música atual: %s" % resolved_path)
+		return
+	var target_db := float(TRACK_LEVELS_DB.get(context, -23.0))
+	if resolved_path == FALLBACK_TRACK_PATH:
+		target_db += FALLBACK_GAIN_OFFSET_DB
+	if _active_index >= 0 and resolved_path == _active_path:
+		_set_active_level(target_db)
+		return
+	_crossfade_to(resolved_path, stream, target_db)
+
+func _resolve_context() -> StringName:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return &""
+	var scene_path := String(scene.scene_file_path).to_lower()
+	if scene_path.ends_with("/main_menu.tscn"):
+		return &"main_menu"
+	if scene_path.ends_with("/lobby.tscn"):
+		return &"iris_yard"
+	if scene_path.ends_with("/intro_cutscene.tscn"):
+		return &"iris_yard"
+	var substation := scene.has_method("get_music_floor") \
+		and int(scene.call("get_music_floor")) == SUBSTATION_FLOOR
+	if scene.has_method("is_boss_music_context") and bool(scene.call("is_boss_music_context")):
+		return &"regente" if substation else &"supervisor"
+	for boss in get_tree().get_nodes_in_group(&"boss_enemy"):
+		if scene.is_ancestor_of(boss) and not boss.is_queued_for_deletion():
+			return &"regente" if substation else &"supervisor"
+	return &"substation" if substation else &"first_floor"
+
+func _load_loop(path: String) -> AudioStreamOggVorbis:
+	if _stream_cache.has(path):
+		return _stream_cache[path] as AudioStreamOggVorbis
+	var source: AudioStreamOggVorbis
+	if ResourceLoader.exists(path, "AudioStreamOggVorbis"):
+		source = ResourceLoader.load(path, "AudioStreamOggVorbis") as AudioStreamOggVorbis
+	if source == null and FileAccess.file_exists(path):
+		source = AudioStreamOggVorbis.load_from_file(path)
+	if source == null:
+		return null
+	var loop_stream := source.duplicate() as AudioStreamOggVorbis
+	if loop_stream == null:
+		return null
+	loop_stream.loop = true
+	_stream_cache[path] = loop_stream
+	return loop_stream
+
+func _crossfade_to(path: String, stream: AudioStreamOggVorbis, target_db: float) -> void:
+	var first_track := _active_index < 0
+	var next_index := 0 if first_track else 1 - _active_index
+	var incoming := _players[next_index]
+	if incoming.stream != stream or not incoming.playing:
+		incoming.stop()
+		incoming.stream = stream
+		incoming.volume_db = target_db if first_track else SILENCE_DB
+		incoming.play()
+	_active_index = next_index
+	_active_path = path
+	_active_target_db = target_db
+	if not first_track:
+		_fade_to_active_level()
+
+func _set_active_level(target_db: float) -> void:
+	if _active_index < 0 or is_equal_approx(_active_target_db, target_db):
+		return
+	_active_target_db = target_db
+	_fade_to_active_level()
+
+func _fade_to_active_level() -> void:
+	if _crossfade != null and _crossfade.is_running():
+		_crossfade.kill()
+	var active := _players[_active_index]
+	var inactive := _players[1 - _active_index]
+	_crossfade = create_tween()
+	_crossfade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_crossfade.tween_property(active, "volume_linear", db_to_linear(_active_target_db), CROSSFADE_SECONDS)
+	if inactive.playing:
+		_crossfade.parallel().tween_property(inactive, "volume_linear", db_to_linear(SILENCE_DB), CROSSFADE_SECONDS)
+		_crossfade.finished.connect(_stop_inactive_player, CONNECT_ONE_SHOT)
+
+func _stop_inactive_player() -> void:
+	if _active_index < 0:
+		return
+	var inactive := _players[1 - _active_index]
+	inactive.stop()
+	inactive.stream = null
+	inactive.volume_db = SILENCE_DB
+
+===== QA EXECUTADO (headless, --fixed-fps 60) =====
+
+=== RUN seed=4242 ===
+F1 S01 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L1], Cospe-Rebite[L1]
+F1 S02 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L2], Cospe-Rebite[L2]
+F1 S03 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L3], Cospe-Rebite[L3], Cospe-Rebite[L3]
+F1 S04 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+F1 S05 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L4], Cospe-Rebite[L4], Cospe-Rebite[L4]
+F1 S06 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L5], Cospe-Rebite[L5], Cospe-Rebite[L5]
+F1 S07 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L6], Cospe-Rebite[L6]
+F1 S08 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L7], Cospe-Rebite[L7], Cospe-Rebite[L7], Cospe-Rebite[L7]
+F1 S09 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+F1 S10 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L8], Cospe-Rebite[L8], Cospe-Rebite[L8], Cospe-Rebite[L8]
+F1 S11 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L9], Guarda de Eixo[L9], Cospe-Rebite[L9], Cospe-Rebite[L9]
+F1 S12 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L10], Cospe-Rebite[L10], Cospe-Rebite[L10]
+F1 S13 boss scene=arena_supervisor.tscn room_floor=1 bg=- substation_surface=false music=supervisor | first-floor-loop.ogg enemies=SUPERVISOR[L11]
+F2 S01 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L12/sentinela_de_rele], Arco-Volta[L12/arco_volta]
+F2 S02 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L13/sentinela_de_rele], Arco-Volta[L13/arco_volta], Arco-Volta[L13/arco_volta]
+F2 S03 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L14/sentinela_de_rele], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta]
+F2 S04 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+F2 S05 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L15/sentinela_de_rele], Arco-Volta[L15/arco_volta], Arco-Volta[L15/arco_volta]
+F2 S06 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L16/sentinela_de_rele], Arco-Volta[L16/arco_volta], Arco-Volta[L16/arco_volta], Arco-Volta[L16/arco_volta]
+F2 S07 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L17/sentinela_de_rele], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta]
+F2 S08 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L18/sentinela_de_rele], Arco-Volta[L18/arco_volta], Arco-Volta[L18/arco_volta]
+F2 S09 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+F2 S10 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L19/sentinela_de_rele], Arco-Volta[L19/arco_volta], Arco-Volta[L19/arco_volta]
+F2 S11 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L20/sentinela_de_rele], Arco-Volta[L20/arco_volta]
+F2 S12 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L21/sentinela_de_rele], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta]
+F2 S13 boss scene=arena_regente.tscn room_floor=2 bg=- substation_surface=true music=regente | regente-de-cobre.ogg enemies=REGENTE DE COBRE[L22]
+=== RUN seed=90210 ===
+F1 S01 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L1], Cospe-Rebite[L1]
+F1 S02 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L2], Cospe-Rebite[L2]
+F1 S03 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L3], Cospe-Rebite[L3], Cospe-Rebite[L3]
+F1 S04 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+F1 S05 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L4], Cospe-Rebite[L4], Cospe-Rebite[L4]
+F1 S06 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L5], Cospe-Rebite[L5], Cospe-Rebite[L5]
+F1 S07 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L6], Cospe-Rebite[L6]
+F1 S08 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L7], Cospe-Rebite[L7], Cospe-Rebite[L7], Cospe-Rebite[L7]
+F1 S09 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+F1 S10 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L8], Cospe-Rebite[L8], Cospe-Rebite[L8], Cospe-Rebite[L8]
+F1 S11 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L9], Guarda de Eixo[L9]
+F1 S12 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L10], Cospe-Rebite[L10], Cospe-Rebite[L10]
+F1 S13 boss scene=arena_supervisor.tscn room_floor=1 bg=- substation_surface=false music=supervisor | first-floor-loop.ogg enemies=SUPERVISOR[L11]
+F2 S01 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L12/sentinela_de_rele], Arco-Volta[L12/arco_volta]
+F2 S02 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L13/sentinela_de_rele], Arco-Volta[L13/arco_volta], Arco-Volta[L13/arco_volta]
+F2 S03 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L14/sentinela_de_rele], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta]
+F2 S04 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+F2 S05 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L15/sentinela_de_rele], Arco-Volta[L15/arco_volta], Arco-Volta[L15/arco_volta], Arco-Volta[L15/arco_volta]
+F2 S06 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L16/sentinela_de_rele], Arco-Volta[L16/arco_volta]
+F2 S07 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L17/sentinela_de_rele], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta]
+F2 S08 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L18/sentinela_de_rele], Arco-Volta[L18/arco_volta], Arco-Volta[L18/arco_volta], Arco-Volta[L18/arco_volta]
+F2 S09 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+F2 S10 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L19/sentinela_de_rele], Arco-Volta[L19/arco_volta]
+F2 S11 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L20/sentinela_de_rele], Arco-Volta[L20/arco_volta], Arco-Volta[L20/arco_volta]
+F2 S12 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L21/sentinela_de_rele], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta]
+F2 S13 boss scene=arena_regente.tscn room_floor=2 bg=- substation_surface=true music=regente | regente-de-cobre.ogg enemies=REGENTE DE COBRE[L22]
+=== DUELO controlado com o Regente ===
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  ciclo 1: vida 72 -> 60, fase2=false, estado=OVERLOAD
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  ciclo 2: vida 60 -> 48, fase2=false, estado=OVERLOAD
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  ciclo 3: vida 48 -> 36, fase2=true, estado=PHASE_TRANSITION
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  ciclo 4: vida 36 -> 24, fase2=true, estado=OVERLOAD
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  ciclo 5: vida 24 -> 12, fase2=true, estado=OVERLOAD
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  estados observados: ["IDLE", "BEAM_WARNING", "BEAM_ACTIVE", "RECOVERY", "OVERLOAD", "CLAW_WARNING", "PHASE_TRANSITION", "SPARK_WARNING"]
+QA2 RESULT checks=280 failures=0
+WARNING: 18 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

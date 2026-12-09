@@ -1,0 +1,203 @@
+Revisão estática em modo somente leitura. Use exclusivamente este diff. Responda em texto no stdout, sem ferramentas nem arquivo de plano, com até 130 palavras. Inclua os hashes recebidos e registre somente achados acionáveis.
+Projeto Godot Selenite Tower. Pedido: tirar os textos FASE 1/2 e PURGA do Supervisor-Caldeira preservando os avisos visuais e sonoros. Exibir caveira no mesmo estilo e posição da placa de loja na porta da sala que leva ao boss. A saída após o boss e as outras salas não recebem caveira. Verifique tipo/escopo, badge antigo, espelhamento/posição, papel da porta e ausência de alteração de colisão e progressão.
+Diff: F0E2B7F7EE428B032CAF08154B91564388A35E8A7877888FE54577BAB21ECBAF
+Manifesto: 9EF5041E529E5CEE0FA59003AD1D59027D06B113B0043ED5E61024C8D42687C8
+
+Arquivo: scripts/enemy/supervisor_caldeira.gd
+@@ -618,20 +618,14 @@ func _draw() -> void:
+ 		var pulse := (sin(float(Time.get_ticks_msec()) * 0.012) + 1.0) * 0.5
+ 		var fill := Color(1.0, 0.21, 0.12, lerpf(0.10, 0.2, pulse))
+ 		var edge := Color(1.0, 0.43, 0.2, lerpf(0.65, 0.95, pulse))
+ 		draw_rect(local_rect, fill, true)
+ 		draw_rect(local_rect, edge, false, 3.0)
+-		draw_string(ThemeDB.fallback_font, local_rect.position + Vector2(12.0, 22.0), "PURGA", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, edge)
+ 	elif _state == AttackState.BURST_WARNING:
+ 		var endpoint := to_local(global_position + _locked_aim_direction * 1500.0)
+ 		draw_line(Vector2.ZERO, endpoint, Color(1.0, 0.23, 0.16, 0.22), 10.0, true)
+ 		draw_line(Vector2.ZERO, endpoint, Color(1.0, 0.53, 0.31, 0.9), 2.0, true)
+ 		draw_circle(endpoint, 9.0, Color(1.0, 0.27, 0.17, 0.85), false, 3.0)
+ 
+-	if _phase_two:
+-		draw_string(ThemeDB.fallback_font, Vector2(-32.0, -106.0), "FASE 2", HORIZONTAL_ALIGNMENT_CENTER, 64.0, 12, Color("#f18a61"))
+-	else:
+-		draw_string(ThemeDB.fallback_font, Vector2(-32.0, -106.0), "FASE 1", HORIZONTAL_ALIGNMENT_CENTER, 64.0, 12, Color("#e7c271"))
+-
+ 	if _core_open_remaining > 0.0:
+ 		var pulse := (sin(float(Time.get_ticks_msec()) * 0.01) + 1.0) * 0.5
+ 		draw_circle(CORE_OFFSET, 31.0 + pulse * 3.0, Color(0.5, 0.96, 0.86, 0.7), false, 3.0)
+
+Arquivo: scripts/world/door_foreground_visual.gd
+@@ -7,11 +7,12 @@ const METAL := Color("#756957")
+ const METAL_LIGHT := Color("#90816A")
+ const COPPER := Color("#70432C")
+ const AMBER := Color("#B78342")
+ 
+ var _show_shop_badge: bool = false
+-var _shop_door_direction: Vector2i = Vector2i.ZERO
++var _show_boss_badge: bool = false
++var _badge_door_direction: Vector2i = Vector2i.ZERO
+ 
+ @export var flip_h: bool = false:
+ 	set(value):
+ 		flip_h = value
+ 		queue_redraw()
+@@ -33,11 +34,20 @@ func _enter_tree() -> void:
+ func set_aperture_open(value: bool) -> void:
+ 	is_open = value
+ 
+ func set_shop_badge(value: bool, direction: Vector2i) -> void:
+ 	_show_shop_badge = value
+-	_shop_door_direction = direction
++	if value:
++		_show_boss_badge = false
++		_badge_door_direction = direction
++	queue_redraw()
++
++func set_boss_badge(value: bool, direction: Vector2i) -> void:
++	_show_boss_badge = value
++	if value:
++		_show_shop_badge = false
++		_badge_door_direction = direction
+ 	queue_redraw()
+ 
+ func _draw() -> void:
+ 	if flip_h:
+ 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+@@ -77,24 +87,58 @@ func _draw() -> void:
+ 
+ 	if flip_h:
+ 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+ 	if _show_shop_badge:
+ 		_draw_shop_badge(half, cap)
++	elif _show_boss_badge:
++		_draw_boss_badge(half, cap)
++
++func _badge_center(half: Vector2, cap: float) -> Vector2:
++	var center := Vector2(0.0, half.y - cap + 3.0 if _badge_door_direction == Vector2i.UP else -half.y + 2.0)
++	if _badge_door_direction.x != 0:
++		center = Vector2(-float(_badge_door_direction.x) * (half.x - 4.0), -half.y + 18.0)
++	return center
++
++func _draw_badge_plate(top_left: Vector2) -> void:
++	draw_rect(Rect2(top_left, Vector2(24, 18)), Color("#1d2429"))
++	draw_rect(Rect2(top_left, Vector2(24, 18)), METAL_LIGHT, false, 1.0)
++
++func _draw_badge_rivets(top_left: Vector2) -> void:
++	for x in [2, 20]:
++		draw_rect(Rect2(top_left + Vector2(x, 8), Vector2(2, 2)), METAL_LIGHT)
+ 
+ func _draw_shop_badge(half: Vector2, cap: float) -> void:
+ 	# Bolt the plate onto the room-facing rail. The ceiling hatch uses its bottom rail.
+-	var center := Vector2(0.0, half.y - cap + 3.0 if _shop_door_direction == Vector2i.UP else -half.y + 2.0)
+-	if _shop_door_direction.x != 0:
+-		center = Vector2(-float(_shop_door_direction.x) * (half.x - 4.0), -half.y + 18.0)
++	var center := _badge_center(half, cap)
+ 	var top_left := (center - Vector2(12, 9)).round()
+-	draw_rect(Rect2(top_left, Vector2(24, 18)), Color("#1d2429"))
+-	draw_rect(Rect2(top_left, Vector2(24, 18)), METAL_LIGHT, false, 1.0)
++	_draw_badge_plate(top_left)
+ 	var brass := Color("#f0be73")
+ 	draw_rect(Rect2(top_left + Vector2(9, 3), Vector2(6, 2)), brass)
+ 	draw_rect(Rect2(top_left + Vector2(8, 5), Vector2(2, 2)), brass)
+ 	draw_rect(Rect2(top_left + Vector2(14, 5), Vector2(2, 2)), brass)
+ 	draw_rect(Rect2(top_left + Vector2(6, 7), Vector2(12, 2)), brass)
+ 	draw_rect(Rect2(top_left + Vector2(7, 9), Vector2(10, 5)), brass)
+ 	for x in [9, 12, 15]:
+ 		draw_rect(Rect2(top_left + Vector2(x, 10), Vector2(1, 3)), COPPER)
+-	for x in [2, 20]:
+-		draw_rect(Rect2(top_left + Vector2(x, 8), Vector2(2, 2)), METAL_LIGHT)
++	_draw_badge_rivets(top_left)
++
++func _draw_boss_badge(half: Vector2, cap: float) -> void:
++	# Use the store plate's room-facing mounting point and latched metal frame.
++	var center := _badge_center(half, cap)
++	var top_left := (center - Vector2(12, 9)).round()
++	_draw_badge_plate(top_left)
++	var brass := Color("#f0be73")
++	draw_rect(Rect2(top_left + Vector2(9, 3), Vector2(6, 2)), brass)
++	draw_rect(Rect2(top_left + Vector2(7, 5), Vector2(10, 2)), brass)
++	draw_rect(Rect2(top_left + Vector2(6, 7), Vector2(12, 4)), brass)
++	draw_rect(Rect2(top_left + Vector2(7, 11), Vector2(10, 2)), brass)
++	draw_rect(Rect2(top_left + Vector2(8, 13), Vector2(8, 2)), brass)
++	draw_rect(Rect2(top_left + Vector2(9, 15), Vector2(6, 1)), brass)
++	var socket := Color("#1d2429")
++	draw_rect(Rect2(top_left + Vector2(8, 8), Vector2(3, 3)), socket)
++	draw_rect(Rect2(top_left + Vector2(13, 8), Vector2(3, 3)), socket)
++	draw_rect(Rect2(top_left + Vector2(11, 11), Vector2(2, 1)), COPPER)
++	draw_rect(Rect2(top_left + Vector2(12, 12), Vector2(1, 1)), COPPER)
++	draw_rect(Rect2(top_left + Vector2(9, 13), Vector2(6, 2)), socket)
++	for x in [10, 13]:
++		draw_rect(Rect2(top_left + Vector2(x, 13), Vector2(1, 1)), brass)
++	_draw_badge_rivets(top_left)
+
+Arquivo: scripts/world/exit_door.gd
+@@ -18,10 +18,11 @@ var _player: Player
+ var _gate: CollisionShape2D
+ var _room_is_cleared: bool = false
+ var _transition_busy: bool = false
+ var _terminal_complete: bool = false
+ var _shop_destination: bool = false
++var _boss_destination: bool = false
+ var _retry_enabled: bool = true
+ var _failure_message: String = ""
+ var _sample_initialized: bool = false
+ var _previous_center_room := Vector2.ZERO
+ var _crossing_armed: bool = false
+@@ -262,15 +263,21 @@ func _transform_rect(rect: Rect2, transform: Transform2D) -> Rect2:
+ 
+ func set_shop_destination(value: bool) -> void:
+ 	_shop_destination = value
+ 	_update_presentation()
+ 
++func set_boss_destination(value: bool) -> void:
++	_boss_destination = value
++	_update_presentation()
++
+ func _update_presentation() -> void:
+-	if is_instance_valid(_door_foreground) and _door_foreground.has_method("set_shop_badge"):
+-		_door_foreground.call(
+-			"set_shop_badge", _shop_destination and door_role == 0 and not _terminal_complete, portal_direction
+-		)
++	if is_instance_valid(_door_foreground):
++		var badge_allowed := door_role == 0 and not _terminal_complete
++		if _door_foreground.has_method("set_shop_badge"):
++			_door_foreground.call("set_shop_badge", _shop_destination and badge_allowed, portal_direction)
++		if _door_foreground.has_method("set_boss_badge"):
++			_door_foreground.call("set_boss_badge", _boss_destination and badge_allowed, portal_direction)
+ 	if _door_label != null:
+ 		_door_label.text = ""
+ 		_door_label.visible = false
+ 	var opening_is_open := door_role == 0 and _room_is_cleared and not _terminal_complete
+ 	if is_instance_valid(_door_visual) and _door_visual.has_method("set_aperture_open"):
+
+Arquivo: scripts/world/run_controller.gd
+@@ -353,10 +353,14 @@ func _stage_proposal(floor_index: int, stage_index: int, descriptors: Array[Dict
+ 	var destination_descriptor: Dictionary = descriptors[descriptor_index].duplicate(true)
+ 	var next_index := descriptor_index + 1
+ 	destination_descriptor["next_stage_is_shop"] = (
+ 		next_index < descriptors.size() and descriptors[next_index].get("room_kind") == &"shop"
+ 	)
++	destination_descriptor["next_stage_is_boss"] = (
++		next_index < descriptors.size()
++		and StringName(descriptors[next_index].get("room_kind", &"")) == &"boss"
++	)
+ 	var combat_room_index: int = _combat_room_index_for_stage(descriptors, stage_index)
+ 	return {
+ 		"valid": true,
+ 		"floor": floor_index,
+ 		"room": combat_room_index,
+
+Arquivo: scripts/world/main.gd
+@@ -1634,10 +1634,12 @@ func _ready() -> void:
+ 		player.died.connect(_on_player_died)
+ 	if exit_door != null:
+ 		exit_door.call("set_retry_enabled", true)
+ 		if exit_door.has_method("set_shop_destination"):
+ 			exit_door.call("set_shop_destination", bool(_managed_room_descriptor.get("next_stage_is_shop", false)))
++		if exit_door.has_method("set_boss_destination"):
++			exit_door.call("set_boss_destination", bool(_managed_room_descriptor.get("next_stage_is_boss", false)))
+ 		var transition_callback := Callable(self, "_on_exit_door_transition_requested")
+ 		if not exit_door.is_connected("transition_requested", transition_callback):
+ 			exit_door.connect("transition_requested", transition_callback)
+ 
+ 	var title_label := get_node_or_null(room_title_label_path) as Label

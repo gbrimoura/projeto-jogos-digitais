@@ -1,0 +1,9 @@
+@@ -2,6 +2,8 @@ extends AnimatableBody2D
+ 
+ signal objective_hit(target: Node)
+ 
++const TARGET_RADIUS: float = 14.0
++
+ @export var track_center_x: float = 300.0
+ @export_range(0.0, 120.0, 1.0) var track_half_width: float = 40.0
+ @export_range(1.0, 180.0, 1.0) var movement_speed: float = 36.0

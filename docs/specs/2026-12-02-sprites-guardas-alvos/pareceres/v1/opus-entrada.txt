@@ -1,0 +1,998 @@
+Priorize continuidade de mecânica, vida e reset dos alvos, sinais de animação no Godot e compatibilidade de recursos e cenas.
+SHA-256 do contexto comum: ED6815BBF1A9D11EEC078A57797B03F38DBDB33119275EFA319C075654083272
+
+Revisão estática da integração de sprites e labels pixeladas em Selenite Tower (Godot 4, branch main).
+SHA-256 do diff: 667BA2A3E949CDCA58E6218A800CF931F6CEA2104E1FBDFD004FE0EC5CBA8D9D
+SHA-256 do manifesto: 2560F38E62CF1B02F4A78B700DC3551BA25C766E1690B625AA66BD54B9DF6DA5
+O diff compara estritamente com o checkout no início da tarefa. Mudanças anteriores não estão em escopo. O pedido é arte própria para Guarda de Eixo/Carga e alvos do pátio e das salas especiais, com animação de hit nos dois alvos, e labels pixeladas no pátio e encontros relacionados, incluindo o prompt E FALAR COM ÍRIS. Preservar interações, texto útil, regras e colisões, estatísticas, reset de 0,65 s do alvo de treino e clear/contagem do alvo especial. O render em arquivo foi inspecionado localmente. Não execute ferramentas. Os PNG/ASE foram desenhados em camadas no Aseprite e verificados visualmente. Guard: 5 cels de 64×64 + escudo 3 cels de 24×32, offsets existentes; pátio 5 cels de 48×48, base na borda y=48; alvos especiais 5 cels de 32×32 centrados. Preservar interpretação dessas grades e nearest. Alvos têm 1 cel pronto, 3 hit, 1 desativado. A regra do repo veta testes e Godot neste pedido.
+Leia apenas o delta e as considerações fornecidas. Identifique no máximo 3 achados concretos, com arquivo e motivo, e mostre os hashes enviados na resposta.
+
+Manifesto
+[
+  {
+    "path": "resources/enemy/shaft_guard_shield_sprite_frames.tres",
+    "sha256": "0EB976D470EE21CF00AD7FAB53E5070F2E79CE53A9B3B88E596287CE4AEBD251"
+  },
+  {
+    "path": "resources/enemy/shaft_guard_sprite_frames.tres",
+    "sha256": "EB3ECB72861249679BE4F019A6CAE79828A71A6AC375E53C2340BA0872261464"
+  },
+  {
+    "path": "resources/targets/moving_target_sprite_frames.tres",
+    "sha256": "F57CB26698CD2928F3F8002C0ED12FEC57F270911B9923C41809DD909DD4D557"
+  },
+  {
+    "path": "resources/targets/tutorial_target_sprite_frames.tres",
+    "sha256": "E7139DC31C668F4A630C1498A41F308B17BCC0B93B1FDB55C38D4EB53F84D8B7"
+  },
+  {
+    "path": "scenes/moving_target.tscn",
+    "sha256": "F8AD3099F12520F32998263BA2655E36164AA4BFA19A66D0958B3A42845B1662"
+  },
+  {
+    "path": "scenes/narrative/tutorial_dummy.tscn",
+    "sha256": "756EA143B7C4D301EADB9884A9D90078233484242CE34D58D58A2CF0A50F3BE2"
+  },
+  {
+    "path": "scenes/shaft_guard.tscn",
+    "sha256": "3849D44C2FDC45F123381E2287FA9BAA6375B75114A46409BBDAFFD8517C989A"
+  },
+  {
+    "path": "scripts/enemy/shaft_guard.gd",
+    "sha256": "67485C4783116A4857412F61C47830AA9C280F209B340A735BC9EB4DF95F01F7"
+  },
+  {
+    "path": "scripts/narrative/lobby_tutorial.gd",
+    "sha256": "1B55B5B68DAE40FDFC4D5EF901CA9EB351EA1DF2FF0D1715692855EAE4142AE8"
+  },
+  {
+    "path": "scripts/narrative/tutorial_dummy.gd",
+    "sha256": "B65023FE3C3A980B276C432865F6257499832AB603421B0778ACAA94A4ED95CF"
+  },
+  {
+    "path": "scripts/ui/pixel_text.gd",
+    "sha256": "D5B2B436544E3D89D545D62495956CFE132D6DE5BF1E58812B2D25A801A5E50B"
+  },
+  {
+    "path": "scripts/world/iris_workshop.gd",
+    "sha256": "8EED8BFEE30C8592F8C01AA3F1481AE2C241CC41E0A5BEF347A6984C6F4B9FA5"
+  },
+  {
+    "path": "scripts/world/moving_target.gd",
+    "sha256": "279A9C22D86BC68B7957890B3F0BDE1B248F499961D977B43ECD812F73989637"
+  },
+  {
+    "path": "assets/enemy/shaft_guard/shaft-guard-atlas.aseprite",
+    "sha256": "D466DE5E514047C0143825D8D37F65A70678B7A3B933D40E28453A1309049356"
+  },
+  {
+    "path": "assets/enemy/shaft_guard/shaft-guard-atlas.png",
+    "sha256": "368B37E76F2A71C667DE3AD06B05277F394F7DB0973082DD7ABC7AE61D6F4BD1"
+  },
+  {
+    "path": "assets/enemy/shaft_guard/shaft-guard-shield.aseprite",
+    "sha256": "C280FACD584F17E65E5935A04F7E689B01152883976925944F3554DFCDC321C9"
+  },
+  {
+    "path": "assets/enemy/shaft_guard/shaft-guard-shield.png",
+    "sha256": "D9E1068FC5C81EBEBF9E6D83D321DF8F6223EB7085D232E4C757788F94EEBC9C"
+  },
+  {
+    "path": "assets/targets/moving-target-atlas.aseprite",
+    "sha256": "E9E6CF0A9DC8359B392434B357101AA10BBBBCC5EF0A63939FA0A5925FCBFBE7"
+  },
+  {
+    "path": "assets/targets/moving-target-atlas.png",
+    "sha256": "58874C49E379CCDBFACB09DB692CC20DF3D5FA220620F5755E8D1F6DE8899FD3"
+  },
+  {
+    "path": "assets/targets/tutorial-target-atlas.aseprite",
+    "sha256": "EB525E3390584A9C3F627626E254F10CDDD8CA79AA55DB7FCC3EBDEE82A3BC11"
+  },
+  {
+    "path": "assets/targets/tutorial-target-atlas.png",
+    "sha256": "E02FEFF629EBBB19D99B988DA544BB1A9D5DCA745611022AEFC6991887A3093E"
+  }
+]
+
+Diff
+Arquivo: resources/enemy/shaft_guard_shield_sprite_frames.tres
++++ "b/C:\\Users\\danie\\Documents\\ChatGPT\\TEC - Jogos\\projeto-jogos-digitais\\resources\\enemy\\shaft_guard_shield_sprite_frames.tres"	
+@@ -0,0 +1,33 @@
++[gd_resource type="SpriteFrames" format=3]
++
++[ext_resource type="Texture2D" path="res://assets/enemy/shaft_guard/shaft-guard-shield.png" id="1_atlas"]
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_normal"]
++atlas = ExtResource("1_atlas")
++region = Rect2(0, 0, 24, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_charge"]
++atlas = ExtResource("1_atlas")
++region = Rect2(24, 0, 24, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_block"]
++atlas = ExtResource("1_atlas")
++region = Rect2(48, 0, 24, 32)
++
++[resource]
++animations = [{
++"frames": [{"duration": 0.1, "texture": SubResource("AtlasTexture_normal")}],
++"loop": true,
++"name": &"normal",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.1, "texture": SubResource("AtlasTexture_charge")}],
++"loop": true,
++"name": &"charge",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.1, "texture": SubResource("AtlasTexture_block")}],
++"loop": true,
++"name": &"block",
++"speed": 1.0
++}]
+
+Arquivo: resources/enemy/shaft_guard_sprite_frames.tres
++++ "b/C:\\Users\\danie\\Documents\\ChatGPT\\TEC - Jogos\\projeto-jogos-digitais\\resources\\enemy\\shaft_guard_sprite_frames.tres"	
+@@ -0,0 +1,51 @@
++[gd_resource type="SpriteFrames" format=3]
++
++[ext_resource type="Texture2D" path="res://assets/enemy/shaft_guard/shaft-guard-atlas.png" id="1_atlas"]
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_idle"]
++atlas = ExtResource("1_atlas")
++region = Rect2(0, 0, 64, 64)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_walk"]
++atlas = ExtResource("1_atlas")
++region = Rect2(64, 0, 64, 64)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_aim"]
++atlas = ExtResource("1_atlas")
++region = Rect2(128, 0, 64, 64)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_fire"]
++atlas = ExtResource("1_atlas")
++region = Rect2(192, 0, 64, 64)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_recovery"]
++atlas = ExtResource("1_atlas")
++region = Rect2(256, 0, 64, 64)
++
++[resource]
++animations = [{
++"frames": [{"duration": 0.12, "texture": SubResource("AtlasTexture_idle")}],
++"loop": true,
++"name": &"idle",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.12, "texture": SubResource("AtlasTexture_idle")}, {"duration": 0.12, "texture": SubResource("AtlasTexture_walk")}],
++"loop": true,
++"name": &"walk",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.65, "texture": SubResource("AtlasTexture_aim")}],
++"loop": true,
++"name": &"aim",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.12, "texture": SubResource("AtlasTexture_fire")}],
++"loop": true,
++"name": &"fire",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.8, "texture": SubResource("AtlasTexture_recovery")}],
++"loop": true,
++"name": &"recovery",
++"speed": 1.0
++}]
+
+Arquivo: resources/targets/moving_target_sprite_frames.tres
++++ "b/C:\\Users\\danie\\Documents\\ChatGPT\\TEC - Jogos\\projeto-jogos-digitais\\resources\\targets\\moving_target_sprite_frames.tres"	
+@@ -0,0 +1,41 @@
++[gd_resource type="SpriteFrames" format=3]
++
++[ext_resource type="Texture2D" path="res://assets/targets/moving-target-atlas.png" id="1_atlas"]
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_active"]
++atlas = ExtResource("1_atlas")
++region = Rect2(0, 0, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_hit_1"]
++atlas = ExtResource("1_atlas")
++region = Rect2(32, 0, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_hit_2"]
++atlas = ExtResource("1_atlas")
++region = Rect2(64, 0, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_hit_3"]
++atlas = ExtResource("1_atlas")
++region = Rect2(96, 0, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_resolved"]
++atlas = ExtResource("1_atlas")
++region = Rect2(128, 0, 32, 32)
++
++[resource]
++animations = [{
++"frames": [{"duration": 0.25, "texture": SubResource("AtlasTexture_active")}],
++"loop": true,
++"name": &"active",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.06, "texture": SubResource("AtlasTexture_hit_1")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_2")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_3")}],
++"loop": false,
++"name": &"hit",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.25, "texture": SubResource("AtlasTexture_resolved")}],
++"loop": true,
++"name": &"resolved",
++"speed": 1.0
++}]
+
+Arquivo: resources/targets/tutorial_target_sprite_frames.tres
++++ "b/C:\\Users\\danie\\Documents\\ChatGPT\\TEC - Jogos\\projeto-jogos-digitais\\resources\\targets\\tutorial_target_sprite_frames.tres"	
+@@ -0,0 +1,46 @@
++[gd_resource type="SpriteFrames" format=3]
++
++[ext_resource type="Texture2D" path="res://assets/targets/tutorial-target-atlas.png" id="1_atlas"]
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_idle"]
++atlas = ExtResource("1_atlas")
++region = Rect2(0, 0, 48, 48)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_hit_1"]
++atlas = ExtResource("1_atlas")
++region = Rect2(48, 0, 48, 48)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_hit_2"]
++atlas = ExtResource("1_atlas")
++region = Rect2(96, 0, 48, 48)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_hit_3"]
++atlas = ExtResource("1_atlas")
++region = Rect2(144, 0, 48, 48)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_broken"]
++atlas = ExtResource("1_atlas")
++region = Rect2(192, 0, 48, 48)
++
++[resource]
++animations = [{
++"frames": [{"duration": 0.25, "texture": SubResource("AtlasTexture_idle")}],
++"loop": true,
++"name": &"idle",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.06, "texture": SubResource("AtlasTexture_hit_1")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_2")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_3")}],
++"loop": false,
++"name": &"hit",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.06, "texture": SubResource("AtlasTexture_hit_1")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_2")}, {"duration": 0.06, "texture": SubResource("AtlasTexture_hit_3")}, {"duration": 0.12, "texture": SubResource("AtlasTexture_broken")}],
++"loop": false,
++"name": &"break",
++"speed": 1.0
++}, {
++"frames": [{"duration": 0.25, "texture": SubResource("AtlasTexture_broken")}],
++"loop": true,
++"name": &"broken",
++"speed": 1.0
++}]
+
+Arquivo: scenes/moving_target.tscn
+@@ -1,7 +1,9 @@
+-[gd_scene load_steps=3 format=3]
++[gd_scene load_steps=5 format=3]
+ 
+ [ext_resource type="Script" path="res://scripts/world/moving_target.gd" id="1_target"]
++[ext_resource type="SpriteFrames" path="res://resources/targets/moving_target_sprite_frames.tres" id="2_frames"]
++[ext_resource type="Script" path="res://scripts/ui/pixel_text.gd" id="3_pixel_text"]
+ 
+ [sub_resource type="CircleShape2D" id="CircleShape2D_moving_target"]
+ radius = 14.0
+ 
+@@ -10,18 +12,28 @@ collision_layer = 32
+ collision_mask = 0
+ z_index = 2
+ script = ExtResource("1_target")
+ 
++[node name="TargetSprite" type="AnimatedSprite2D" parent="."]
++process_mode = 3
++texture_filter = 1
++sprite_frames = ExtResource("2_frames")
++animation = &"active"
++autoplay = &"active"
++centered = true
++
+ [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+ shape = SubResource("CircleShape2D_moving_target")
+ 
+-[node name="NameLabel" type="Label" parent="."]
+-offset_left = -36.0
+-offset_top = -42.0
+-offset_right = 36.0
+-offset_bottom = -24.0
+-theme_override_colors/font_color = Color(0.32549, 0.835294, 0.698039, 1)
+-theme_override_colors/font_outline_color = Color(0.0627451, 0.0901961, 0.133333, 1)
+-theme_override_constants/outline_size = 3
++[node name="NameLabel" type="Control" parent="."]
++offset_left = -42.0
++offset_top = -45.0
++offset_right = 42.0
++offset_bottom = -21.0
++mouse_filter = 2
++texture_filter = 1
++script = ExtResource("3_pixel_text")
+ text = "ALVO"
+-horizontal_alignment = 1
+-vertical_alignment = 1
++font_color = Color(0.32549, 0.835294, 0.698039, 1)
++center_text = true
++pixel_scale = 2
++outline_size = 1
+\ No newline at end of file
+
+Arquivo: scenes/narrative/tutorial_dummy.tscn
+@@ -1,8 +1,9 @@
+-[gd_scene load_steps=4 format=3]
++[gd_scene load_steps=5 format=3]
+ 
+ [ext_resource type="Script" path="res://scripts/narrative/tutorial_dummy.gd" id="1_dummy"]
+-[ext_resource type="SpriteFrames" path="res://resources/enemy/training_target_sprite_frames.tres" id="2_frames"]
++[ext_resource type="SpriteFrames" path="res://resources/targets/tutorial_target_sprite_frames.tres" id="2_frames"]
++[ext_resource type="Script" path="res://scripts/ui/pixel_text.gd" id="3_pixel_text"]
+ 
+ [sub_resource type="RectangleShape2D" id="DummyBody"]
+ size = Vector2(64, 92)
+ 
+@@ -15,27 +16,28 @@ script = ExtResource("1_dummy")
+ position = Vector2(0, -46)
+ shape = SubResource("DummyBody")
+ 
+ [node name="BodySprite" type="AnimatedSprite2D" parent="."]
+-position = Vector2(0, -46)
++position = Vector2(0, -48)
+ scale = Vector2(2, 2)
+ texture_filter = 1
+ sprite_frames = ExtResource("2_frames")
+ animation = &"idle"
+ autoplay = &"idle"
+ centered = true
+ 
+-[node name="NameLabel" type="Label" parent="."]
++[node name="NameLabel" type="Control" parent="."]
+ offset_left = -58.0
+-offset_top = -146.0
++offset_top = -142.0
+ offset_right = 58.0
+-offset_bottom = -126.0
+-theme_override_colors/font_color = Color(0.82, 0.91, 0.98, 1)
+-theme_override_colors/font_outline_color = Color(0.05, 0.07, 0.11, 1)
+-theme_override_constants/outline_size = 3
++offset_bottom = -130.0
++mouse_filter = 2
++texture_filter = 1
++script = ExtResource("3_pixel_text")
+ text = "ALVO DE TREINO"
+-horizontal_alignment = 1
+-vertical_alignment = 1
++font_color = Color(0.82, 0.91, 0.98, 1)
++center_text = true
++outline_size = 1
+ 
+ [node name="HealthFrame" type="Polygon2D" parent="."]
+ position = Vector2(-34, -110)
+ color = Color(0.062745, 0.090196, 0.133333, 1)
+@@ -43,5 +45,5 @@ polygon = PackedVector2Array(0, -3, 68, -3, 68, 3, 0, 3)
+ 
+ [node name="HealthFill" type="Polygon2D" parent="."]
+ position = Vector2(-32, -110)
+ color = Color(0.58, 0.83, 0.36, 1)
+-polygon = PackedVector2Array(0, -1, 64, -1, 64, 1, 0, 1)
+\ No newline at end of file
++polygon = PackedVector2Array(0, -1, 64, -1, 64, 1, 0, 1)
+
+Arquivo: scenes/shaft_guard.tscn
+@@ -1,14 +1,38 @@
+-[gd_scene load_steps=3 format=3]
++[gd_scene load_steps=6 format=3]
+ 
+ [ext_resource type="PackedScene" path="res://scenes/rivet_worker.tscn" id="1_worker"]
+ [ext_resource type="Script" path="res://scripts/enemy/shaft_guard.gd" id="2_guard"]
++[ext_resource type="SpriteFrames" path="res://resources/enemy/shaft_guard_sprite_frames.tres" id="3_body_frames"]
++[ext_resource type="SpriteFrames" path="res://resources/enemy/shaft_guard_shield_sprite_frames.tres" id="4_shield_frames"]
++[ext_resource type="Script" path="res://scripts/ui/pixel_text.gd" id="5_pixel_text"]
+ 
+ [node name="ShaftGuard" instance=ExtResource("1_worker")]
+ script = ExtResource("2_guard")
+ display_name = "Guarda de Eixo"
+ 
+-[node name="ShieldPlate" type="Polygon2D" parent="."]
++[node name="BodySprite" parent="Visuals" index="0"]
++sprite_frames = ExtResource("3_body_frames")
++
++[node name="ShieldPlate" type="AnimatedSprite2D" parent="."]
+ visible = false
+ z_index = 2
+-polygon = PackedVector2Array(0, -20, 12, -16, 18, -8, 18, 8, 12, 16, 0, 20, -4, 15)
+-color = Color(0.909804, 0.760784, 0.305882, 1)
++texture_filter = 1
++sprite_frames = ExtResource("4_shield_frames")
++animation = &"normal"
++autoplay = &"normal"
++centered = true
++scale = Vector2(2, 2)
++
++[node name="PixelText" type="Control" parent="NameLabel"]
++anchors_preset = 15
++anchor_right = 1.0
++anchor_bottom = 1.0
++offset_top = 4.0
++offset_bottom = -4.0
++mouse_filter = 2
++texture_filter = 1
++script = ExtResource("5_pixel_text")
++text = "GUARDA DE EIXO"
++font_color = Color(0.82, 0.91, 0.98, 1)
++center_text = true
++outline_size = 1
+
+Arquivo: scripts/enemy/shaft_guard.gd
+@@ -1,9 +1,11 @@
+ extends RivetWorker
+ 
+ @export var shield_active_during_windup_only: bool = false
+ 
+-var _shield_plate: Polygon2D
++var _shield_plate: AnimatedSprite2D
++var _pixel_name_label: Control
++var _legacy_name_label: Label
+ var _shield_feedback_remaining: float = 0.0
+ 
+ func configure_variant(variant: StringName) -> bool:
+ 	if is_inside_tree():
+@@ -21,9 +23,15 @@ func configure_variant(variant: StringName) -> bool:
+ 	return false
+ 
+ func _ready() -> void:
+ 	super._ready()
+-	_shield_plate = get_node_or_null("ShieldPlate") as Polygon2D
++	_shield_plate = get_node_or_null("ShieldPlate") as AnimatedSprite2D
++	_legacy_name_label = get_node_or_null("NameLabel") as Label
++	_pixel_name_label = get_node_or_null("NameLabel/PixelText") as Control
++	if _pixel_name_label != null and bool(_pixel_name_label.get("visible")):
++		_pixel_name_label.call("set_pixel_text", display_name)
++		if _legacy_name_label != null:
++			_legacy_name_label.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
+ 	_update_shield_visual()
+ 
+ func _process(delta: float) -> void:
+ 	super._process(delta)
+@@ -70,12 +78,14 @@ func _update_shield_visual() -> void:
+ 		return
+ 	var active := _shield_is_active()
+ 	var facing := _get_shield_facing()
+ 	_shield_plate.position = Vector2(float(facing) * 22.0, -30.0)
+-	_shield_plate.scale.x = float(facing)
++	_shield_plate.flip_h = facing < 0
+ 	_shield_plate.visible = active
++	_shield_plate.modulate = Color.WHITE
++	var desired_animation: StringName = &"normal"
+ 	if _shield_feedback_remaining > 0.0:
+-		_shield_plate.color = Color("#A5F3E4")
+-	elif shield_active_during_windup_only:
+-		_shield_plate.color = Color("#F2A23A")
+-	else:
+-		_shield_plate.color = Color("#E8C24E")
++		desired_animation = &"block"
++	elif shield_active_during_windup_only and _state == AttackState.WINDUP:
++		desired_animation = &"charge"
++	if _shield_plate.animation != desired_animation or not _shield_plate.is_playing():
++		_shield_plate.play(desired_animation)
+
+Arquivo: scripts/narrative/lobby_tutorial.gd
+@@ -3,8 +3,9 @@ extends Node
+ signal completed
+ 
+ const PORTRAIT_PATH: String = "res://assets/narrative/tutorial/faisca-portrait.png"
+ const PauseGlyphs = preload("res://scripts/ui/pause/pause_menu.gd")
++const PixelText = preload("res://scripts/ui/pixel_text.gd")
+ const STEP_COUNT: int = 5
+ const REQUIRED_MOVEMENT_DISTANCE: float = 36.0
+ 
+ var _active: bool = false
+@@ -17,10 +18,10 @@ var _movement: MovementController
+ var _launcher: BallLauncher
+ var _racket: RacketController
+ var _panel: PanelContainer
+ var _portrait: TextureRect
+-var _speaker_label: Label
+-var _progress_label: Label
++var _speaker_label: Control
++var _progress_label: Control
+ var _dialogue_label: Label
+ var _glyph_row: HBoxContainer
+ var _hint_label: Label
+ var _movement_distance: float = 0.0
+@@ -156,25 +157,17 @@ func _build_panel(overlay: CanvasLayer) -> void:
+ 	var title_row := HBoxContainer.new()
+ 	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	copy.add_child(title_row)
+ 
+-	_speaker_label = Label.new()
+-	_speaker_label.text = "FAÍSCA"
+-	_speaker_label.add_theme_font_size_override("font_size", 14)
+-	_speaker_label.add_theme_color_override("font_color", Color("#B9D65B"))
+-	_speaker_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	_speaker_label = PixelText.create_label("FAÍSCA", Color("#B9D65B"))
+ 	title_row.add_child(_speaker_label)
+ 
+ 	var spacer := Control.new()
+ 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	title_row.add_child(spacer)
+ 
+-	_progress_label = Label.new()
+-	_progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+-	_progress_label.add_theme_font_size_override("font_size", 12)
+-	_progress_label.add_theme_color_override("font_color", Color("#D2A75C"))
+-	_progress_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	_progress_label = PixelText.create_label("", Color("#D2A75C"), 1, false, true)
+ 	title_row.add_child(_progress_label)
+ 
+ 	_dialogue_label = Label.new()
+ 	_dialogue_label.add_theme_font_size_override("font_size", 15)
+@@ -231,9 +224,9 @@ func _show_step() -> void:
+ 			instruction = "Quer testar a mira? O boneco aguenta. Mire com o mouse e clique com o botão esquerdo."
+ 		4:
+ 			instruction = "Raquete, agora. Ensaie a rebatida com o botão direito, Ampère."
+ 	_rebuild_glyph_row()
+-	_progress_label.text = "TREINO %d / %d" % [_step_index + 1, STEP_COUNT]
++	_progress_label.call("set_pixel_text", "TREINO %d / %d" % [_step_index + 1, STEP_COUNT])
+ 	_dialogue_label.text = instruction
+ 	_hint_label.text = "F  PULAR TUTORIAL     •     E  OFICINA PERTO DA ÍRIS     •     ESC  PAUSA"
+ 	call_deferred("_fit_panel_height")
+ 	_panel.show()
+@@ -277,23 +270,13 @@ func _add_text_keycap(text: String) -> void:
+ 	keycap.add_theme_stylebox_override("panel", style)
+ 	var center := CenterContainer.new()
+ 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	keycap.add_child(center)
+-	var label := Label.new()
+-	label.text = text
+-	label.add_theme_font_size_override("font_size", 11)
+-	label.add_theme_color_override("font_color", Color("#E8D8B5"))
+-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	center.add_child(label)
++	center.add_child(PixelText.create_label(text, Color("#E8D8B5"), 1, true))
+ 	_glyph_row.add_child(keycap)
+ 
+ func _add_glyph_separator() -> void:
+-	var separator := Label.new()
+-	separator.text = "ou"
+-	separator.add_theme_font_size_override("font_size", 10)
+-	separator.add_theme_color_override("font_color", Color("#91A7A8"))
+-	separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	_glyph_row.add_child(separator)
++	_glyph_row.add_child(PixelText.create_label("ou", Color("#91A7A8")))
+ func _add_arrow_glyph(direction: Vector2i) -> void:
+ 	var glyph := PauseGlyphs.PauseArrowKey.new()
+ 	glyph.direction = direction
+ 	_glyph_row.add_child(glyph)
+@@ -323,9 +306,9 @@ func _finish_tutorial(show_summary: bool) -> void:
+ 	if not show_summary:
+ 		_panel.hide()
+ 		return
+ 	_glyph_row.hide()
+-	_progress_label.text = "CONCLUÍDO"
++	_progress_label.call("set_pixel_text", "CONCLUÍDO")
+ 	_dialogue_label.text = "Pronto, Ampère. Íris está na oficina. Quando quiser subir, vá ao elevador e aperte E."
+ 	_hint_label.text = "E  OFICINA DA ÍRIS     •     E  ELEVADOR     •     F  FECHAR"
+ 	call_deferred("_fit_panel_height")
+ 
+@@ -335,4 +318,5 @@ func _on_launch_accepted(_spawn_position: Vector2, _direction: Vector2) -> void:
+ 
+ func _on_swing_started(_direction: Vector2, _duration: float) -> void:
+ 	if _active and _step_index == 4:
+ 		_advance_step()
++
+
+Arquivo: scripts/narrative/tutorial_dummy.gd
+@@ -5,18 +5,20 @@ const RESET_DELAY: float = 0.65
+ 
+ @onready var _body_sprite: AnimatedSprite2D = $BodySprite
+ @onready var _health_fill: Polygon2D = $HealthFill
+ @onready var _health_frame: Polygon2D = $HealthFrame
+-@onready var _name_label: Label = $NameLabel
++@onready var _name_label: Control = $NameLabel
+ 
+ var health: int = MAX_HEALTH
+ var _flash_tween: Tween
++var _lethal_animation_pending: bool = false
+ 
+ func _ready() -> void:
+ 	add_to_group("damageable")
+ 	collision_layer = 8
+ 	collision_mask = 0
+ 	health = MAX_HEALTH
++	_body_sprite.animation_finished.connect(_on_body_animation_finished)
+ 	_update_health_bar()
+ 
+ func take_damage(amount: int, _source: Node = null) -> bool:
+ 	if amount <= 0 or health <= 0:
+@@ -27,27 +29,42 @@ func take_damage(amount: int, _source: Node = null) -> bool:
+ 		_flash_tween.kill()
+ 	_body_sprite.modulate = Color("#FFC0A0")
+ 	_flash_tween = create_tween()
+ 	_flash_tween.tween_property(_body_sprite, "modulate", Color.WHITE, 0.16)
++	if health > 0:
++		_play_body_animation(&"hit")
+ 	if health == 0:
++		_lethal_animation_pending = true
+ 		set_deferred("collision_layer", 0)
+-		_body_sprite.hide()
+ 		_health_fill.hide()
+ 		_health_frame.hide()
+ 		_name_label.hide()
++		_play_body_animation(&"break")
+ 		get_tree().create_timer(RESET_DELAY).timeout.connect(_reset_target)
+ 	return true
+ 
++func _play_body_animation(animation_name: StringName) -> void:
++	_body_sprite.stop()
++	_body_sprite.play(animation_name)
++
++func _on_body_animation_finished() -> void:
++	if _lethal_animation_pending and _body_sprite.animation == &"break":
++		_body_sprite.hide()
++	elif not _lethal_animation_pending and _body_sprite.animation == &"hit":
++		_body_sprite.play(&"idle")
++
+ func _update_health_bar() -> void:
+ 	_health_fill.scale.x = float(health) / float(MAX_HEALTH)
+ 
+ func _reset_target() -> void:
+ 	if not is_inside_tree():
+ 		return
++	_lethal_animation_pending = false
+ 	health = MAX_HEALTH
+ 	set_deferred("collision_layer", 8)
+ 	_body_sprite.show()
++	_body_sprite.play(&"idle")
+ 	_health_fill.show()
+ 	_health_frame.show()
+ 	_name_label.show()
+ 	_body_sprite.modulate = Color.WHITE
+-	_update_health_bar()
+\ No newline at end of file
++	_update_health_bar()
+
+Arquivo: scripts/ui/pixel_text.gd
++++ "b/C:\\Users\\danie\\Documents\\ChatGPT\\TEC - Jogos\\projeto-jogos-digitais\\scripts\\ui\\pixel_text.gd"	
+@@ -0,0 +1,111 @@
++class_name PixelBitmapText
++extends "res://scripts/ui/hud/bitmap_text.gd"
++
++@export_range(1, 4, 1) var pixel_scale: int = 1:
++	set(value):
++		pixel_scale = maxi(value, 1)
++		update_minimum_size()
++		queue_redraw()
++@export var outline_color: Color = Color("#0C1720"):
++	set(value):
++		outline_color = value
++		queue_redraw()
++@export_range(0, 2, 1) var outline_size: int = 0:
++	set(value):
++		outline_size = maxi(value, 0)
++		update_minimum_size()
++		queue_redraw()
++
++static func create_label(
++	value: String, color: Color, scale_pixels: int = 1, centered: bool = false,
++	right_aligned: bool = false, border_pixels: int = 0
++) -> Control:
++	var label := PixelBitmapText.new()
++	label.set_pixel_text(value)
++	label.font_color = color
++	label.pixel_scale = scale_pixels
++	label.center_text = centered
++	label.right_align = right_aligned
++	label.outline_size = border_pixels
++	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	label.custom_minimum_size = label._get_minimum_size()
++	label.size = label.custom_minimum_size
++	return label
++
++func _ready() -> void:
++	super._ready()
++	update_minimum_size()
++
++func set_pixel_text(value: String) -> void:
++	text = value
++	update_minimum_size()
++	queue_redraw()
++
++func _get_minimum_size() -> Vector2:
++	var max_chars := 0
++	for source_line: String in text.replace("—", "-").replace("–", "-").split("\n"):
++		max_chars = maxi(max_chars, _normalize_line(source_line).length())
++	return Vector2(
++		float(max_chars * _advance * pixel_scale + outline_size * 2),
++		float(_line_height * maxi(max_lines, 1) * pixel_scale)
++	)
++
++func _draw() -> void:
++	if _font_atlas == null or _glyphs.is_empty() or _advance <= 0 or _line_height <= 0:
++		return
++	var lines := _make_pixel_lines()
++	if outline_size > 0 and outline_color.a > 0.0:
++		for offset_y: int in range(-outline_size, outline_size + 1):
++			for offset_x: int in range(-outline_size, outline_size + 1):
++				if offset_x == 0 and offset_y == 0:
++					continue
++				_draw_lines(lines, outline_color, Vector2(offset_x, offset_y))
++	_draw_lines(lines, font_color, Vector2.ZERO)
++
++func _make_pixel_lines() -> Array[String]:
++	var result: Array[String] = []
++	var max_chars := int(floor(size.x / float(_advance * pixel_scale)))
++	if max_chars <= 0:
++		return result
++	var source_lines: PackedStringArray = text.replace("—", "-").replace("–", "-").split("\n")
++	for source_line: String in source_lines:
++		var line := _normalize_line(source_line)
++		if line.length() > max_chars:
++			line = line.substr(0, max_chars)
++			if max_chars > 1 and not line.ends_with("-"):
++				line = line.substr(0, max_chars - 1) + "-"
++		result.append(line)
++		if result.size() >= max_lines:
++			break
++	return result
++
++func _draw_lines(lines: Array[String], color: Color, offset: Vector2) -> void:
++	for line_index: int in range(lines.size()):
++		var line: String = lines[line_index]
++		var line_width := float(line.length() * _advance * pixel_scale)
++		var line_x := 0.0
++		if center_text:
++			line_x = floorf((size.x - line_width) * 0.5)
++		elif right_align:
++			line_x = floorf(size.x - line_width)
++		for char_index: int in range(line.length()):
++			var character: String = line.substr(char_index, 1)
++			var glyph_variant: Variant = _glyphs.get(character, null)
++			if glyph_variant == null:
++				if not _warned_missing_glyph:
++					push_warning("Fonte bitmap do HUD sem glifo para: %s" % character)
++					_warned_missing_glyph = true
++				glyph_variant = _glyphs.get(" ", {})
++			if typeof(glyph_variant) != TYPE_DICTIONARY:
++				continue
++			var glyph_data: Dictionary = glyph_variant as Dictionary
++			var source_rect: Rect2i = glyph_data.get("rect", Rect2i())
++			var source := Rect2(Vector2(source_rect.position), Vector2(source_rect.size))
++			var destination := Rect2(
++				Vector2(
++					line_x + float(char_index * _advance * pixel_scale),
++					float(line_index * _line_height * pixel_scale)
++				) + offset,
++				Vector2(source_rect.size * pixel_scale)
++			)
++			draw_texture_rect_region(_font_atlas, destination, source, color)
+
+Arquivo: scripts/world/iris_workshop.gd
+@@ -1,7 +1,8 @@
+ extends Node2D
+ 
+ const WorkshopSave = preload("res://scripts/progression/workshop_save.gd")
++const PixelText = preload("res://scripts/ui/pixel_text.gd")
+ const IRIS_POSITION := Vector2(349, 560)
+ const IRIS_TEXTURE = preload("res://assets/narrative/iris_workshop/iris-workshop.png")
+ const IRIS_PORTRAIT = preload("res://assets/narrative/iris_workshop/iris-portrait.png")
+ 
+@@ -12,8 +13,9 @@ var _content: VBoxContainer
+ var _prompt: PanelContainer
+ var _owned_pause := false
+ var _message := ""
+ var _dialogue_response := ""
++var _pixel_scale: int = 1
+ 
+ func _ready() -> void:
+ 	process_mode = Node.PROCESS_MODE_ALWAYS
+ 	_iris = Sprite2D.new()
+@@ -58,23 +60,17 @@ func _ready() -> void:
+ 	keycap_style.content_margin_right = 4.0
+ 	keycap_style.content_margin_top = 1.0
+ 	keycap_style.content_margin_bottom = 1.0
+ 	keycap.add_theme_stylebox_override("panel", keycap_style)
+-	var keycap_label := Label.new()
+-	keycap_label.text = "E"
+-	keycap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+-	keycap_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+-	keycap_label.add_theme_font_size_override("font_size", 13)
+-	keycap_label.add_theme_color_override("font_color", Color("#D2B778"))
+-	keycap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	keycap.add_child(keycap_label)
++	var keycap_center := CenterContainer.new()
++	keycap_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
++	keycap_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	keycap.add_child(keycap_center)
++	keycap_center.add_child(PixelText.create_label("E", Color("#D2B778"), 1, true))
+ 	prompt_row.add_child(keycap)
+ 
+-	var prompt_action := Label.new()
+-	prompt_action.text = "FALAR COM ÍRIS"
+-	prompt_action.add_theme_font_size_override("font_size", 12)
+-	prompt_action.add_theme_color_override("font_color", Color("#D1C5A5"))
+-	prompt_action.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	var prompt_action := PixelText.create_label("FALAR COM ÍRIS", Color("#D1C5A5"))
++	prompt_action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+ 	prompt_row.add_child(prompt_action)
+ 	_prompt.hide()
+ 
+ 
+@@ -120,8 +116,9 @@ func open_workshop() -> void:
+ 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ 	backdrop.add_child(center)
+ 	var panel := PanelContainer.new()
+ 	panel.custom_minimum_size.x = clampf(get_viewport_rect().size.x - 48.0, 300.0, 580.0)
++	_pixel_scale = 2 if panel.custom_minimum_size.x >= 420.0 else 1
+ 	var style := StyleBoxFlat.new()
+ 	style.bg_color = Color("#0C1B29")
+ 	style.border_color = Color("#D2A75C")
+ 	style.set_border_width_all(3)
+@@ -179,9 +176,9 @@ func _rebuild(preferred_key: String = "") -> void:
+ 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ 	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+ 	heading.add_theme_constant_override("separation", 4)
+ 	title_row.add_child(heading)
+-	heading.add_child(_label("Oficina de Íris", 25, Color("#D2A75C")))
++	heading.add_child(PixelText.create_label("Oficina de Íris", Color("#D2A75C"), _pixel_scale))
+ 	var dialogue_text := _dialogue_response if not _dialogue_response.is_empty() else _opening_dialogue(state, pending)
+ 	var dialogue_color := Color("#B6BEC3")
+ 	if not bool(state.get("valid", false)):
+ 		dialogue_color = Color("#D69A8F")
+@@ -194,9 +191,9 @@ func _rebuild(preferred_key: String = "") -> void:
+ 
+ 	if pending > 0:
+ 		_content.add_child(_label("%d marcas pendentes nesta sessão." % pending, 16, Color("#E86B69")))
+ 	if bool(state.get("valid", false)):
+-		_content.add_child(_label("Marcas da Oficina  ·  %d" % int(state.marks), 21, Color("#E8D8B5")))
++		_content.add_child(PixelText.create_label("Marcas da Oficina: %d" % int(state.marks), Color("#E8D8B5"), _pixel_scale))
+ 		var health_button := _add_upgrade(state, "health", "Reforço de estrutura", "+1 de vida inicial e máxima por nível")
+ 		var scrap_button := _add_upgrade(state, "scrap", "Bolsa de sucata", "+2 de sucata inicial por nível")
+ 		if preferred_key == "health":
+ 			preferred_button = health_button
+@@ -239,9 +236,9 @@ func _add_upgrade(state: Dictionary, key: String, title: String, effect: String)
+ 	var marks: int = int(state.get("marks", 0))
+ 	var track := VBoxContainer.new()
+ 	track.add_theme_constant_override("separation", 5)
+ 	_content.add_child(track)
+-	track.add_child(_label(title, 18, Color("#D2A75C")))
++	track.add_child(PixelText.create_label(title, Color("#D2A75C"), _pixel_scale))
+ 
+ 	var nodes := HBoxContainer.new()
+ 	nodes.add_theme_constant_override("separation", 6)
+ 	track.add_child(nodes)
+@@ -262,10 +259,10 @@ func _add_upgrade(state: Dictionary, key: String, title: String, effect: String)
+ 		var node_copy := VBoxContainer.new()
+ 		node_copy.alignment = BoxContainer.ALIGNMENT_CENTER
+ 		node_copy.add_theme_constant_override("separation", 1)
+ 		node.add_child(node_copy)
+-		node_copy.add_child(_label("N%d" % (level + 1), 13, status_color))
+-		node_copy.add_child(_label(status_text, 10, status_color))
++		node_copy.add_child(PixelText.create_label("N%d" % (level + 1), status_color, 1, true))
++		node_copy.add_child(PixelText.create_label(status_text, status_color, 1, true))
+ 		nodes.add_child(node)
+ 		if level < WorkshopSave.MAX_RANK - 1:
+ 			var connector := _label("→", 14, Color("#8B9A9E"))
+ 			connector.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+Arquivo: scripts/world/moving_target.gd
+@@ -1,27 +1,28 @@
+ extends AnimatableBody2D
+ 
+ signal objective_hit(target: Node)
+ 
+-const TARGET_RADIUS: float = 14.0
+-
+ @export var track_center_x: float = 300.0
+ @export_range(0.0, 120.0, 1.0) var track_half_width: float = 40.0
+ @export_range(1.0, 180.0, 1.0) var movement_speed: float = 36.0
+ @export var starts_moving_right: bool = true
+ @export var target_label: String = "ALVO"
+ 
+ var _resolved: bool = false
+-var _hit_flash_remaining: float = 0.0
+ var _track_direction: float = 1.0
++var _target_sprite: AnimatedSprite2D
++var _name_label: Control
+ 
+ func _ready() -> void:
+ 	add_to_group(&"room_objective_target")
+ 	_track_direction = 1.0 if starts_moving_right else -1.0
+-	var label := get_node_or_null("NameLabel") as Label
+-	if label != null:
+-		label.text = target_label
+-	queue_redraw()
++	_target_sprite = get_node_or_null("TargetSprite") as AnimatedSprite2D
++	_name_label = get_node_or_null("NameLabel") as Control
++	if _name_label != null:
++		_name_label.call("set_pixel_text", target_label)
++	if _target_sprite != null and not _target_sprite.animation_finished.is_connected(_on_target_animation_finished):
++		_target_sprite.animation_finished.connect(_on_target_animation_finished)
+ 
+ func _physics_process(delta: float) -> void:
+ 	if _resolved:
+ 		return
+@@ -34,14 +35,8 @@ func _physics_process(delta: float) -> void:
+ 	elif position.x <= left_edge:
+ 		position.x = left_edge
+ 		_track_direction = 1.0
+ 
+-func _process(delta: float) -> void:
+-	if _hit_flash_remaining <= 0.0:
+-		return
+-	_hit_flash_remaining = maxf(_hit_flash_remaining - delta, 0.0)
+-	queue_redraw()
+-
+ func take_damage(_amount: int, _source: Node = null) -> bool:
+ 	return false
+ 
+ func take_direct_projectile_impact(
+@@ -52,33 +47,23 @@ func take_direct_projectile_impact(
+ 	var ball := source as RicochetBall
+ 	if ball == null or not ball.is_primary_projectile():
+ 		return false
+ 	_resolved = true
+-	_hit_flash_remaining = 0.2
+ 	set_physics_process(false)
+-	var label := get_node_or_null("NameLabel") as Label
+-	if label != null:
+-		label.text = "ACERTO"
++	if _name_label != null:
++		_name_label.call("set_pixel_text", "ACERTO")
++	if _target_sprite != null:
++		_target_sprite.stop()
++		_target_sprite.play(&"hit")
+ 	var collision := get_node_or_null("CollisionShape2D") as CollisionShape2D
+ 	if collision != null:
+ 		collision.set_deferred("disabled", true)
+ 	objective_hit.emit(self)
+-	queue_redraw()
+ 	return true
+ 
+-func _draw() -> void:
+-	var ring_color := Color("#53D5B2") if not _resolved else Color("#7B8990")
+-	var fill_color := Color("#173F3D") if not _resolved else Color("#303A40")
+-	if _hit_flash_remaining > 0.0:
+-		ring_color = Color("#D7FFF2")
+-	draw_circle(Vector2.ZERO, TARGET_RADIUS, fill_color)
+-	draw_arc(Vector2.ZERO, TARGET_RADIUS, 0.0, TAU, 24, ring_color, 3.0, true)
+-	draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 16, ring_color, 2.0, true)
+-	draw_line(Vector2(-4.0, 0.0), Vector2(4.0, 0.0), ring_color, 2.0, true)
+-	draw_line(Vector2(0.0, -4.0), Vector2(0.0, 4.0), ring_color, 2.0, true)
+-	if not _resolved:
+-		draw_colored_polygon(PackedVector2Array([Vector2(-TARGET_RADIUS - 5.0, -5.0), Vector2(-TARGET_RADIUS - 1.0, 0.0), Vector2(-TARGET_RADIUS - 5.0, 5.0)]), ring_color)
+-		draw_colored_polygon(PackedVector2Array([Vector2(TARGET_RADIUS + 5.0, -5.0), Vector2(TARGET_RADIUS + 1.0, 0.0), Vector2(TARGET_RADIUS + 5.0, 5.0)]), ring_color)
++func _on_target_animation_finished() -> void:
++	if _resolved and _target_sprite != null and _target_sprite.animation == &"hit":
++		_target_sprite.play(&"resolved")
+ 
+ func configure_track(
+ 	center_x: float, center_y: float, half_width: float, speed: float,
+ 	moving_right: bool, label: String
+@@ -91,5 +76,7 @@ func configure_track(
+ 	starts_moving_right = moving_right
+ 	target_label = label
+ 	position = Vector2(center_x, center_y)
+ 	_track_direction = 1.0 if moving_right else -1.0
++	if _name_label != null:
++		_name_label.call("set_pixel_text", target_label)
+ 	return true

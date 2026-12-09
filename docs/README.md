@@ -6,6 +6,13 @@ Correção pontual de 28/10/2026: tipo explícito de `inside_open_hatch` em Main
 Correção de transições e estudos de HUD —31/10/2026: [plano](specs/2026-10-31-transicao-recuperavel/plano.md), [registro](specs/2026-10-31-transicao-recuperavel/registro.md), [pareceres](specs/2026-10-31-transicao-recuperavel/pareceres/README.md), [Painel de Caldeira revisado](specs/2026-10-31-transicao-recuperavel/hud-conceitos/README.md). Runtime R2 integrado; Gemini/Muse sem P1/P2, Grok sem parecer, Opus quota. HUD somente conceito; sem Godot/testes/commit/push.
 ## Implementações recentes
 
+- Segundo andar, Subestação de Relés. A run passa a ter 2 andares, e o andar 2 traz:
+  - tema e trilha próprios;
+  - as variantes Sentinela de Relé e Arco-Volta;
+  - o chefe Regente de Cobre, que fica blindado até os três relés serem desarmados.
+
+  Decisões do usuário de 09/12/2026. QA headless em 2 seeds e duelo controlado. Revisão Sol/Neon avaliada e corrigida. Sem commit. [Plano](specs/2026-12-09-segundo-andar/plano.md), [especificação](specs/2026-12-09-segundo-andar/spec.md), [validação](specs/2026-12-09-segundo-andar/historico/README.md) e [pareceres](specs/2026-12-09-segundo-andar/pareceres/README.md).
+
 - Áudio de Selenite Tower. Inventário de efeitos, roteamento de trilha e diagnóstico de audibilidade. [Registro](specs/2026-12-05-audio-runtime/registro.md).
 
 - Treino e índice de upgrades. Faísca mostra os controles com símbolos, o pátio tem um alvo rearmável, a oficina mostra os dois níveis por trilha e o menu principal reúne os catálogos. [Revisão](specs/2026-11-25-treinamento-indice/pareceres/README.md).

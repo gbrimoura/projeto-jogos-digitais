@@ -1,0 +1,23 @@
+{
+  "file": "regente-de-cobre.png",
+  "frame_size": [
+    96,
+    96
+  ],
+  "grid": [
+    4,
+    4
+  ],
+  "row_order": [
+    "idle",
+    "walk",
+    "telegraph",
+    "hit_disabled"
+  ],
+  "origin": [
+    48,
+    94
+  ],
+  "facing": "frontal",
+  "color_alpha": "binário"
+}

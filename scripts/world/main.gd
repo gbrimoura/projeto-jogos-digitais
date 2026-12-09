@@ -31,6 +31,10 @@ const DestructiblePropScene: PackedScene = preload("res://scenes/environment/des
 const ShopVendorScene: PackedScene = preload("res://scenes/shop/shop_vendor.tscn")
 const ShopOfferScene: PackedScene = preload("res://scenes/shop/shop_offer.tscn")
 const DESTRUCTIBLE_SEED_SALT: int = 0x5F3759DF
+const Floor2Variants = preload("res://scripts/enemy/floor2_variants.gd")
+const SUBSTATION_FLOOR: int = 2
+const SUBSTATION_BACKGROUND: Texture2D = preload("res://assets/floor2/environment/subestacao.png")
+const SUBSTATION_STRUCTURE_ATLAS: Texture2D = preload("res://assets/floor2/environment/estrutura.png")
 const DISCRETE_INPUT_ACTIONS: Array[StringName] = [
 	&"launch_ball",
 	&"parry",
@@ -51,6 +55,8 @@ enum UpgradeFlowState {
 
 @export var authored_layout_enabled: bool = false
 @export var fixed_boss_arena: bool = false
+## Força o tema de um andar (0 = usar o descritor). Usado pelas arenas fixas por andar.
+@export_range(0, 20, 1) var floor_theme_override: int = 0
 @export var room_layout_seed: int = 0
 @export_file("*.tscn") var next_room_scene_path: String = "res://scenes/second_room.tscn"
 @export var room_title: String = "SALA 01"
@@ -1253,6 +1259,9 @@ func configure_run_managed(
 	var descriptor_error := _managed_descriptor_error(requested_seed, room_descriptor)
 	if not descriptor_error.is_empty():
 		return _fail_authored_layout(descriptor_error)
+	if _floor_from_descriptor(room_descriptor) == SUBSTATION_FLOOR:
+		# Antes de configure_level, para que o nível escale a base da variante.
+		Floor2Variants.apply_to_room(self)
 	if not _configure_managed_enemy_levels(room_descriptor, enemy_level_config):
 		return false
 	_run_controller_managed = true
@@ -1419,6 +1428,8 @@ func _add_worker_on_safe_platform(
 	var extra := EXTRA_WORKER_SCENE.instantiate() as RivetWorker
 	if extra == null:
 		return null
+	if get_floor_index() == SUBSTATION_FLOOR:
+		Floor2Variants.apply_arco_volta(extra)
 	if not extra.configure_level(level, level_config):
 		extra.free()
 		return null
@@ -1495,7 +1506,41 @@ func _configure_enemy_level_subtree(
 	return true
 
 
+static func _floor_from_descriptor(descriptor: Dictionary) -> int:
+	var floor_value: Variant = descriptor.get("floor", 1)
+	if typeof(floor_value) != TYPE_INT:
+		return 1
+	return maxi(int(floor_value), 1)
+
+func get_floor_index() -> int:
+	if floor_theme_override > 0:
+		return floor_theme_override
+	if not _run_controller_managed:
+		return 1
+	return _floor_from_descriptor(_managed_room_descriptor)
+
+## Contexto musical quando a sala é a cena atual (arena aberta avulsa no editor).
+func get_music_floor() -> int:
+	return get_floor_index()
+
+func _apply_floor_theme() -> void:
+	if get_floor_index() != SUBSTATION_FLOOR:
+		return
+	var background := get_node_or_null("SandboxVisual/FactoryFloorBackground")
+	if background != null and background.has_method("apply_floor_texture"):
+		background.call("apply_floor_texture", SUBSTATION_BACKGROUND)
+	for wall_name: String in ["LeftWallVisual", "RightWallVisual"]:
+		var wall := get_node_or_null(NodePath("WallVisuals/" + wall_name))
+		if wall == null:
+			continue
+		wall.set("atlas_texture", SUBSTATION_STRUCTURE_ATLAS)
+		wall.set("atlas_coordinates", Vector2i(1, 1) if wall_name == "LeftWallVisual" else Vector2i(5, 1))
+	var ceiling := get_node_or_null("WallVisuals/CeilingVisual")
+	if ceiling != null:
+		ceiling.set("atlas_texture", SUBSTATION_STRUCTURE_ATLAS)
+
 func _configure_factory_surface_variations() -> void:
+	var substation := get_floor_index() == SUBSTATION_FLOOR
 	var variation_seed: int = room_layout_seed
 	if fixed_boss_arena:
 		variation_seed = FIXED_BOSS_VISUAL_SEED
@@ -1506,6 +1551,7 @@ func _configure_factory_surface_variations() -> void:
 
 	var floor_visual := get_node_or_null("Floor/Visuals/FactorySurfaceVisual")
 	if floor_visual != null and floor_visual.has_method("set_distribution"):
+		floor_visual.set("substation_theme", substation)
 		floor_visual.call("set_distribution", variation_seed, 0)
 
 	var platforms: Array[SolidPlatform] = []
@@ -1518,6 +1564,7 @@ func _configure_factory_surface_variations() -> void:
 	for index in range(platforms.size()):
 		var visual := platforms[index].get_node_or_null("Visuals/FactorySurfaceVisual")
 		if visual != null and visual.has_method("set_distribution"):
+			visual.set("substation_theme", substation)
 			visual.call("set_distribution", variation_seed, index + 1)
 
 func _spawn_managed_destructibles() -> void:
@@ -1624,6 +1671,7 @@ func _ready() -> void:
 		_show_authored_layout_error()
 		return
 	_configure_factory_surface_variations()
+	_apply_floor_theme()
 	_spawn_managed_destructibles()
 	set_process_input(true)
 	if not combat_room.room_cleared.is_connected(_on_room_cleared):

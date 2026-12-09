@@ -1,0 +1,37 @@
+Revisão estática pontual, somente leitura, sem ferramentas. Confirme o SHA-256 retornando o valor fornecido e indique se a mudança de uma constante é suficiente para tratar o erro reportado, com eventuais achados concretos em até 4 linhas. Sem generalizações nem novas propostas.
+SHA-256 do diff: D9C40B1281639D8208B03DB4D1C4C9F768D32A8577C4B67795AEF12B79CCDA8F
+SHA-256 do arquivo scripts/world/moving_target.gd: 84F63D86B4C34862F6FD186710697AC1EFDABF3D0AEFE1668ABA4BD21F44A106
+O elevador chama change_scene_to_file para run_root.tscn, que carrega scenes/main.tscn e scripts/world/main.gd. Main pré-carrega moving_target.gd no símbolo MovingRoomTargetScript. A troca do desenho vetorial pelo sprite removeu a constante, mas Main ainda a lê para montar os limites da trilha antes de colocar alvos. Godot reportou Cannot find member TARGET_RADIUS.
+Chamador:
+	player_bounds.position += spawn_marker.position - player_body.position
+	var target_y := 494.0
+	var target_radius := float(MovingRoomTargetScript.TARGET_RADIUS)
+	var target_lanes: Array[Rect2] = []
+	for spec in lane_specs:
+		var center_x := float(spec.get("x", 0.0))
+		var half_width := float(spec.get("half", 0.0))
+		var lane := Rect2(
+			Vector2(center_x - half_width - target_radius, target_y - target_radius),
+			Vector2((half_width + target_radius) * 2.0, target_radius * 2.0)
+		)
+		if lane.position.x < 64.0 or lane.end.x > 1088.0 \
+			or lane.position.y <= 464.0 or lane.end.y >= 560.0 \
+			or _positive_overlap_area(lane, player_bounds) > AUTHORED_OVERLAP_AREA_LIMIT \
+			or not _find_world_layer_overlap(lane).is_empty():
+			return false
+Cena física:
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_moving_target"]
+radius = 14.0
+
+[node name="MovingTarget" type="AnimatableBody2D" groups=["room_objective_target", "damageable"]]
+Diff a revisar:
+@@ -2,6 +2,8 @@ extends AnimatableBody2D
+ 
+ signal objective_hit(target: Node)
+ 
++const TARGET_RADIUS: float = 14.0
++
+ @export var track_center_x: float = 300.0
+ @export_range(0.0, 120.0, 1.0) var track_half_width: float = 40.0
+ @export_range(1.0, 180.0, 1.0) var movement_speed: float = 36.0

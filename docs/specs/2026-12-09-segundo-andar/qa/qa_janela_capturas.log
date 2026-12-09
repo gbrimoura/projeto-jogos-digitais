@@ -1,0 +1,253 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.92 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Ti
+
+=== RUN seed=4242 ===
+  CAPTURA run_F1_S01_combat
+F1 S01 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L1], Cospe-Rebite[L1]
+  OK   F1 S01 combat: tema do andar 1 preservado
+  OK   F1 S01 combat: sem variantes no andar 1
+  OK   F1 S01 combat: música do andar 1
+F1 S02 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L2], Cospe-Rebite[L2]
+  OK   F1 S02 combat: tema do andar 1 preservado
+  OK   F1 S02 combat: sem variantes no andar 1
+  OK   F1 S02 combat: música do andar 1
+F1 S03 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L3], Cospe-Rebite[L3], Cospe-Rebite[L3]
+  OK   F1 S03 combat: tema do andar 1 preservado
+  OK   F1 S03 combat: sem variantes no andar 1
+  OK   F1 S03 combat: música do andar 1
+F1 S04 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+  OK   F1 S04 shop: tema do andar 1 preservado
+  OK   F1 S04 shop: sem variantes no andar 1
+  OK   F1 S04 shop: música do andar 1
+F1 S05 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L4], Cospe-Rebite[L4], Cospe-Rebite[L4]
+  OK   F1 S05 combat: tema do andar 1 preservado
+  OK   F1 S05 combat: sem variantes no andar 1
+  OK   F1 S05 combat: música do andar 1
+F1 S06 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L5], Cospe-Rebite[L5], Cospe-Rebite[L5]
+  OK   F1 S06 combat: tema do andar 1 preservado
+  OK   F1 S06 combat: sem variantes no andar 1
+  OK   F1 S06 combat: música do andar 1
+F1 S07 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L6], Cospe-Rebite[L6]
+  OK   F1 S07 combat: tema do andar 1 preservado
+  OK   F1 S07 combat: sem variantes no andar 1
+  OK   F1 S07 combat: música do andar 1
+F1 S08 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L7], Cospe-Rebite[L7], Cospe-Rebite[L7], Cospe-Rebite[L7]
+  OK   F1 S08 combat: tema do andar 1 preservado
+  OK   F1 S08 combat: sem variantes no andar 1
+  OK   F1 S08 combat: música do andar 1
+F1 S09 shop scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=
+  OK   F1 S09 shop: tema do andar 1 preservado
+  OK   F1 S09 shop: sem variantes no andar 1
+  OK   F1 S09 shop: música do andar 1
+F1 S10 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L8], Cospe-Rebite[L8], Cospe-Rebite[L8], Cospe-Rebite[L8]
+  OK   F1 S10 combat: tema do andar 1 preservado
+  OK   F1 S10 combat: sem variantes no andar 1
+  OK   F1 S10 combat: música do andar 1
+F1 S11 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_maintenance_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L9], Guarda de Eixo[L9], Cospe-Rebite[L9], Cospe-Rebite[L9]
+  OK   F1 S11 combat: tema do andar 1 preservado
+  OK   F1 S11 combat: sem variantes no andar 1
+  OK   F1 S11 combat: música do andar 1
+F1 S12 combat scene=main.tscn room_floor=1 bg=factory_floor1_base_boiler_texture.tres substation_surface=false music=first_floor | first-floor-loop.ogg enemies=Tranca-Lata[L10], Cospe-Rebite[L10], Cospe-Rebite[L10]
+  OK   F1 S12 combat: tema do andar 1 preservado
+  OK   F1 S12 combat: sem variantes no andar 1
+  OK   F1 S12 combat: música do andar 1
+  CAPTURA run_F1_S13_boss
+F1 S13 boss scene=arena_supervisor.tscn room_floor=1 bg=- substation_surface=false music=supervisor | first-floor-loop.ogg enemies=SUPERVISOR[L11]
+  OK   F1 S13 boss: arena do Supervisor no andar 1
+  OK   F1 S13 boss: Supervisor não encerra a run
+  OK   F1 S13 boss: música do Supervisor
+  CAPTURA run_F2_S01_combat
+F2 S01 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L12/sentinela_de_rele], Arco-Volta[L12/arco_volta]
+  OK   F2 S01 combat: sala reporta andar 2
+  OK   F2 S01 combat: fundo da Subestação
+  OK   F2 S01 combat: superfícies da Subestação
+  OK   F2 S01 combat: música Pulso dos Relés
+  OK   F2 S01 combat: todos os inimigos base viraram variantes
+F2 S02 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L13/sentinela_de_rele], Arco-Volta[L13/arco_volta], Arco-Volta[L13/arco_volta]
+  OK   F2 S02 combat: sala reporta andar 2
+  OK   F2 S02 combat: fundo da Subestação
+  OK   F2 S02 combat: superfícies da Subestação
+  OK   F2 S02 combat: música Pulso dos Relés
+  OK   F2 S02 combat: todos os inimigos base viraram variantes
+F2 S03 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L14/sentinela_de_rele], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta], Arco-Volta[L14/arco_volta]
+  OK   F2 S03 combat: sala reporta andar 2
+  OK   F2 S03 combat: fundo da Subestação
+  OK   F2 S03 combat: superfícies da Subestação
+  OK   F2 S03 combat: música Pulso dos Relés
+  OK   F2 S03 combat: todos os inimigos base viraram variantes
+F2 S04 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+  OK   F2 S04 shop: sala reporta andar 2
+  OK   F2 S04 shop: fundo da Subestação
+  OK   F2 S04 shop: superfícies da Subestação
+  OK   F2 S04 shop: música Pulso dos Relés
+F2 S05 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L15/sentinela_de_rele], Arco-Volta[L15/arco_volta], Arco-Volta[L15/arco_volta]
+  OK   F2 S05 combat: sala reporta andar 2
+  OK   F2 S05 combat: fundo da Subestação
+  OK   F2 S05 combat: superfícies da Subestação
+  OK   F2 S05 combat: música Pulso dos Relés
+  OK   F2 S05 combat: todos os inimigos base viraram variantes
+F2 S06 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L16/sentinela_de_rele], Arco-Volta[L16/arco_volta], Arco-Volta[L16/arco_volta], Arco-Volta[L16/arco_volta]
+  OK   F2 S06 combat: sala reporta andar 2
+  OK   F2 S06 combat: fundo da Subestação
+  OK   F2 S06 combat: superfícies da Subestação
+  OK   F2 S06 combat: música Pulso dos Relés
+  OK   F2 S06 combat: todos os inimigos base viraram variantes
+F2 S07 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L17/sentinela_de_rele], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta], Arco-Volta[L17/arco_volta]
+  OK   F2 S07 combat: sala reporta andar 2
+  OK   F2 S07 combat: fundo da Subestação
+  OK   F2 S07 combat: superfícies da Subestação
+  OK   F2 S07 combat: música Pulso dos Relés
+  OK   F2 S07 combat: todos os inimigos base viraram variantes
+F2 S08 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L18/sentinela_de_rele], Arco-Volta[L18/arco_volta], Arco-Volta[L18/arco_volta]
+  OK   F2 S08 combat: sala reporta andar 2
+  OK   F2 S08 combat: fundo da Subestação
+  OK   F2 S08 combat: superfícies da Subestação
+  OK   F2 S08 combat: música Pulso dos Relés
+  OK   F2 S08 combat: todos os inimigos base viraram variantes
+F2 S09 shop scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=
+  OK   F2 S09 shop: sala reporta andar 2
+  OK   F2 S09 shop: fundo da Subestação
+  OK   F2 S09 shop: superfícies da Subestação
+  OK   F2 S09 shop: música Pulso dos Relés
+F2 S10 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L19/sentinela_de_rele], Arco-Volta[L19/arco_volta], Arco-Volta[L19/arco_volta]
+  OK   F2 S10 combat: sala reporta andar 2
+  OK   F2 S10 combat: fundo da Subestação
+  OK   F2 S10 combat: superfícies da Subestação
+  OK   F2 S10 combat: música Pulso dos Relés
+  OK   F2 S10 combat: todos os inimigos base viraram variantes
+F2 S11 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L20/sentinela_de_rele], Arco-Volta[L20/arco_volta]
+  OK   F2 S11 combat: sala reporta andar 2
+  OK   F2 S11 combat: fundo da Subestação
+  OK   F2 S11 combat: superfícies da Subestação
+  OK   F2 S11 combat: música Pulso dos Relés
+  OK   F2 S11 combat: todos os inimigos base viraram variantes
+F2 S12 combat scene=main.tscn room_floor=2 bg=subestacao.png substation_surface=true music=substation | pulso-dos-reles.ogg enemies=Sentinela de Relé[L21/sentinela_de_rele], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta], Arco-Volta[L21/arco_volta]
+  OK   F2 S12 combat: sala reporta andar 2
+  OK   F2 S12 combat: fundo da Subestação
+  OK   F2 S12 combat: superfícies da Subestação
+  OK   F2 S12 combat: música Pulso dos Relés
+  OK   F2 S12 combat: todos os inimigos base viraram variantes
+  CAPTURA run_F2_S13_boss
+F2 S13 boss scene=arena_regente.tscn room_floor=2 bg=- substation_surface=true music=regente | regente-de-cobre.ogg enemies=REGENTE DE COBRE[L22]
+  OK   F2 S13 boss: sala reporta andar 2
+  OK   F2 S13 boss: arena do Regente
+  OK   F2 S13 boss: música do Regente
+  OK   F2 S13 boss: chefe final da run
+  OK   F2 S13 boss: Regente presente
+  OK   F2 S13 boss: 3 relés
+  OK   F2 S13 boss: nível 22 do Regente
+  OK   seed 4242: 26 etapas visitadas (2×(10 combates + 2 lojas + chefe)) — visitou 26
+=== DUELO controlado com o Regente ===
+  OK   duelo: Regente instanciado
+  OK   duelo: música do Regente na arena avulsa (regente | regente-de-cobre.ogg)
+  OK   duelo: 3 relés
+  OK   feixe: acerta retângulo sobre a faixa
+  OK   feixe: acerta borda dentro da meia-largura
+  OK   feixe: não acerta fora da meia-largura
+  OK   feixe: não acerta além da ponta reta (achado R1)
+  OK   feixe diagonal: canto fora da faixa
+  OK   feixe diagonal: centro na faixa
+  OK   escudo: bola não causa dano com relés energizados
+  OK   escudo: vida segue 72
+  OK   escudo: dano sem fonte é recusado
+  CAPTURA duel_cycle1_pre
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 1: relé 0 desarma (bola)
+  OK   ciclo 1: relé desarmado ignora novo acerto
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 1: relé 1 desarma (bola)
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 1: relé 2 desarma (bola)
+  OK   ciclo 1: sobrecarga com 3 relés
+  CAPTURA duel_overload
+  ciclo 1: vida 72 -> 60, fase2=false, estado=OVERLOAD
+  OK   ciclo 1: teto de 12 de dano por sobrecarga (perdeu 12)
+  OK   ciclo 1: sobrecarga dura 3.2 s (medido 3.20)
+  OK   ciclo 1: relés em aviso de rearme após a sobrecarga
+  OK   ciclo 1: relé em aviso não aceita acerto
+  CAPTURA duel_cycle2_pre
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 2: relé 0 desarma (bola)
+  OK   ciclo 2: relé desarmado ignora novo acerto
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 2: relé 1 desarma (faísca devolvida)
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 2: relé 2 desarma (bola)
+  OK   ciclo 2: sobrecarga com 3 relés
+  ciclo 2: vida 60 -> 48, fase2=false, estado=OVERLOAD
+  OK   ciclo 2: teto de 12 de dano por sobrecarga (perdeu 12)
+  OK   ciclo 2: sobrecarga dura 3.2 s (medido 3.22)
+  OK   ciclo 2: relés em aviso de rearme após a sobrecarga
+  OK   ciclo 2: relé em aviso não aceita acerto
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 3: relé 0 desarma (bola)
+  OK   ciclo 3: relé desarmado ignora novo acerto
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 3: relé 1 desarma (bola)
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 3: relé 2 desarma (bola)
+  OK   ciclo 3: sobrecarga com 3 relés
+  ciclo 3: vida 48 -> 36, fase2=true, estado=PHASE_TRANSITION
+  OK   ciclo 3: teto de 12 de dano por sobrecarga (perdeu 12)
+  OK   fase 2: vida travada em 36
+  OK   fase 2: transição de 1 s
+  OK   fase 2: imune durante a transição
+  OK   fase 2: ainda em transição aos ~0,82 s
+  OK   fase 2: relé não aceita desarme durante a transição (achado R1)
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   fase 2: relé desarma
+  OK   fase 2: relé ainda desligado aos 6,9 s
+  OK   fase 2: relé rearma sozinho em 7,0 s com aviso incluído (achado R1)
+  [diag] relé 0 desarmou; projéteis: ["hostile_rivet.gd@(294.0, 537.0) friendly=false", "hostile_rivet.gd@(285.0, 503.0) friendly=false", "ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 4: relé 0 desarma (bola)
+  OK   ciclo 4: relé desarmado ignora novo acerto
+  [diag] relé 1 desarmou; projéteis: ["hostile_rivet.gd@(294.0, 537.0) friendly=false", "hostile_rivet.gd@(285.0, 503.0) friendly=false", "ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 4: relé 1 desarma (bola)
+  [diag] relé 2 desarmou; projéteis: ["hostile_rivet.gd@(294.0, 537.0) friendly=false", "hostile_rivet.gd@(285.0, 503.0) friendly=false", "ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 4: relé 2 desarma (bola)
+  OK   ciclo 4: sobrecarga com 3 relés
+  ciclo 4: vida 36 -> 24, fase2=true, estado=OVERLOAD
+  OK   ciclo 4: teto de 12 de dano por sobrecarga (perdeu 12)
+  OK   ciclo 4: sobrecarga dura 2.6 s (medido 2.62)
+  OK   ciclo 4: relés em aviso de rearme após a sobrecarga
+  OK   ciclo 4: relé em aviso não aceita acerto
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 5: relé 0 desarma (bola)
+  OK   ciclo 5: relé desarmado ignora novo acerto
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 5: relé 1 desarma (bola)
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 5: relé 2 desarma (bola)
+  OK   ciclo 5: sobrecarga com 3 relés
+  ciclo 5: vida 24 -> 12, fase2=true, estado=OVERLOAD
+  OK   ciclo 5: teto de 12 de dano por sobrecarga (perdeu 12)
+  OK   ciclo 5: sobrecarga dura 2.6 s (medido 2.62)
+  OK   ciclo 5: relés em aviso de rearme após a sobrecarga
+  OK   ciclo 5: relé em aviso não aceita acerto
+  [diag] relé 0 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 6: relé 0 desarma (bola)
+  OK   ciclo 6: relé desarmado ignora novo acerto
+  [diag] relé 1 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 6: relé 1 desarma (bola)
+  [diag] relé 2 desarmou; projéteis: ["ricochet_ball.gd@(-500.0, -500.0) friendly=<null>"]
+  OK   ciclo 6: relé 2 desarma (bola)
+  OK   ciclo 6: sobrecarga com 3 relés
+  OK   derrota: só cai na última sobrecarga
+  OK   derrota: sinal defeated emitido
+  OK   derrota: overload_started e overload_ended equilibrados (saldo 0)
+  OK   derrota: Regente removido
+  OK   derrota: relés desligados
+  OK   derrota: sala marcada como concluída
+  estados observados: ["IDLE", "BEAM_WARNING", "BEAM_ACTIVE", "RECOVERY", "OVERLOAD", "CLAW_WARNING", "PHASE_TRANSITION", "SPARK_WARNING"]
+  OK   ataques: estado BEAM_WARNING ocorreu
+  OK   ataques: estado BEAM_ACTIVE ocorreu
+  OK   ataques: estado CLAW_WARNING ocorreu
+  OK   ataques: estado SPARK_WARNING ocorreu
+  OK   ataques: estado RECOVERY ocorreu
+  OK   ataques: estado OVERLOAD ocorreu
+  OK   ataques: estado PHASE_TRANSITION ocorreu
+QA2 RESULT checks=185 failures=0
+WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

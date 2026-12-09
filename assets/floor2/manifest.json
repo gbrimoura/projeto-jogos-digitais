@@ -1,0 +1,70 @@
+{
+  "concept": "Subestação de Relés — setor elétrico industrial dieselpunk noir",
+  "assets": [
+    "sprites/sentinela-de-rele.png",
+    "sprites/arco-volta.png",
+    "sprites/regente-de-cobre.png",
+    "environment/estrutura.png",
+    "environment/detalhes.png",
+    "environment/subestacao.png"
+  ],
+  "background": [
+    576,
+    324
+  ],
+  "display": [
+    1152,
+    648
+  ],
+  "scale": 2,
+  "nearest": true,
+  "tile": [
+    32,
+    32
+  ],
+  "character_atlases": {
+    "regular": [
+      256,
+      256,
+      64,
+      64
+    ],
+    "boss": [
+      384,
+      384,
+      96,
+      96
+    ],
+    "row_order": [
+      "idle",
+      "walk",
+      "telegraph",
+      "hit_disabled"
+    ]
+  },
+  "tiles": {
+    "tile_size": [
+      32,
+      32
+    ],
+    "details_size": [
+      256,
+      128
+    ],
+    "structure": "environment/estrutura.png",
+    "structure_size": [
+      224,
+      128
+    ],
+    "structure_grid": [
+      7,
+      4
+    ],
+    "details_grid": [
+      8,
+      4
+    ],
+    "details": "environment/detalhes.png"
+  },
+  "revision": "Cenário em grafite azulado, aço frio e latão"
+}

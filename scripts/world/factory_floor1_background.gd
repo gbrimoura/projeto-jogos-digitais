@@ -60,6 +60,19 @@ func _ready() -> void:
 		_add_module("__factory_floor1_right", RIGHT_MODULE_TEXTURES[variants.z], RIGHT_MODULE_ANCHORS[variants.z])
 	queue_redraw()
 
+## Substitui o fundo procedural do andar 1 por uma arte única de outro andar.
+func apply_floor_texture(floor_texture: Texture2D) -> void:
+	if floor_texture == null:
+		return
+	for module_name in ["__factory_floor1_left", "__factory_floor1_right"]:
+		var old := get_node_or_null(NodePath(module_name))
+		if old != null:
+			old.free()
+	_glass_gallery = false
+	_fixture_positions.clear()
+	texture = floor_texture
+	queue_redraw()
+
 func _draw() -> void:
 	if not _glass_gallery:
 		_draw_fixtures()
