@@ -1,0 +1,194 @@
+[
+  {
+    "path": "assets/audio/sfx/feedback/boss-phase.wav",
+    "sha256": "75AF308A5495E0047B2FDDEE399209A3759E7FEB30488DEE49432D4397FFA9A2"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/choice.wav",
+    "sha256": "9BC83702EC9AA9F6D55AA26D01E83DB1783A4FE5293F81BFE7C42F41F1889784"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/dash.wav",
+    "sha256": "C68D46DC099C13F5F0927DE0632CCF3F54DC2BE93D82607F1E43795311B7AA65"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/dialogue-tick.wav",
+    "sha256": "D1ABB8AFE77720AF251D647C2FD10C9C400BDAEC1793FDC17F4D6720DBA0EC6F"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/door-open.wav",
+    "sha256": "1DB24ECDF30A2D0BAAFC4858909698F81922722D38056C267E42304C29F9A3B4"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/elevator-board.wav",
+    "sha256": "D2FD1DD01D0DF99F3FBD9849E6A6881680983780CEA6EFD98554D40C8750C3E3"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/enemy-fire.wav",
+    "sha256": "30D16A197D3BFDCBF38BFF735426B7EE898EDEC223DF52024798F0EC405B1FD7"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/enemy-melee.wav",
+    "sha256": "DEBEEBA8945ED1F6C8048511239597767F49D5B11D8C48976A053032449EAF43"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/footstep.wav",
+    "sha256": "D11701497C47E72F6E05E3A25374171B56346C7899B166D047270F8E9614FE6F"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/jump.wav",
+    "sha256": "39C512CEC5A42DB089D2B74C0EC418235F0CCA01D5838AF91EC58394C116508E"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/land.wav",
+    "sha256": "16E39BEFC98845B3B6A7BD1170C04DA6833024D4C10E727BA6C2B02E3A12CCDD"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/menu-back.wav",
+    "sha256": "00DA38A2EF6895BA4D890C85FA053609EF1D72BDB3B693B3C840AD726E4DE625"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/menu-confirm.wav",
+    "sha256": "0A018D63C4FDE6E8379820588A58CD1C209B1AA17E13EED010F553FD8C130945"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/menu-move.wav",
+    "sha256": "1B25C15D61677DDA6C257DF56D9096A8B94E548CA804BE49E5C5DBED88AF4383"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/player-defeat.wav",
+    "sha256": "C6D804EFE90EED66C44B8BA3353047A403EC11EF062B6F92F8AC66E99DEDD58D"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/player-hurt.wav",
+    "sha256": "B1A6EC0E629821FBF6F60F4ACABEAB5A847A0D8FB11C199F8A82353DB6A3F4B3"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/purchase.wav",
+    "sha256": "ED8183085A1B15B5053AC800C1D3C26F4FF23DE015605E346A18E180285AA8A2"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/purge-release.wav",
+    "sha256": "BBED1F153D567B65634ADE311C45EC6997E50C8A7A0CC31202113FFC7BD42BF1"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/racket-swing.wav",
+    "sha256": "41ECC285FD70C1BAF7439CD89479A9E7000F613A0D62F13B0266C31658F352A3"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/reward-choice.wav",
+    "sha256": "6C213C2A60409BC6265CCCE79C63AECFB3FC82A127EC2D3671A410B54E044312"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/room-clear.wav",
+    "sha256": "1B8E5AC43A14628EB4F388774BAD2E7867249541155038794A9B7056B536FC06"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/run-complete.wav",
+    "sha256": "90A8BBC3A56C59DACF49EB7BA78C575C9D05836588C92D912FB67D10339B2A52"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/scrap-pickup.wav",
+    "sha256": "1CD2BAFB5488CBA791A3B0D50CDCE721B9AFDBA5A9D152F3E6693057EF73ECD6"
+  },
+  {
+    "path": "assets/audio/sfx/feedback/ui-error.wav",
+    "sha256": "FA9E89306D7D8CB6B122C518B76BE20C9305370455BEA40422BA1B61C478B23B"
+  },
+  {
+    "path": "docs/README.md",
+    "sha256": "7152CCE329C072184DFCE0F4FD46C5997899CED446B2B0636B8FAE3107E17C4C"
+  },
+  {
+    "path": "docs/specs/2026-12-05-audio-runtime/registro.md",
+    "sha256": "40FD753C3181508E15C829A2D6AFCA4B8559D542473BDC9731EF94947D19B619"
+  },
+  {
+    "path": "project.godot",
+    "sha256": "87B169F4E465A1CC16BC5288FD50AA7259B63BE67FB508E2666A4E7BD91811D5"
+  },
+  {
+    "path": "scripts/audio/game_audio.gd",
+    "sha256": "3EA0A6ABC22E397434B4CFB219B0D05ABE111734996F1FB9FA7E24DA145E5BAE"
+  },
+  {
+    "path": "scripts/audio/soundtrack.gd",
+    "sha256": "BAB853AC00D7A00E2E122F5A715956A01B3BB0DC3AAEE5B8C481DB88C7A39D03"
+  },
+  {
+    "path": "scripts/enemy/supervisor_caldeira.gd",
+    "sha256": "62BB8741C633539AC479CD5D9FD6A046651D00EF48F9E748E219963A5AF76572"
+  },
+  {
+    "path": "scripts/narrative/intro_cutscene.gd",
+    "sha256": "062D8357876F6339054F25D6D4DF4A80CD2D252C8E4956268D1E11E7C74145DB"
+  },
+  {
+    "path": "scripts/narrative/lobby_tutorial.gd",
+    "sha256": "05FAA7E82F7E35380DC2213BDC29485EEED1C7A8F159043F1AC01F22EFA5879E"
+  },
+  {
+    "path": "scripts/player/movement_controller.gd",
+    "sha256": "96C588E02DCB9F3A2267EF076D1E3A940F27418A796009068A638220FCC58FE2"
+  },
+  {
+    "path": "scripts/player/player_health.gd",
+    "sha256": "C6D5F1CA5D7FB39E88342778D1E3B437BA4B57CA573D6EBF5F7D5FFF9D122027"
+  },
+  {
+    "path": "scripts/player/racket_controller.gd",
+    "sha256": "251BBF08656B4EF3E3C8CD2D8EA9037C6D6566765BE1F2AF56F049B8C685EE69"
+  },
+  {
+    "path": "scripts/projectile/hostile_rivet.gd",
+    "sha256": "5842AC68C740F966B0EEA4D07948D5BB4A6DEF53961301D5FE4731CB2BBC304A"
+  },
+  {
+    "path": "scripts/ui/main_menu.gd",
+    "sha256": "8324115C92659E5FAAECB97DFCB3CCF08FDF58BF08735C1E677F262F9EA5D4F8"
+  },
+  {
+    "path": "scripts/ui/pause/pause_menu.gd",
+    "sha256": "996B2FFA637C098532C9D95D1F9529F40226B639181EDDEA9E0356451EE889AD"
+  },
+  {
+    "path": "scripts/ui/reward_screen.gd",
+    "sha256": "66B94C6B02E1CE4542E79DEEFE7C15266918E1958F6DB9523A06922EA8DE96F9"
+  },
+  {
+    "path": "scripts/ui/shop_offer.gd",
+    "sha256": "D898BA5CA25B6D946D0F7E195AA25EC117457C75DF35463AFE655C02BC0DFDA5"
+  },
+  {
+    "path": "scripts/ui/upgrade_offer.gd",
+    "sha256": "60BEA82C1F9B3034D6891C58F4C9646997C58C1B604FF625A6653101AD852A63"
+  },
+  {
+    "path": "scripts/world/combat_room.gd",
+    "sha256": "8A593632DF6E1314433F0C4A74B61BA545370AEFDD32E7F6554410BDBE3AD784"
+  },
+  {
+    "path": "scripts/world/exit_door.gd",
+    "sha256": "66897585BDF00DE6AA722F48F401EB88C2DCB04CE9BC08A8E872C046EAF88C4F"
+  },
+  {
+    "path": "scripts/world/iris_workshop.gd",
+    "sha256": "442ED150F49CB824679A45CC408ED285551EFAFB2D0E397D215A5B925E66248F"
+  },
+  {
+    "path": "scripts/world/lobby.gd",
+    "sha256": "18C21A02D25CCA0DA9C5C210C1322B971382C8966A233D872724DF64A19B2F45"
+  },
+  {
+    "path": "scripts/world/run_controller.gd",
+    "sha256": "9D78A5BD88DCCBC269826F91A2FE184C820A2E70D98E66EEE2829A495211D8CC"
+  },
+  {
+    "path": "scripts/world/scrap_pickup.gd",
+    "sha256": "C8C98B8742CC980CC6218F7716725EC052C5C6AD5975B7C6F8D8B76021ABDE15"
+  },
+  {
+    "path": "scripts/world/training_target.gd",
+    "sha256": "F6A8F2DF2270E5310754C5AB97F61FAB41C02E04C9D89D28472FBF51E7B15A59"
+  }
+]

@@ -89,6 +89,7 @@ func _choose_reward(reward_name: String) -> void:
 	if _resolved:
 		return
 	_resolved = true
+	GameAudio.play_ui(&"reward")
 	reward_chosen.emit(reward_name)
 
 

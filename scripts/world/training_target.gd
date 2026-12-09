@@ -1270,6 +1270,7 @@ func _update_windup(delta: float) -> void:
 
 func _enter_active() -> void:
 	_attack_state = AttackState.ACTIVE
+	GameAudio.play_world(&"enemy_melee", global_position, 1200.0, 0.0, self)
 	_state_remaining = maxf(active_window, 0.05)
 	_shockwave_tail_remaining = 0.0
 	var feet_origin := Vector2(global_position.x, global_position.y + _get_collision_rect().end.y)

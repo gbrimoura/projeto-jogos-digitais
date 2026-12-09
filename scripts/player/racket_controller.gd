@@ -32,6 +32,7 @@ var _rhythm_coil_level: int = 0
 var _rhythm_coil_uses: int = 0
 var _rhythm_coil_use_limit: int = 1
 var _active: bool = false
+var _swing_success_registered: bool = false
 var _swing_duration: float = 0.0
 var _active_remaining: float = 0.0
 var _active_window_this_frame: float = 0.0
@@ -83,6 +84,7 @@ func _physics_process(delta: float) -> void:
 		_active_remaining = maxf(_active_remaining - delta, 0.0)
 		if _active_remaining <= 0.000001:
 			_active = false
+			_play_missed_swing.call_deferred(_swing_id)
 	_cooldown_remaining = maxf(_cooldown_remaining - delta, 0.0)
 
 	var player := get_parent()
@@ -101,6 +103,12 @@ func _physics_process(delta: float) -> void:
 	if _active:
 		_active_window_this_frame = _active_remaining
 	_update_feedback()
+
+func _play_missed_swing(swing_id: int) -> void:
+	var player := get_parent()
+	if swing_id == _swing_id and not _swing_success_registered and player != null \
+		and player.get("is_dead") != true and _swing_duration > 0.0:
+		GameAudio.play_world(&"racket_swing", global_position, 1200.0, 0.0, self)
 
 func get_active_swing_id() -> int:
 	return _swing_id if _active and _active_window_this_frame > 0.0 else -1
@@ -163,6 +171,7 @@ func get_sweep_hit(
 func register_parry_success(swing_id: int) -> void:
 	if swing_id != _swing_id:
 		return
+	_swing_success_registered = true
 	_success_flash_remaining = 0.18
 	if swing_id != _last_rewarded_swing_id:
 		_last_rewarded_swing_id = swing_id
@@ -194,6 +203,7 @@ func cancel() -> void:
 	_active_remaining = 0.0
 	_active_window_this_frame = 0.0
 	_success_flash_remaining = 0.0
+	_swing_success_registered = false
 	swing_cancelled.emit()
 	_update_feedback()
 
@@ -209,6 +219,7 @@ func _begin_swing() -> void:
 	_frozen_direction = _aim_direction
 	rotation = _frozen_direction.angle()
 	_swing_id += 1
+	_swing_success_registered = false
 	_active = true
 	_active_remaining = maxf(active_duration, 0.01)
 	_swing_duration = _active_remaining

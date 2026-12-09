@@ -97,6 +97,7 @@ func is_open() -> bool:
 func open_workshop() -> void:
 	if not can_open():
 		return
+	GameAudio.play_ui(&"dialogue")
 	_message = ""
 	_dialogue_response = ""
 	_owned_pause = not get_tree().paused
@@ -136,6 +137,7 @@ func open_workshop() -> void:
 func _input(event: InputEvent) -> void:
 	if is_open() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
+		GameAudio.play_ui(&"menu_back")
 		call_deferred("close_workshop")
 
 func close_workshop() -> void:
@@ -203,6 +205,7 @@ func _rebuild(preferred_key: String = "") -> void:
 	var close := Button.new()
 	close.text = "FECHAR  [ESC]"
 	close.custom_minimum_size.y = 40
+	close.pressed.connect(GameAudio.play_ui.bind(&"menu_back"))
 	close.pressed.connect(close_workshop)
 	_content.add_child(close)
 	if is_instance_valid(preferred_button) and not preferred_button.disabled:
@@ -280,12 +283,14 @@ func _add_upgrade(state: Dictionary, key: String, title: String, effect: String)
 func _buy(key: String) -> void:
 	var purchase_confirmed: bool = WorkshopSave.buy(key)
 	if purchase_confirmed:
+		GameAudio.play_ui(&"purchase")
 		_message = ""
 		if key == "health":
 			_dialogue_response = "Concluído, Ampère. Reforcei sua estrutura. Você terá +1 PV inicial e máximo na próxima subida."
 		else:
 			_dialogue_response = "Concluído, Ampère. Preparei +2 de sucata inicial para a próxima subida."
 	else:
+		GameAudio.play_ui(&"ui_error")
 		_message = "Não consegui confirmar a compra. Tente outra vez, Ampère."
 		_dialogue_response = ""
 	_rebuild(key)

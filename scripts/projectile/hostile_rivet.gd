@@ -43,6 +43,8 @@ func launch(direction: Vector2, source: Node, speed: float, damage: int, lifetim
 	_has_launched = true
 	_stop_sweep_requested = false
 	_visuals.rotation = normalized_direction.angle()
+	if is_instance_valid(source) and not source.is_in_group("player"):
+		GameAudio.play_world(&"enemy_fire", global_position, 1200.0, 0.0, self)
 
 func cancel() -> void:
 	_finish("cancelled")

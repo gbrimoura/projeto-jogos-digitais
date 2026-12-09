@@ -5,6 +5,8 @@ enum PrismState { EMPTY, OWNED, OFFERED }
 const THREE_RANK_SLOTS: int = 3
 const FIVE_RANK_SLOTS: int = 5
 const TEN_RANK_SLOTS: int = 10
+const ONE_RANK_SLOT: int = 1
+const TWO_RANK_SLOTS: int = 2
 const PRISM_WIDTH: int = 8
 const PRISM_HEIGHT: int = 10
 const PRISM_GAP: int = 3
@@ -43,6 +45,10 @@ func configure_rank(rank_before: int, rank_after: int, rank_max: int, reward_kin
 	return true
 
 func _slots_for_maximum(rank_max: int) -> int:
+	if rank_max == ONE_RANK_SLOT:
+		return ONE_RANK_SLOT
+	if rank_max == TWO_RANK_SLOTS:
+		return TWO_RANK_SLOTS
 	if rank_max == THREE_RANK_SLOTS:
 		return THREE_RANK_SLOTS
 	if rank_max == FIVE_RANK_SLOTS:

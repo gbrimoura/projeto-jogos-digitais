@@ -22,6 +22,7 @@ config/features=PackedStringArray("4.7")
 
 PauseMenu="*res://scripts/ui/pause/pause_menu.gd"
 SeleniteSoundtrack="*res://scripts/audio/soundtrack.gd"
+GameAudio="*res://scripts/audio/game_audio.gd"
 
 [display]
 

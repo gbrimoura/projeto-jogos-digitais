@@ -47,6 +47,7 @@ var _bounce_speed_multiplier: float = 1.0
 var _environmental_bounce_count: int = 0
 var _environmental_bounce_speed_multiplier: float = 1.0
 var _parry_speed_multiplier: float = 1.0
+var _parry_damage_bonus_ready: bool = false
 var _opening_impact_bonus_consumed: bool = false
 var _pending_motion: Vector2 = Vector2.ZERO
 var _pending_motion_time: float = 0.0
@@ -97,6 +98,7 @@ func launch(direction: Vector2, config: ProjectileConfig) -> void:
 		launch_direction = Vector2.RIGHT
 	_environmental_bounce_speed_multiplier = 1.0
 	_parry_speed_multiplier = 1.0
+	_parry_damage_bonus_ready = false
 	_bounce_speed_multiplier = 1.0
 	_opening_impact_bonus_consumed = false
 	velocity = launch_direction * _current_projectile_speed()
@@ -232,6 +234,7 @@ func _physics_process(delta: float) -> void:
 				if velocity.is_zero_approx():
 					velocity = Vector2.RIGHT * _current_projectile_speed()
 				_last_parry_swing_id = int(parry_hit.get("swing_id", -1))
+				_parry_damage_bonus_ready = true
 				_parry_release_pending = true
 				CombatFeedbackScript.enqueue(
 					parry_scene_root,
@@ -450,6 +453,8 @@ func _apply_impact_damage(
 		_config.pressure_rank,
 		_environmental_bounce_count
 	)
+	if _parry_damage_bonus_ready:
+		damage_amount += maxi(_config.parry_damage_bonus, 0)
 	var damage_result: Variant
 	if target.has_method("take_direct_projectile_impact"):
 		damage_result = target.call(
@@ -462,6 +467,7 @@ func _apply_impact_damage(
 		return
 	if can_apply_opening_impact_bonus and _config.impact_rank > 0:
 		_opening_impact_bonus_consumed = true
+	_parry_damage_bonus_ready = false
 	var effect_kind: int = (
 		CombatFeedbackScript.EffectKind.CHARGED_HIT
 		if was_charged

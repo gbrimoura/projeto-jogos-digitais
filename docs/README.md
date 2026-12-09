@@ -6,6 +6,8 @@ Correção pontual de 28/10/2026: tipo explícito de `inside_open_hatch` em Main
 Correção de transições e estudos de HUD —31/10/2026: [plano](specs/2026-10-31-transicao-recuperavel/plano.md), [registro](specs/2026-10-31-transicao-recuperavel/registro.md), [pareceres](specs/2026-10-31-transicao-recuperavel/pareceres/README.md), [Painel de Caldeira revisado](specs/2026-10-31-transicao-recuperavel/hud-conceitos/README.md). Runtime R2 integrado; Gemini/Muse sem P1/P2, Grok sem parecer, Opus quota. HUD somente conceito; sem Godot/testes/commit/push.
 ## Implementações recentes
 
+- Áudio de Selenite Tower. Inventário de efeitos, roteamento de trilha e diagnóstico de audibilidade. [Registro](specs/2026-12-05-audio-runtime/registro.md).
+
 - Treino e índice de upgrades. Faísca mostra os controles com símbolos, o pátio tem um alvo rearmável, a oficina mostra os dois níveis por trilha e o menu principal reúne os catálogos. [Revisão](specs/2026-11-25-treinamento-indice/pareceres/README.md).
 
 - Tutorial de Faísca. A voz da bola guia cinco ações no pátio após a abertura. F pula o treino e o elevador aceita E durante toda a sequência. [Revisões](specs/2026-11-25-tutorial-faisca/pareceres/README.md).

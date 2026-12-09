@@ -26,6 +26,9 @@ var max_parry_speed_multiplier: float = 1.0
 @export_range(1, 100, 1)
 var damage: int = 1
 
+@export_range(0, 100, 1)
+var parry_damage_bonus: int = 1
+
 ## Preparação tipada para a fase C; a etapa A não executa a carga.
 @export var reactive_charge_enabled: bool = false
 @export_range(0, 100, 1)

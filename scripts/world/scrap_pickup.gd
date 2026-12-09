@@ -64,6 +64,7 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _collect() -> void:
 	_collected = true
+	GameAudio.play_world(&"scrap", global_position, 1200.0, 0.0, self)
 	set_deferred("monitoring", false)
 	if _collision != null:
 		_collision.set_deferred("disabled", true)

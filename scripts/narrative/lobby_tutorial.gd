@@ -197,6 +197,7 @@ func _fit_panel_height() -> void:
 	_panel.size.y = maxf(84.0, _panel.get_combined_minimum_size().y)
 
 func _show_step() -> void:
+	GameAudio.play_ui(&"dialogue")
 	var instruction: String = ""
 	match _step_index:
 		0:
@@ -231,6 +232,8 @@ func _finish_tutorial(show_summary: bool) -> void:
 		return
 	_active = false
 	_summary_visible = show_summary
+	if show_summary:
+		GameAudio.play_ui(&"dialogue")
 	completed.emit()
 	if not show_summary:
 		_panel.hide()

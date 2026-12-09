@@ -205,6 +205,7 @@ func _input(event: InputEvent) -> void:
 				return
 			if _open:
 				get_viewport().set_input_as_handled()
+				GameAudio.play_ui(&"menu_back")
 				if _title_settings:
 					call_deferred("_resume")
 				elif not _confirmation.is_empty():
@@ -219,6 +220,7 @@ func _input(event: InputEvent) -> void:
 				var scene := get_tree().current_scene
 				if scene != null and scene.has_method("is_pause_menu_available") and bool(scene.call("is_pause_menu_available")):
 					get_viewport().set_input_as_handled()
+					GameAudio.play_ui(&"menu_confirm")
 					_open_menu()
 
 func open_title_settings() -> void:
@@ -443,7 +445,9 @@ func _build_minimap(parent: Node, map_data: Dictionary) -> void:
 	_map_legend_item(legend, "LOJA", "#d2a75c")
 	_map_legend_item(legend, "CHEFE", "#f4d59c")
 
-func _button(parent: Node, text: String, action: Callable) -> Button:
+func _button(
+	parent: Node, text: String, action: Callable, sound_event: StringName = &"menu_confirm"
+) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(0, 42)
@@ -474,6 +478,7 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 	button.add_child(glyphs)
 	button.custom_minimum_size.x = float(display_text.length() * 12 + 24)
 	button.pressed.connect(action)
+	button.pressed.connect(GameAudio.play_ui.bind(sound_event))
 	return button
 
 func _set_vertical_focus(container: Container) -> void:
@@ -528,7 +533,7 @@ func _rebuild() -> void:
 	menu.add_theme_constant_override("separation", 10)
 	left_panel.add_child(menu)
 	_bitmap_line(menu, "PAINEL DE CALDEIRA", "#d2a75c")
-	_first_button = _button(menu, "VOLTAR AO MENU" if _title_settings else "RETOMAR JOGO", func(): call_deferred("_resume"))
+	_first_button = _button(menu, "VOLTAR AO MENU" if _title_settings else "RETOMAR JOGO", func(): call_deferred("_resume"), &"menu_back")
 	if not _title_settings:
 		var controls_button := _button(menu, "CONTROLES", func(): _page = "controls"; _confirmation = ""; _rebuild())
 		var settings_button := _button(menu, "CONFIGURAÇÕES", func(): _page = "settings"; _confirmation = ""; _rebuild())
@@ -578,7 +583,7 @@ func _build_settings() -> void:
 func _build_confirmation() -> void:
 	_bitmap_line(_body, "SAIR DO JOGO", "#e8b765")
 	_label(_body, "A tentativa ativa será perdida. Deseja fechar o jogo?", 20)
-	var cancel := _button(_body, "CANCELAR", func(): _confirmation = ""; _rebuild())
+	var cancel := _button(_body, "CANCELAR", func(): _confirmation = ""; _rebuild(), &"menu_back")
 	_button(_body, "CONFIRMAR SAÍDA", func(): get_tree().quit())
 	cancel.call_deferred("grab_focus")
 

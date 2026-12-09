@@ -111,6 +111,7 @@ func _on_card_pressed(index: int) -> void:
 	_selection_emitted = true
 	for card in _cards:
 		card.disabled = true
+	GameAudio.play_ui(&"reward")
 	upgrade_selected.emit(_offered_ids[index])
 
 func _clear_cards() -> void:

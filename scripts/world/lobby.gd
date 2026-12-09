@@ -168,7 +168,13 @@ func _begin_elevator_travel() -> void:
 	RoomTransition.clear_pending_snapshot()
 
 	await _play_boarding_animation()
+	if not is_inside_tree():
+		return
+	GameAudio.play_ui(&"door")
 	await _tween_door_fraction(1.0, 0.20)
+	if not is_inside_tree():
+		return
+	GameAudio.play_ui(&"elevator")
 	await _play_travel_cue()
 	_set_status("ANDAR 01", true)
 	await _fade_to(1.0, 0.20)

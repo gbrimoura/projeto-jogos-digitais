@@ -289,7 +289,9 @@ func _update_presentation() -> void:
 	var floor_total: int = int(_controller.get("floors_per_run"))
 	var room_index: int = int(_controller.get("current_room"))
 	var room_total: int = int(_controller.get("common_rooms_per_floor"))
-	_hud.call("set_progress", floor_index, floor_total, room_index, room_total, room_index > room_total)
+	var is_shop: bool = _controller.has_method("is_shop_room_active") \
+		and bool(_controller.call("is_shop_room_active", _bound_room))
+	_hud.call("set_progress", floor_index, floor_total, room_index, room_total, room_index > room_total, is_shop)
 	var movement: Node = _player.get("movement_controller") as Node
 	if _is_live_node(movement):
 		var remaining: float = float(movement.get("dash_cooldown_remaining"))
@@ -329,8 +331,11 @@ func _read_status_text() -> String:
 func _update_target() -> void:
 	var aim_position: Vector2 = _player.call("get_aim_target_position")
 	var nearest: Node2D
+	var active_boss: Node2D
 	var nearest_distance_squared: float = INF
 	var nearest_instance_id: int = 0
+	var boss_distance_squared: float = INF
+	var boss_instance_id: int = 0
 	for enemy_variant: Variant in _enemy_cache.keys():
 		if not is_instance_valid(enemy_variant):
 			_enemy_cache.erase(enemy_variant)
@@ -345,11 +350,20 @@ func _update_target() -> void:
 		var enemy_2d: Node2D = enemy as Node2D
 		var distance_squared: float = enemy_2d.global_position.distance_squared_to(aim_position)
 		var instance_id: int = enemy_2d.get_instance_id()
+		if enemy.is_in_group("boss_enemy") and (
+			active_boss == null or distance_squared < boss_distance_squared
+			or (is_equal_approx(distance_squared, boss_distance_squared) and instance_id < boss_instance_id)
+		):
+			active_boss = enemy_2d
+			boss_distance_squared = distance_squared
+			boss_instance_id = instance_id
 		if nearest == null or distance_squared < nearest_distance_squared \
 			or (is_equal_approx(distance_squared, nearest_distance_squared) and instance_id < nearest_instance_id):
 			nearest = enemy_2d
 			nearest_distance_squared = distance_squared
 			nearest_instance_id = instance_id
+	if active_boss != null:
+		nearest = active_boss
 	if nearest == null:
 		_current_target = null
 		_hud.call("clear_target")

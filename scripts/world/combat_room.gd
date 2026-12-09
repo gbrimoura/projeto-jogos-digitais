@@ -153,6 +153,7 @@ func _clear_room() -> void:
 
 	_room_was_cleared = true
 	_request_hostile_projectile_stops()
+	GameAudio.play_ui(&"room_clear")
 	room_cleared.emit()
 
 func _on_player_health_changed(current: int, maximum: int) -> void:

@@ -135,8 +135,15 @@ func clear_target() -> void:
 	_target_panel.call("clear_target")
 	_target_panel.hide()
 
-func set_progress(floor_index: int, floor_total: int, room_index: int, room_total: int, is_boss: bool) -> void:
-	_room_panel.call("set_progress", floor_index, floor_total, room_index, room_total, is_boss)
+func set_progress(
+	floor_index: int,
+	floor_total: int,
+	room_index: int,
+	room_total: int,
+	is_boss: bool,
+	is_shop: bool = false
+) -> void:
+	_room_panel.call("set_progress", floor_index, floor_total, room_index, room_total, is_boss, is_shop)
 
 func set_status(value: String) -> void:
 	var display_value: String = value

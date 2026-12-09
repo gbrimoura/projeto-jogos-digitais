@@ -139,6 +139,9 @@ func register_temporary_scrap(amount: int, apply_magnetic_bonus: bool = true) ->
 	temporary_scrap_changed.emit(temporary_scrap, scrap_delta)
 	return true
 
+func is_boss_music_context() -> bool:
+	return is_instance_valid(current_room_instance) and _current_room_kind() == &"boss"
+
 func get_resolved_run_seed() -> int:
 	return _resolved_run_seed
 
@@ -1044,6 +1047,8 @@ func _show_run_summary(is_victory: bool, cause_text: String) -> void:
 	if tree == null:
 		return
 	if not _workshop_reward_staged:
+		if is_victory:
+			GameAudio.play_ui(&"run_complete")
 		_workshop_reward = _completed_combat_rooms.size() + (3 if is_victory else 0)
 		WorkshopSave.stage_reward(tree, _workshop_reward)
 		_workshop_reward_staged = true

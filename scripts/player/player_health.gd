@@ -94,7 +94,12 @@ func take_damage(amount: int, _source: Node = null) -> bool:
 	health_changed.emit(current_health, maximum_health)
 	damage_accepted.emit(amount, current_health, maximum_health)
 	if is_dead:
+		GameAudio.play_ui(&"player_defeat")
 		died.emit()
+	else:
+		var player_body := get_parent() as Node2D
+		if player_body != null:
+			GameAudio.play_world(&"player_hurt", player_body.global_position, 1200.0, 0.0, player_body)
 	return true
 
 func _process(delta: float) -> void:

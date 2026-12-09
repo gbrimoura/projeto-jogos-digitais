@@ -7,7 +7,9 @@ const UpgradeCatalogScript = preload("res://scripts/progression/upgrade_catalog.
 const ShopItemCatalogScript = preload("res://scripts/progression/shop_item_catalog.gd")
 const CombatFeedbackScript = preload("res://scripts/feedback/combat_feedback.gd")
 
-## Dispara uma única bola por vez sem assumir responsabilidade pela locomoção.
+## Dispara bolas com intervalo fixo sem assumir responsabilidade pela locomoção.
+
+@export_range(0.0, 5.0, 0.05) var shot_cooldown_duration: float = 0.75
 
 @export var projectile_scene: PackedScene
 @export var projectile_config: ProjectileConfig
@@ -17,7 +19,8 @@ var _aim_controller: AimController
 var _racket_controller: RacketController
 var _shot_origin: Node2D
 var _projectile_parent: Node
-var _active_ball: RicochetBall
+var _balls: Array[RicochetBall] = []
+var _shot_cooldown_remaining: float = 0.0
 var _base_projectile_config: ProjectileConfig
 var _run_build: RunBuild
 var _run_damage_multiplier: float = 1.0
@@ -28,7 +31,11 @@ var _spawn_shape: CircleShape2D
 var _spawn_query: PhysicsShapeQueryParameters2D
 
 func get_ball_speed() -> float:
-	return _active_ball.get_ball_speed() if is_instance_valid(_active_ball) else 0.0
+	for index in range(_balls.size() - 1, -1, -1):
+		var ball := _balls[index]
+		if is_instance_valid(ball) and not ball.is_queued_for_deletion():
+			return ball.get_ball_speed()
+	return 0.0
 
 func configure(
 	player: Node2D,
@@ -53,7 +60,8 @@ func set_run_reward_multipliers(damage: float, speed: float, radius: float) -> v
 	_run_speed_multiplier = maxf(speed, 0.01)
 	_run_radius_multiplier = maxf(radius, 0.01)
 
-func try_launch(triggered: bool) -> bool:
+func try_launch(triggered: bool, physics_delta: float) -> bool:
+	_shot_cooldown_remaining = maxf(_shot_cooldown_remaining - physics_delta, 0.0)
 	if not triggered or not is_launch_available():
 		return false
 
@@ -78,12 +86,13 @@ func try_launch(triggered: bool) -> bool:
 
 	ball.collision_mask = launch_config.collision_mask
 	_projectile_parent.add_child(ball)
-	_active_ball = ball
+	_balls.append(ball)
 	ball.finished.connect(_on_ball_finished.bind(ball))
 	ball.fragment_scene = projectile_scene
 	ball.set_return_target(_shot_origin)
 	ball.global_position = spawn_position
 	ball.launch(direction, launch_config)
+	_shot_cooldown_remaining = maxf(shot_cooldown_duration, 0.0)
 	if rolamento_bonus_available:
 		_run_build.consume_rolamento_livre_damage_pending()
 	var scene_tree := get_tree()
@@ -96,51 +105,52 @@ func try_launch(triggered: bool) -> bool:
 	return true
 
 func is_launch_available() -> bool:
+	if _shot_cooldown_remaining > 0.00001:
+		return false
 	if _racket_controller == null or _racket_controller.is_swing_active():
 		return false
 	if _aim_controller == null or _shot_origin == null:
 		return false
 	if projectile_scene == null or _base_projectile_config == null or _projectile_parent == null:
 		return false
-	if _active_ball == null:
-		return true
-	if is_instance_valid(_active_ball):
-		return false
-	_active_ball = null
 	return true
 
 func reset() -> void:
-	var ball_to_cleanup := _active_ball
-	if ball_to_cleanup == null or not is_instance_valid(ball_to_cleanup):
-		_active_ball = null
+	_shot_cooldown_remaining = 0.0
+	var balls_to_cleanup := _get_live_balls()
+	if balls_to_cleanup.is_empty():
 		return
-	ball_to_cleanup.request_stop_sweep()
-	call_deferred("_cleanup_ball_after_flush", ball_to_cleanup)
+	for ball in balls_to_cleanup:
+		ball.request_stop_sweep()
+	call_deferred("_cleanup_balls_after_flush", balls_to_cleanup)
 
 func request_stop_active_sweep() -> void:
-	if _active_ball != null and is_instance_valid(_active_ball):
-		_active_ball.request_stop_sweep()
+	for ball in _get_live_balls():
+		ball.request_stop_sweep()
 
 ## Call only after the current physics callback/flush has returned.
 func cleanup_active_ball_after_flush() -> void:
-	_cleanup_ball_after_flush(_active_ball)
+	_cleanup_balls_after_flush(_get_live_balls())
 
-func _cleanup_ball_after_flush(ball_to_cleanup: RicochetBall) -> void:
-	if ball_to_cleanup == null or not is_instance_valid(ball_to_cleanup):
-		if _active_ball == ball_to_cleanup:
-			_active_ball = null
-		return
-	ball_to_cleanup.cancel()
-	if _active_ball == ball_to_cleanup:
-		_active_ball = null
+func _cleanup_balls_after_flush(balls_to_cleanup: Array[RicochetBall]) -> void:
+	for ball in balls_to_cleanup:
+		if is_instance_valid(ball):
+			ball.cancel()
+		_balls.erase(ball)
+
+func _get_live_balls() -> Array[RicochetBall]:
+	var live_balls: Array[RicochetBall] = []
+	for ball in _balls:
+		if is_instance_valid(ball) and not ball.is_queued_for_deletion():
+			live_balls.append(ball)
+	return live_balls
 
 func _on_ball_finished(reason: String, ball: RicochetBall) -> void:
+	_balls.erase(ball)
 	if reason == "returned":
 		_register_catraca_scrap()
 		if _run_build != null:
 			_run_build.mark_rolamento_livre_damage_pending()
-	if ball == _active_ball:
-		_active_ball = null
 
 func _register_catraca_scrap() -> void:
 	if _catraca_scrap_registered or _run_build == null or _run_build.item_level_for(&"catraca_sucata") <= 0:

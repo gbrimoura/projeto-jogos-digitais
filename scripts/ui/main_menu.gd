@@ -33,7 +33,7 @@ func _ready() -> void:
 	var prompt := _make_label("Fechar o jogo?", Color("#f3dbac"), 14)
 	_exit_prompt.add_child(prompt)
 	var quit_button := _make_button(_exit_prompt, "CONFIRMAR SAÍDA", _quit)
-	_cancel_button = _make_button(_exit_prompt, "VOLTAR", _hide_exit_prompt, true)
+	_cancel_button = _make_button(_exit_prompt, "VOLTAR", _hide_exit_prompt, true, &"menu_back")
 	_link_vertical([quit_button, _cancel_button])
 	_exit_prompt.hide()
 
@@ -68,7 +68,10 @@ func _make_label(text: String, tint: Color, font_size: int) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	return label
 
-func _make_button(list: VBoxContainer, text: String, action: Callable, primary: bool = false) -> Button:
+func _make_button(
+	list: VBoxContainer, text: String, action: Callable,
+	primary: bool = false, sound_event: StringName = &"menu_confirm"
+) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(200, 30)
@@ -92,6 +95,7 @@ func _make_button(list: VBoxContainer, text: String, action: Callable, primary: 
 	if glyphs.configure_font(_font_bundle):
 		for color_name: String in ["font_color", "font_hover_color", "font_hover_pressed_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 			button.add_theme_color_override(color_name, Color.TRANSPARENT)
+	button.pressed.connect(GameAudio.play_ui.bind(sound_event))
 	button.pressed.connect(action)
 	return button
 
@@ -166,9 +170,11 @@ func _hide_exit_prompt() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel") and is_instance_valid(_upgrade_index) and _upgrade_index.visible:
 		get_viewport().set_input_as_handled()
+		GameAudio.play_ui(&"menu_back")
 		_close_upgrade_index()
 	elif event.is_action_pressed(&"ui_cancel") and _exit_prompt.visible:
 		get_viewport().set_input_as_handled()
+		GameAudio.play_ui(&"menu_back")
 		_hide_exit_prompt()
 
 func _quit() -> void:

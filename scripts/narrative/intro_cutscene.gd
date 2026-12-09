@@ -45,6 +45,7 @@ var _line_ready: bool = false
 var _scene_change_in_progress: bool = false
 var _lobby_load_failed: bool = false
 var _scene_tween: Tween
+var _choice_just_played: bool = false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -188,6 +189,9 @@ func _play_opening() -> void:
 func _show_line(index: int) -> void:
 	if _scene_change_in_progress:
 		return
+	if not _choice_just_played:
+		GameAudio.play_ui(&"dialogue")
+	_choice_just_played = false
 	var target_beat := _set_line_content(index)
 	var beat_changed: bool = target_beat != _current_beat
 	_retry_button.hide()
@@ -282,6 +286,8 @@ func _is_choice_line() -> bool:
 func _choose_reply(index: int) -> void:
 	if not _line_ready or _scene_change_in_progress or not _is_choice_line():
 		return
+	GameAudio.play_ui(&"choice")
+	_choice_just_played = true
 	_selected_reply = index
 	_show_line(_line_index + 1)
 
@@ -299,6 +305,7 @@ func _advance_dialogue() -> void:
 func _finish_intro() -> void:
 	if _scene_change_in_progress:
 		return
+	GameAudio.play_ui(&"menu_confirm")
 	_scene_change_in_progress = true
 	_line_ready = false
 	for button in _choice_buttons:

@@ -299,6 +299,7 @@ func _resolve_purge() -> void:
 	_purge_damage_applied = true
 	var impact_rect := _warning_rect
 	var purge_kind := _current_purge_kind()
+	GameAudio.play_world(&"purge", global_position, 1500.0, 0.0, self)
 	purge_released.emit(impact_rect, purge_kind)
 	_warning_rect_active = false
 	_impact_flash_remaining = PURGE_DISCHARGE_DURATION
@@ -335,6 +336,7 @@ func _start_phase_two() -> void:
 	_shots_remaining = 0
 	_cancel_owned_rivets()
 	_play_warning(1.34)
+	GameAudio.play_world(&"boss_phase", global_position, 1500.0, 0.0, self)
 	_sync_sprite_frame()
 
 

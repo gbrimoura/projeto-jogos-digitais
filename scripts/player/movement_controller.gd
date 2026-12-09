@@ -17,6 +17,8 @@ var _facing_direction: int = 1
 var _dash_state: int = DashState.READY
 var _air_dashes_remaining: int = 0
 var _dash_input_armed: bool = true
+var _footstep_remaining: float = 0.0
+var _landing_tracking_initialized: bool = false
 
 var is_dashing: bool:
 	get:
@@ -76,6 +78,10 @@ func physics_step(
 ) -> void:
 	if _body == null or _config == null:
 		return
+	var was_on_floor := _body.is_on_floor()
+	var can_report_landing := _landing_tracking_initialized
+	_landing_tracking_initialized = true
+	_footstep_remaining = maxf(_footstep_remaining - delta, 0.0)
 
 	_update_timers(delta)
 	_update_jump_windows(jump_pressed, delta)
@@ -90,6 +96,7 @@ func physics_step(
 
 	if is_dashing:
 		_process_dash(delta)
+		_play_landing_if_needed(was_on_floor, can_report_landing)
 		return
 
 	_apply_gravity(delta)
@@ -98,6 +105,8 @@ func physics_step(
 		_apply_jump_cut()
 	_apply_horizontal(input_axis, delta)
 	_body.move_and_slide()
+	_play_landing_if_needed(was_on_floor, can_report_landing)
+	_update_footsteps(input_axis)
 
 func reset() -> void:
 	_coyote_timer = 0.0
@@ -107,6 +116,8 @@ func reset() -> void:
 	_dash_direction = Vector2.ZERO
 	_dash_state = DashState.READY
 	_dash_input_armed = true
+	_footstep_remaining = 0.0
+	_landing_tracking_initialized = false
 	_facing_direction = 1
 	_air_dashes_remaining = _config.max_air_dashes if _config != null else 0
 	if _body != null:
@@ -165,6 +176,7 @@ func _try_consume_jump() -> void:
 	_body.velocity.y = -_config.jump_velocity
 	_jump_buffer_timer = 0.0
 	_coyote_timer = 0.0
+	GameAudio.play_world(&"jump", _body.global_position, 1200.0, 0.0, _body)
 
 func _start_dash(input_axis: float) -> void:
 	var direction := float(_facing_direction)
@@ -180,6 +192,20 @@ func _start_dash(input_axis: float) -> void:
 	_dash_timer = _config.dash_duration
 	_dash_cooldown_timer = 0.0
 	_dash_state = DashState.ACTIVE
+	GameAudio.play_world(&"dash", _body.global_position, 1200.0, 0.0, _body)
+
+func _update_footsteps(input_axis: float) -> void:
+	if not _body.is_on_floor() or absf(input_axis) < 0.1 or absf(_body.velocity.x) < 18.0:
+		return
+	if _footstep_remaining > 0.0:
+		return
+	_footstep_remaining = 0.30
+	GameAudio.play_world(&"step", _body.global_position, 1200.0, 0.0, _body)
+
+func _play_landing_if_needed(was_on_floor: bool, can_report: bool) -> void:
+	if can_report and not was_on_floor and _body.is_on_floor():
+		_footstep_remaining = 0.30
+		GameAudio.play_world(&"land", _body.global_position, 1200.0, 0.0, _body)
 
 func _process_dash(delta: float) -> void:
 	_body.velocity = _dash_direction * _config.dash_speed

@@ -121,7 +121,7 @@ func _physics_process(delta: float) -> void:
 		racket_controller.get_swing_progress(),
 		racket_controller.get_swing_direction()
 	)
-	ball_launcher.try_launch(launch_pressed)
+	ball_launcher.try_launch(launch_pressed, delta)
 
 func _process(_delta: float) -> void:
 	if is_dead:

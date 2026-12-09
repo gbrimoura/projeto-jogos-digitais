@@ -125,6 +125,7 @@ func _physics_process(_delta: float) -> void:
 		_transition_busy = true
 		_failure_message = ""
 		_update_presentation()
+		GameAudio.play_ui(&"door")
 		transition_requested.emit(_player)
 
 	_previous_center_room = current_center
